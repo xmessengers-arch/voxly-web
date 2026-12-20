@@ -33,8 +33,9 @@
       window.__VOXLY_BASE__ = base;
       document.write('<base href="' + base + '">');
       document.write('<link rel="icon" href="' + base + 'assets/icon.png">');
-      document.write('<link rel="stylesheet" href="' + base + 'styles.css">');
-      document.write('<script type="module" src="' + base + 'app.js"><' + '/script>');
+      var v = '20261220a';
+      document.write('<link rel="stylesheet" href="' + base + 'styles.css?v=' + v + '">');
+      document.write('<script type="module" src="' + base + 'app.js?v=' + v + '"><' + '/script>');
     })();
   </script>
 </head>
