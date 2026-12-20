@@ -19,7 +19,67 @@ const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const ROUTE_MARKERS = new Set(['user', 'u', 'group', 'g', 'grup', 'channel', 'k', 'chat', 'bot', 'b', 'app', 'login', 'signup', 'register', 'dl']);
+/* ------------------------------------------------------------------ */
+/*  SVG-иконки (вместо эмодзи в интерфейсе)                            */
+/* ------------------------------------------------------------------ */
+
+const ICON_PATHS = {
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  more: '<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="2.6"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',
+  key: '<path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  userPlus: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+  megaphone: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+  gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
+  star: '<path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>',
+  starFill: '<path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill="currentColor"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  trash: '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/>',
+  leave: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
+  home: '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  hash: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
+  volume: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+  scroll: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8M8 9h2"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  lockOpen: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+  pin: '<path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+  paperclip: '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  arrowLeft: '<path d="m12 19-7-7 7-7M19 12H5"/>',
+  message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  reply: '<path d="m9 14-5-5 5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v4"/>',
+  forward: '<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0-6 6v4"/>',
+  copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  pencil: '<path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+  eyeOff: '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="m2 2 20 20"/>',
+  flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
+  bellOff: '<path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><path d="m2 2 20 20"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+  bolt: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+  sparkles: '<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="M19 3v4M21 5h-4M5 17v4M7 19H3"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  phone: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 18h.01"/>',
+  bot: '<path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  checkCheck: '<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>',
+};
+
+function ic(name, size = 18, cls = '') {
+  const body = ICON_PATHS[name] || '';
+  return `<svg class="ico${cls ? ' ' + cls : ''}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+}
+
+const ROUTE_MARKERS = new Set(['user', 'u', 'group', 'g', 'grup', 'channel', 'k', 'chat', 'bot', 'b', 'server', 's', 'app', 'login', 'signup', 'register', 'dl']);
+
+const ECSR_URL = 'https://bqantrmbiidxtkygoxbx.functions.supabase.co/voxly-ecsr';
 
 function computeBase() {
   const segs = location.pathname.split('/').filter(Boolean);
@@ -134,7 +194,7 @@ function translateAuthError(msg) {
 }
 function translateSendError(msg) {
   const m = String(msg || '');
-  if (/slow_down/i.test(m)) return 'Слишком быстро 🐢 Подожди пару секунд и отправь ещё раз.';
+  if (/slow_down/i.test(m)) return 'Слишком быстро. Подожди пару секунд и отправь ещё раз.';
   if (/row-level security|permission denied|new row violates/i.test(m)) return 'Нет прав на отправку сообщения в этот чат.';
   if (/Собеседник ограничил|заглушен|mute/i.test(m)) return m;
   return m || 'Сообщение не отправлено.';
@@ -155,6 +215,29 @@ const state = {
   chatsTimer: null,
   sending: false,
   searchQuery: '',
+  sidebarTab: 'chats',
+  servers: [],
+  server: null,
+  serverChannels: [],
+  serverChannel: null,
+  serverMessages: [],
+  serverPollTimer: null,
+  serverSending: false,
+  serverSearchResults: [],
+  chatRole: '',
+  reactions: new Map(),
+  replyTo: null,
+  editing: null,
+  readInfo: null,
+  photoFiles: [],
+  sendingFiles: false,
+  peerNfts: [],
+  myNfts: [],
+  peerTypingAt: 0,
+  typingChannel: null,
+  typingExpireTimer: null,
+  lastTypingSentAt: 0,
+  highlightId: null,
 };
 
 const root = () => document.getElementById('app');
@@ -175,9 +258,29 @@ function stopChatsRefresh() {
     state.chatsTimer = null;
   }
 }
+function stopServerPolling() {
+  if (state.serverPollTimer) {
+    clearInterval(state.serverPollTimer);
+    state.serverPollTimer = null;
+  }
+}
+function stopTypingChannel() {
+  if (state.typingChannel) {
+    try {
+      sb.removeChannel(state.typingChannel);
+    } catch {
+      /* ignore */
+    }
+    state.typingChannel = null;
+  }
+  clearTimeout(state.typingExpireTimer);
+  state.peerTypingAt = 0;
+}
 function stopTimers() {
   stopPolling();
   stopChatsRefresh();
+  stopServerPolling();
+  stopTypingChannel();
 }
 
 /* ------------------------------------------------------------------ */
@@ -229,7 +332,7 @@ async function doSignup(name, handle, password) {
 async function fetchMyProfile(uid) {
   const { data, error } = await sb
     .from('profiles')
-    .select('id,name,handle,initials,tone,avatar_url,bio,verified,online,last_seen,tier')
+    .select('id,name,handle,initials,tone,avatar_url,bio,verified,online,last_seen,tier,balance')
     .eq('id', uid)
     .maybeSingle();
   if (error) throw error;
@@ -305,19 +408,104 @@ async function fetchMessages(chatId) {
     .order('created_at', { ascending: false })
     .limit(150);
   if (error) throw error;
-  return (data || []).slice().reverse();
+  const rows = (data || []).slice().reverse();
+  await decryptRows(chatId, rows);
+  try {
+    state.reactions = await loadReactionMap(rows.map((m) => m.id));
+  } catch {
+    /* реакции не критичны */
+  }
+  return rows;
 }
 
-async function sendMessage(chatId, text) {
+async function loadReactionMap(messageIds) {
+  const result = new Map();
+  const ids = (messageIds || []).filter(Boolean);
+  if (!ids.length) return result;
+  const uid = state.session?.user?.id;
+  const { data } = await sb.from('reactions').select('message_id, profile_id, emoji').in('message_id', ids);
+  for (const r of data || []) {
+    let byEmoji = result.get(r.message_id);
+    if (!byEmoji) {
+      byEmoji = new Map();
+      result.set(r.message_id, byEmoji);
+    }
+    const rec = byEmoji.get(r.emoji);
+    if (rec) {
+      rec.count += 1;
+      if (r.profile_id === uid) rec.mine = true;
+    } else byEmoji.set(r.emoji, { count: 1, mine: r.profile_id === uid });
+  }
+  const out = new Map();
+  for (const [mid, byEmoji] of result) {
+    out.set(mid, [...byEmoji.entries()].map(([emoji, v]) => ({ emoji, count: v.count, mine: v.mine })));
+  }
+  return out;
+}
+
+async function sendMessage(chatId, text, extra = {}) {
   const uid = state.session.user.id;
-  const { data, error } = await sb
-    .from('messages')
-    .insert({ chat_id: chatId, sender_id: uid, text })
-    .select('*')
-    .single();
-  if (error) throw error;
+  const chat = state.activeChat;
+  const isChannel = !!(chat && chat.isChannel);
+  let data;
+  if (isChannel) {
+    const { data: row, error } = await sb.rpc('send_channel_post', { p_chat: chatId, p_text: text, p_reply_to: extra.reply_to_id || null });
+    if (error) throw error;
+    data = row;
+  } else {
+    const { data: row, error } = await sb
+      .from('messages')
+      .insert({ chat_id: chatId, sender_id: uid, text, ...extra })
+      .select('*')
+      .single();
+    if (error) throw error;
+    data = row;
+  }
   const stamp = new Date().toISOString();
   sb.from('chats').update({ last_message: text, last_message_at: stamp }).eq('id', chatId).then(
+    () => {},
+    () => {},
+  );
+  sb.from('chat_members').update({ last_read_at: stamp }).eq('chat_id', chatId).eq('profile_id', uid).then(
+    () => {},
+    () => {},
+  );
+  return data;
+}
+
+async function uploadChatFile(chatId, file) {
+  const uid = state.session.user.id;
+  const token = await getAccessToken();
+  const safe = String(file.name || 'file').replace(/[^\w.\-]+/g, '_') || 'file';
+  const path = `${chatId}/${Date.now()}-${safe}`;
+  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/attachments/${path}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      apikey: SUPABASE_ANON_KEY,
+      'Content-Type': file.type || 'application/octet-stream',
+      'x-upsert': 'true',
+    },
+    body: file,
+  });
+  if (!res.ok) throw new Error(`Не удалось загрузить файл (${res.status})`);
+  const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/attachments/${path}`;
+  const { data, error } = await sb
+    .from('messages')
+    .insert({
+      chat_id: chatId,
+      sender_id: uid,
+      text: '',
+      attachment_url: publicUrl,
+      attachment_name: file.name || safe,
+      attachment_type: file.type || 'application/octet-stream',
+      attachment_size: file.size || null,
+    })
+    .select('*')
+    .single();
+  if (error || !data) throw error || new Error('Файл не отправлен');
+  const stamp = new Date().toISOString();
+  sb.from('chats').update({ last_message: file.name || safe, last_message_at: stamp }).eq('id', chatId).then(
     () => {},
     () => {},
   );
@@ -341,6 +529,607 @@ function markRead(chatId) {
     );
 }
 
+async function fetchReadInfo(chatId) {
+  try {
+    const { data, error } = await sb.rpc('get_chat_read_info', { p_chat_id: chatId });
+    if (error) return null;
+    return { myLastRead: data?.my_last_read || null, peerLastRead: data?.peer_last_read || null, memberCount: Number(data?.member_count || 0) };
+  } catch {
+    return null;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  E2E-расшифровка через ECSR (те же ключи, что в приложении)         */
+/* ------------------------------------------------------------------ */
+
+const decryptedCache = new Map();
+const failedDecrypt = new Set();
+
+async function getAccessToken() {
+  try {
+    const { data } = await sb.auth.getSession();
+    return data?.session?.access_token || '';
+  } catch {
+    return '';
+  }
+}
+
+async function recoverBatch(chatId, ids) {
+  const list = (ids || []).filter(Boolean).slice(0, 300);
+  if (!list.length) return new Map();
+  const token = await getAccessToken();
+  if (!token) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    const res = await fetch(`${ECSR_URL}/recover`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, message_ids: list }),
+      signal: ctrl.signal,
+    });
+    const data = await res.json();
+    const texts = data?.texts;
+    if (data?.ok !== true || !texts || typeof texts !== 'object') return null;
+    const out = new Map();
+    for (const [id, text] of Object.entries(texts)) {
+      if (typeof text === 'string') out.set(id, text);
+    }
+    return out;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function decryptRows(chatId, rows) {
+  const need = [];
+  for (const r of rows || []) {
+    if (r.encrypted && !decryptedCache.has(r.id) && !failedDecrypt.has(r.id)) need.push(r.id);
+  }
+  if (!need.length) return false;
+  const recovered = await recoverBatch(chatId, need);
+  if (!recovered) return false;
+  for (const id of need) {
+    if (recovered.has(id)) decryptedCache.set(id, recovered.get(id));
+    else {
+      if (failedDecrypt.size > 400) failedDecrypt.clear();
+      failedDecrypt.add(id);
+    }
+  }
+  return true;
+}
+
+function messageDisplayText(m) {
+  if (!m.encrypted) return { text: m.text || '', state: 'ok' };
+  if (decryptedCache.has(m.id)) return { text: decryptedCache.get(m.id), state: 'ok' };
+  if (failedDecrypt.has(m.id)) return { text: '', state: 'failed' };
+  return { text: '', state: 'pending' };
+}
+
+function resolveMediaUrl(path) {
+  if (!path) return null;
+  const p = String(path);
+  if (p.startsWith('telegram-file:')) {
+    return `${SUPABASE_URL}/functions/v1/telegram-media?f=${encodeURIComponent(p.slice('telegram-file:'.length))}`;
+  }
+  if (/^https?:\/\//i.test(p)) return p;
+  if (/^(\/|data:|blob:)/i.test(p)) return p;
+  return `${SUPABASE_URL}/storage/v1/object/public/${p.replace(/^\/+/, '')}`;
+}
+
+function nftImageUrl(image, assetId) {
+  if (!image) return null;
+  if (/^https?:\/\/picsum\.photos\//i.test(image)) return `${SUPABASE_URL}/storage/v1/object/public/attachments/nft/${assetId}.jpg`;
+  return resolveMediaUrl(image);
+}
+
+const NFT_ANIM_KINDS = { sparkle: 'sparkle', sparkles: 'sparkle', pulse: 'pulse', shake: 'shake', glitch: 'glitch', spin: 'spin' };
+function nftAnimKind(animation) {
+  const v = String(animation || '').trim().toLowerCase();
+  return NFT_ANIM_KINDS[v] || null;
+}
+function nftAnimUrl(animation) {
+  const v = String(animation || '').trim();
+  if (!v) return null;
+  return NFT_ANIM_KINDS[v.toLowerCase()] ? null : resolveMediaUrl(v);
+}
+
+const RARITY_COLOR = { common: '#94A3B8', rare: '#38BDF8', epic: '#A78BFA', legendary: '#F59E0B' };
+function rarityColor(r) {
+  return RARITY_COLOR[String(r || '').toLowerCase()] || '#8b5cf6';
+}
+function rarityLabel(r) {
+  const s = String(r || '').toLowerCase();
+  return s ? s[0].toUpperCase() + s.slice(1) : 'Подарок';
+}
+
+const NFT_SPARKLES = [
+  { left: '14%', top: '16%', s: 1 },
+  { left: '70%', top: '12%', s: 0.7 },
+  { left: '20%', top: '68%', s: 0.8 },
+  { left: '78%', top: '62%', s: 1.1 },
+  { left: '46%', top: '42%', s: 0.6 },
+];
+
+function nftArtHtml({ image, animation, animationKind }, opts = {}) {
+  const kind = animationKind ?? nftAnimKind(animation);
+  const src = nftAnimUrl(animation) || resolveMediaUrl(image);
+  const klass = `nft-art${kind ? ' anim-' + kind : ''}${opts.big ? ' big' : ''}`;
+  const style = opts.style ? ` style="${opts.style}"` : '';
+  const inner = src
+    ? `<img class="nft-art-img" src="${esc(src)}" alt="" loading="lazy" onerror="this.style.display='none'" />`
+    : `<span class="nft-art-empty">${ic('sparkles', 28)}</span>`;
+  const fx =
+    kind === 'sparkle'
+      ? `<span class="nft-fx nft-sparkles">${NFT_SPARKLES.map((sp, i) => `<i style="left:${sp.left};top:${sp.top};width:${5 * sp.s}px;height:${5 * sp.s}px;animation-delay:${(i * 0.25).toFixed(2)}s"></i>`).join('')}</span>`
+      : kind === 'pulse'
+        ? '<span class="nft-fx nft-glow"></span>'
+        : kind === 'glitch'
+          ? '<span class="nft-fx nft-glitch"></span>'
+          : '';
+  return `<span class="${klass}"${style}><span class="nft-art-inner">${inner}</span>${fx}</span>`;
+}
+
+const NFT_CATALOG_CACHE = { at: 0, data: null };
+async function fetchMarketCatalog(force = false) {
+  if (!force && NFT_CATALOG_CACHE.data && Date.now() - NFT_CATALOG_CACHE.at < 60000) return NFT_CATALOG_CACHE.data;
+  const { data, error } = await sb.rpc('nft_catalog');
+  if (error) throw error;
+  const list = (data || []).map((row) => ({
+    id: row.id,
+    name: row.name || '',
+    description: row.description || '',
+    image: nftImageUrl(row.image, row.id),
+    animation: nftAnimUrl(row.animation),
+    animationKind: nftAnimKind(row.animation),
+    rarity: row.rarity || 'common',
+    price: Number(row.price || 0),
+    maxSupply: Number(row.max_supply || 0),
+    minted: Number(row.minted || 0),
+    soldOut: !!row.sold_out,
+    keynote: row.keynote || '',
+    bonus: row.bonus || '',
+    collection: row.collection || 'Классика Voxly',
+    sort: Number(row.sort || 0),
+  }));
+  NFT_CATALOG_CACHE.at = Date.now();
+  NFT_CATALOG_CACHE.data = list;
+  return list;
+}
+
+async function fetchGiftTags() {
+  try {
+    const { data, error } = await sb.rpc('nft_gift_tags');
+    if (error || !Array.isArray(data)) return {};
+    const map = {};
+    for (const row of data) {
+      const tag = row?.sale_tag ? `#${String(row.sale_tag).replace(/^#/, '')}` : null;
+      if (row?.token_id && tag) map[row.token_id] = tag;
+    }
+    return map;
+  } catch {
+    return {};
+  }
+}
+
+async function fetchOwnedNfts() {
+  const [owned, tags] = await Promise.all([sb.rpc('nft_owned'), fetchGiftTags()]);
+  if (owned.error) throw owned.error;
+  return (owned.data || []).map((row) => ({
+    id: row.id,
+    assetId: row.asset_id,
+    assetName: row.asset_name || '',
+    image: nftImageUrl(row.image, row.asset_id || row.id),
+    animation: nftAnimUrl(row.animation),
+    animationKind: nftAnimKind(row.animation),
+    rarity: row.rarity || 'common',
+    collection: row.collection || '',
+    bonus: row.bonus || '',
+    serial: Number(row.serial || 0),
+    signedAt: row.signed_at || null,
+    listedPrice: row.listed_price ?? null,
+    saleTag: tags[row.id] || null,
+  }));
+}
+
+async function fetchProfileNfts(userId) {
+  const [res, tags] = await Promise.all([sb.rpc('fetch_profile_nfts', { p_user_id: userId }), fetchGiftTags()]);
+  if (res.error) throw res.error;
+  return (res.data || []).map((row) => ({
+    id: row.id,
+    assetId: row.asset_id,
+    assetName: row.asset_name || '',
+    image: nftImageUrl(row.image, row.asset_id || row.id),
+    animation: nftAnimUrl(row.animation),
+    animationKind: nftAnimKind(row.animation),
+    rarity: row.rarity || 'common',
+    collection: row.collection || '',
+    bonus: row.bonus || '',
+    serial: Number(row.serial || 0),
+    signedAt: row.signed_at || null,
+    listedPrice: row.listed_price ?? null,
+    saleTag: tags[row.id] || null,
+  }));
+}
+
+async function fetchGiftHistory(toId) {
+  const { data, error } = await sb.rpc('gift_history', { p_to: toId });
+  if (error) throw error;
+  return (data || []).map((row) => ({
+    assetName: row.asset_name || '',
+    image: nftImageUrl(row.image, row.asset_id || ''),
+    rarity: row.rarity || '',
+    serial: Number(row.serial || 0),
+    createdAt: row.created_at || '',
+    note: row.note || '',
+  }));
+}
+
+async function giftNewNft(assetId, toId) {
+  const { data, error } = await sb.rpc('gift_new_nft', { p_asset: assetId, p_to: toId });
+  if (error) throw error;
+  return data || {};
+}
+async function giftExistingNft(tokenId, toId) {
+  const { data, error } = await sb.rpc('gift_nft', { p_token: tokenId, p_to: toId });
+  if (error) throw error;
+  return !!data?.ok;
+}
+async function postGiftMessage(chatId, text, image, rarityToken) {
+  const uid = state.session.user.id;
+  const { error } = await sb.from('messages').insert({
+    chat_id: chatId,
+    sender_id: uid,
+    text,
+    attachment_url: image,
+    attachment_name: rarityToken || null,
+    attachment_type: 'gift',
+  });
+  if (error) throw error;
+}
+
+function nftInfoHtml(nft) {
+  if (!nft) return '';
+  const rc = rarityColor(nft.rarity);
+  const signedAt = nft.signedAt
+    ? new Date(nft.signedAt).toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
+    : '';
+  return `<div class="nft-sheet">
+    <div class="nft-sheet-art" style="border-color:${rc}">
+      ${nft.image || nft.animation ? nftArtHtml(nft, { big: true }) : `<span class="nft-sheet-fallback">${ic('sparkles', 84)}</span>`}
+    </div>
+    <div class="nft-sheet-title">
+      <div class="nft-name">${esc(nft.assetName || 'NFT')}</div>
+      <div class="nft-serial" style="color:${rc}">#${esc(nft.serial)}</div>
+      <span class="rarity-pill" style="background:${rc}">${esc(String(nft.rarity || '').toUpperCase())}</span>
+    </div>
+    <div class="nft-facts">
+      <div><span class="fact-k">Коллекция</span><span class="fact-v">${esc(nft.collection || '—')}</span></div>
+      ${nft.bonus ? `<div><span class="fact-k">Описание</span><span class="fact-v">${esc(nft.bonus)}</span></div>` : ''}
+      ${nft.saleTag ? `<div><span class="fact-k">Бирка</span><span class="fact-v">${esc(nft.saleTag)}</span></div>` : ''}
+      ${signedAt ? `<div><span class="fact-k">Подписан</span><span class="fact-v">${esc(signedAt)}</span></div>` : ''}
+      ${nft.id ? `<div><span class="fact-k">ID токена</span><span class="fact-v mono">${esc(nft.id)}</span></div>` : ''}
+    </div>
+  </div>`;
+}
+
+function openNftInfo(nft) {
+  const rc = rarityColor(nft?.rarity);
+  const wrap = openModal('', '', {});
+  wrap.querySelector('.modal').classList.add('modal-nft');
+  wrap.querySelector('.modal-body').innerHTML = `
+    <div class="modal-head" style="margin:-16px -18px 14px;padding:16px 18px 12px">
+      <div><h3>NFT</h3><div class="muted small">${esc(nft?.collection || 'Коллекция Voxly')}</div></div>
+      <button class="icon-btn" id="modalCloseBtn" type="button" aria-label="Закрыть">${ic('x', 15)}</button>
+    </div>
+    ${nftInfoHtml(nft)}
+  `;
+  wrap.style.setProperty('--nft-glow', rc);
+  wrap.querySelector('.modal').style.setProperty('--nft-glow', rc);
+  wrap.querySelector('#modalCloseBtn').addEventListener('click', closeModal);
+}
+
+function parseGiftText(m) {
+  const raw = String(m?.text || '');
+  const clean = raw.replace(/^🎁\s*/, '');
+  const serial = raw.split(' #')[1] || '';
+  const model = serial && clean.endsWith(`#${serial}`) ? clean.slice(0, -(serial.length + 1)).trim() : clean;
+  return { raw, model, serial };
+}
+
+function giftCardHtml(m, mine) {
+  const { model, serial } = parseGiftText(m);
+  const rarity = String(m.attachment_name || '').toLowerCase();
+  const rc = RARITY_COLOR[rarity] || '#8b5cf6';
+  const img = resolveMediaUrl(m.attachment_url);
+  return `<div class="gift-card${mine ? ' mine' : ''}" data-gift-open="${esc(m.id)}" style="border-color:${rc}55">
+    <div class="gift-card-label" style="color:${rc}">${ic('gift', 14)} ПОДАРОК</div>
+    <div class="gift-card-art" style="border-color:${rc}">
+      ${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.style.display='none'" />` : `<span class="gift-card-empty">${ic('gift', 56)}</span>`}
+    </div>
+    <div class="gift-card-name">${esc(model || 'Подарок')}</div>
+    ${serial ? `<div class="gift-card-serial" style="color:${rc}">#${esc(serial)}</div>` : ''}
+    <div class="gift-card-hint">нажми на карточку, чтобы открыть</div>
+  </div>`;
+}
+
+function openGiftDetail(m) {
+  const chat = state.activeChat;
+  if (!chat) return;
+  const { model, serial } = parseGiftText(m);
+  const rarity = String(m.attachment_name || '').toLowerCase();
+  const rc = RARITY_COLOR[rarity] || '#8b5cf6';
+  const label = rarity ? rarity[0].toUpperCase() + rarity.slice(1) : 'Подарок';
+  const uid = state.session.user.id;
+  const mine = m.sender_id === uid;
+  const author = state.chatMembers.get(m.sender_id) || state.profile || {};
+  const peer = [...state.chatMembers.values()].find((x) => x.id !== uid);
+  const img = resolveMediaUrl(m.attachment_url);
+  const sentAt = m.created_at ? new Date(m.created_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const fromHtml = mine
+    ? { name: 'Вы', av: state.profile || {} }
+    : { name: author.name || 'Пользователь', av: author };
+  const toHtml = mine ? { name: peer?.name || chat.name || 'Собеседник', av: peer || {} } : { name: 'Вы', av: state.profile || {} };
+  const wrap = openModal(`${'Подарок'}`, '');
+  wrap.querySelector('.modal').classList.add('modal-nft');
+  wrap.querySelector('.modal').style.setProperty('--nft-glow', rc);
+  wrap.querySelector('.modal-body').innerHTML = `<div class="gift-detail">
+    <div class="gift-detail-sub">${esc(label)} · #NFT</div>
+    <div class="gift-detail-art" style="border-color:${rc}">${img ? `<img src="${esc(img)}" alt="" onerror="this.style.display='none'" />` : `<span class="nft-sheet-fallback">${ic('gift', 84)}</span>`}</div>
+    <div class="nft-name center">${esc(model || 'Подарок')}</div>
+    ${serial ? `<div class="nft-serial center" style="color:${rc}">#${esc(serial)}</div>` : ''}
+    <div class="gift-detail-pill" style="background:${rc}22;color:${rc}">${esc(label.toUpperCase())}</div>
+    <div class="nft-facts">
+      <div class="fact-person">${avatarHtml(fromHtml.av, 34)}<div><span class="fact-k">От кого</span><span class="fact-v">${esc(fromHtml.name)}</span></div></div>
+      <div class="fact-person">${avatarHtml(toHtml.av, 34)}<div><span class="fact-k">Кому</span><span class="fact-v">${esc(toHtml.name)}</span></div></div>
+      <div class="fact-grid">
+        <div><span class="fact-k">Модель</span><span class="fact-v">${esc(model || '—')}</span></div>
+        <div><span class="fact-k">Отправлено</span><span class="fact-v">${esc(sentAt || '—')}</span></div>
+      </div>
+    </div>
+    <div class="gift-note" style="background:${rc}18"><span class="gift-note-ico" style="color:${rc}">∞</span><span>Подарок хранится в коллекции навсегда — его нельзя потерять или отобрать.</span></div>
+  </div>`;
+  wrap.querySelector('.modal-head h3').textContent = 'Подарок';
+  wrap.querySelector('#modalCloseBtn').addEventListener('click', closeModal);
+}
+
+async function openGiftShop() {
+  const chat = state.activeChat;
+  if (!chat) return;
+  if (chat.isChannel || chat.isGroup || chat.isCommunity || !chat.participantId) {
+    toast('Подарки доступны в личных диалогах');
+    return;
+  }
+  const peer = [...state.chatMembers.values()].find((x) => x.id !== state.session.user.id);
+  const peerName = peer?.name || chat.name || 'собеседник';
+  const peerHandle = peer?.handle || chat.handle || '';
+  const wrap = openModal('Подарки', `<div class="muted small" style="margin-bottom:12px">для @${esc(peerHandle || peerName)}</div>
+    <div class="gift-tabs">
+      <button class="gift-tab active" data-gift-tab="buy" type="button">Купить</button>
+      <button class="gift-tab" data-gift-tab="mine" type="button">Мои NFT</button>
+      <button class="gift-tab" data-gift-tab="history" type="button">История</button>
+    </div>
+    <div class="form-error" id="giftShopError" hidden></div>
+    <div id="giftShopBody"><div class="empty-hint">Загружаем…</div></div>`, { wide: true });
+  const body = $('#giftShopBody', wrap);
+  const errBox = $('#giftShopError', wrap);
+  const tabs = $$('[data-gift-tab]', wrap);
+  let active = 'buy';
+
+  function setTab(t) {
+    active = t;
+    tabs.forEach((b) => b.classList.toggle('active', b.getAttribute('data-gift-tab') === t));
+    void load();
+  }
+  async function load() {
+    errBox.hidden = true;
+    body.innerHTML = `<div class="empty-hint">Загружаем…</div>`;
+    try {
+      if (active === 'buy') {
+        const list = await fetchMarketCatalog(true);
+        if (!list.length) { body.innerHTML = `<div class="empty-hint">Каталог подарков пуст.</div>`; return; }
+        body.innerHTML = `<div class="gift-grid">${list.map((a) => `<button class="gift-tile${a.soldOut ? ' sold' : ''}" data-buy-id="${esc(a.id)}" type="button" ${a.soldOut ? 'disabled' : ''} style="border-color:${rarityColor(a.rarity)}55">
+            <div class="gift-tile-art">${nftArtHtml(a, { style: 'width:100%;height:118px' })}<span class="rarity-pill small" style="background:${rarityColor(a.rarity)}">${esc(String(a.rarity || '').toUpperCase())}</span></div>
+            <div class="gift-tile-name">${esc(a.name)}</div>
+            <div class="gift-tile-foot"><span class="gift-tile-price">${ic('bolt', 13)} ${esc(a.price)}</span><span class="gift-tile-stock">${a.soldOut ? 'Sold out' : (a.bonus ? ic('gift', 13) : '')}</span></div>
+          </button>`).join('')}</div>`;
+        $$('[data-buy-id]', body).forEach((btn) => btn.addEventListener('click', () => void buyGiftForPeer(btn.getAttribute('data-buy-id'))));
+      } else if (active === 'mine') {
+        const list = await fetchOwnedNfts();
+        if (!list.length) { body.innerHTML = `<div class="empty-hint">Здесь пусто. Купи подарок во вкладке «Купить».</div>`; return; }
+        body.innerHTML = list.map((n) => `<div class="gift-row">
+            <button class="gift-row-art" data-open-nft="${esc(n.id)}" type="button" style="border-color:${rarityColor(n.rarity)}">${nftArtHtml(n, { style: 'width:56px;height:56px' })}</button>
+            <div class="gift-row-meta"><div class="gift-row-name">${esc(n.assetName)} <span style="color:${rarityColor(n.rarity)}">#${esc(n.serial)}</span>${n.saleTag ? ` <span class="muted">· ${esc(n.saleTag)}</span>` : ''}</div>
+              <div class="muted small">${esc(n.listedPrice ? `в продаже за ${n.listedPrice} Units` : (n.bonus || n.collection || ''))}</div></div>
+            <button class="btn btn-primary btn-sm" data-send-nft="${esc(n.id)}" type="button">Отправить</button>
+          </div>`).join('');
+        $$('[data-send-nft]', body).forEach((btn) => btn.addEventListener('click', () => void sendOwnedGift(btn.getAttribute('data-send-nft'))));
+        $$('[data-open-nft]', body).forEach((btn) => btn.addEventListener('click', () => { const n = list.find((x) => x.id === btn.getAttribute('data-open-nft')); if (n) openNftInfo(n); }));
+      } else {
+        const list = peer ? await fetchGiftHistory(peer.id) : [];
+        if (!list.length) { body.innerHTML = `<div class="empty-hint">Ты пока никому не дарил(а) в этом диалоге.</div>`; return; }
+        body.innerHTML = list.map((h) => `<div class="gift-row">
+            <div class="gift-row-art" style="border-color:${rarityColor(h.rarity)}">${h.image ? `<img src="${esc(h.image)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:12px" />` : ic('gift', 22)}</div>
+            <div class="gift-row-meta"><div class="gift-row-name">${esc(h.assetName)} <span style="color:${rarityColor(h.rarity)}">#${esc(h.serial)}</span></div>
+              <div class="muted small">${esc(h.createdAt ? new Date(h.createdAt).toLocaleString('ru-RU') : '')}${h.note ? ` · ${esc(h.note)}` : ''}</div></div>
+            <span class="gift-row-ico">${ic('gift', 16)}</span>
+          </div>`).join('');
+      }
+    } catch (e) {
+      body.innerHTML = `<div class="empty-hint">Ошибка загрузки: ${esc(e?.message || 'сеть')}</div>`;
+    }
+  }
+
+  function showErr(msg) {
+    errBox.textContent = msg;
+    errBox.hidden = false;
+  }
+
+  async function refreshChat() {
+    const rows = await fetchMessages(chat.id);
+    state.messages = rows;
+    renderMessages();
+    scrollMessagesBottom();
+  }
+
+  async function buyGiftForPeer(assetId) {
+    const catalog = NFT_CATALOG_CACHE.data || [];
+    const asset = catalog.find((a) => a.id === assetId);
+    if (!asset || !peer) return;
+    if (!confirm(`Купить «${asset.name}» за ${asset.price} Units и отправить @${peerHandle || peerName}?`)) return;
+    try {
+      const r = await giftNewNft(asset.id, peer.id);
+      const img = resolveMediaUrl(asset.animation || asset.image);
+      await postGiftMessage(chat.id, `🎁 ${asset.name} #${r.serial}`, img, asset.rarity);
+      await refreshChat();
+      await load();
+      toast(`Подарок отправлен: ${asset.name} #${r.serial} — @${peerHandle}`);
+    } catch (e) {
+      showErr(e?.message || 'Не удалось отправить подарок.');
+    }
+  }
+
+  async function sendOwnedGift(tokenId) {
+    const owned = await fetchOwnedNfts();
+    const token = owned.find((n) => n.id === tokenId);
+    if (!token || !peer) return;
+    if (!confirm(`Отправить «${token.assetName} #${token.serial}» пользователю @${peerHandle || peerName}?`)) return;
+    try {
+      await giftExistingNft(token.id, peer.id);
+      const tagLine = token.saleTag ? ` · ${token.saleTag}` : '';
+      await postGiftMessage(chat.id, `🎁 ${token.assetName} #${token.serial}${tagLine}`, resolveMediaUrl(token.animation || token.image), token.rarity);
+      await refreshChat();
+      await load();
+      toast(`Отправлено: ${token.assetName} #${token.serial}`);
+    } catch (e) {
+      showErr(e?.message || 'Не удалось отправить.');
+    }
+  }
+
+  tabs.forEach((b) => b.addEventListener('click', () => setTab(b.getAttribute('data-gift-tab'))));
+  void load();
+}
+
+function profileNftsHtml(nfts, isPlus) {
+  if (!nfts || !nfts.length) return '';
+  return `<div class="nft-collection">
+    <div class="nft-collection-title" style="color:${isPlus ? '#E7C75F' : 'var(--muted)'}"><span>${ic('sparkles', 14)}</span> Коллекция NFT · ${nfts.length}</div>
+    <div class="nft-strip">${nfts.slice(0, 12).map((n) => `<button class="nft-strip-item" data-nft-id="${esc(n.id)}" type="button">
+        <span class="nft-strip-art" style="border-color:${rarityColor(n.rarity)}">${n.image || n.animation ? nftArtHtml(n, { style: 'width:100%;height:100%' }) : ic('sparkles', 22)}</span>
+        <span class="nft-strip-name">${esc(n.assetName)}</span>
+        <span class="nft-strip-serial" style="color:${rarityColor(n.rarity)}">#${esc(n.serial)}</span>
+      </button>`).join('')}${nfts.length > 12 ? `<div class="nft-strip-more">+${nfts.length - 12}</div>` : ''}</div>
+  </div>`;
+}
+
+function bindProfileNftStrip(nfts) {
+  $$('[data-nft-id]').forEach((el) => el.addEventListener('click', () => {
+    const n = nfts.find((x) => x.id === el.getAttribute('data-nft-id'));
+    if (n) openNftInfo(n);
+  }));
+}
+
+function attachmentHtml(rawUrl, type, name, mediaUrl) {
+  const raw = rawUrl || mediaUrl;
+  if (!raw) return '';
+  const src = resolveMediaUrl(raw);
+  const t = String(type || '').toLowerCase();
+  const label = name || 'Вложение';
+  if (!src) return '';
+  if (t.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|avif)(\?|$)/i.test(src)) {
+    return `<a class="att-img-link" href="${esc(src)}" target="_blank" rel="noopener"><img class="att-img" src="${esc(src)}" alt="${esc(label)}" loading="lazy" /></a>`;
+  }
+  if (t.startsWith('audio/') || /\.(mp3|ogg|oga|m4a|wav|opus|aac|flac)(\?|$)/i.test(src)) {
+    return `<audio class="att-audio" controls preload="none" src="${esc(src)}"></audio>`;
+  }
+  if (t.startsWith('video/') || /\.(mp4|webm|mov|m4v)(\?|$)/i.test(src)) {
+    return `<video class="att-video" controls preload="metadata" src="${esc(src)}"></video>`;
+  }
+  const ico = /\.(pdf)(\?|$)/i.test(src) ? ic('file', 15) : ic('paperclip', 15);
+  return `<a class="att-link" href="${esc(src)}" target="_blank" rel="noopener">${ico} ${esc(label)}</a>`;
+}
+
+function avatarOf(item) {
+  return { name: item?.name, handle: item?.handle || item?.username, initials: item?.initials, tone: item?.tone, avatar_url: item?.avatar_url };
+}
+
+const SERVER_CATEGORIES = [
+  ['development', 'Разработка'],
+  ['projects', 'Проекты'],
+  ['games', 'Игры'],
+  ['education', 'Обучение'],
+  ['music', 'Музыка'],
+  ['art', 'Искусство'],
+  ['sport', 'Спорт'],
+  ['other', 'Другое'],
+];
+function categoryLabel(c) {
+  return SERVER_CATEGORIES.find(([k]) => k === c)?.[1] || 'Другое';
+}
+
+async function uploadToStorage(bucket, key, file) {
+  const token = await getAccessToken();
+  const path = `${key}/${file.name.replace(/[^\w.\-]+/g, '_')}`;
+  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${path}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      apikey: SUPABASE_ANON_KEY,
+      'Content-Type': file.type || 'application/octet-stream',
+      'x-upsert': 'true',
+    },
+    body: file,
+  });
+  if (!res.ok) throw new Error(`Не удалось загрузить файл (${res.status})`);
+  return `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${path}`;
+}
+
+async function searchProfiles(q) {
+  const term = stripAt(q).trim();
+  if (!term) return [];
+  const safe = term.replace(/[%_,()]/g, '');
+  if (!safe) return [];
+  const { data, error } = await sb
+    .from('profiles')
+    .select('id,name,handle,initials,tone,avatar_url,verified,online,last_seen')
+    .or(`name.ilike.%${safe}%,handle.ilike.%${safe}%`)
+    .limit(30);
+  if (error) throw error;
+  return data || [];
+}
+
+async function fetchServers() {
+  const { data, error } = await sb.rpc('list_my_servers');
+  if (error) throw error;
+  return data || [];
+}
+
+async function fetchServerDetails(serverId) {
+  const { data, error } = await sb.rpc('get_server', { p_server: serverId });
+  if (error) throw error;
+  return data || null;
+}
+
+async function fetchServerChannels(serverId) {
+  const { data, error } = await sb.rpc('list_server_channels', { p_server: serverId });
+  if (error) throw error;
+  return data || [];
+}
+
+async function fetchServerMessages(channelId) {
+  const { data, error } = await sb.rpc('list_server_messages', { p_channel: channelId, p_limit: 150 });
+  if (error) throw error;
+  return data || [];
+}
+
+async function sendServerMessage(channelId, text) {
+  const { error } = await sb.rpc('send_server_message', { p_channel: channelId, p_text: text });
+  if (error) throw error;
+}
+
 /* ------------------------------------------------------------------ */
 /*  Роутер                                                             */
 /* ------------------------------------------------------------------ */
@@ -350,6 +1139,11 @@ async function route() {
   state.activeChat = null;
   state.messages = [];
   state.chatMembers = new Map();
+  state.chatRole = '';
+  state.server = null;
+  state.serverChannels = [];
+  state.serverChannel = null;
+  state.serverMessages = [];
   document.body.classList.remove('in-app');
 
   const segs = currentRoute();
@@ -361,8 +1155,13 @@ async function route() {
   if (first === 'user' || first === 'u') return renderUserCard(stripAt(segs[1] || ''));
   if (['group', 'g', 'grup', 'channel', 'k', 'chat'].includes(first)) return renderGroupCard(stripAt(segs[1] || ''));
   if (first === 'bot' || first === 'b') return renderBotCard(stripAt(segs[1] || ''));
+  if (first === 'server' || first === 's') return renderServerCard(stripServerRef(segs[1] || ''));
   if (first === 'dl') return renderDownload();
   return renderNotFound();
+}
+
+function stripServerRef(s) {
+  return String(s || '').replace(/^@?!?/, '').trim();
 }
 
 function maybeAutoOpenApp(deepLink) {
@@ -440,21 +1239,32 @@ function renderLanding() {
       </section>
       <section class="feature-grid">
         <div class="card">
-          <div class="feat-ico">💬</div>
+          <div class="feat-ico">${ic('message', 20)}</div>
           <h3>Веб-версия мессенджера</h3>
           <p>Твои чаты из Voxly прямо в браузере: читай сообщения, пиши, отвечай — без установки приложения.</p>
         </div>
         <div class="card">
-          <div class="feat-ico">🔗</div>
+          <div class="feat-ico">${ic('link', 20)}</div>
           <h3>Ссылки-визитки</h3>
           <p>Кидай ссылку в любой мессенджер — она откроет карточку профиля и предложит открыть чат в Voxly.</p>
           <code>${esc(location.origin + url('/user/@username'))}</code>
         </div>
         <div class="card">
-          <div class="feat-ico">👥</div>
+          <div class="feat-ico">${ic('users', 20)}</div>
           <h3>Группы и каналы</h3>
-          <p>Такие же ссылки для сообществ и каналов — одно нажатие, и человек уже в нужном чате.</p>
+          <p>Создавай группы и каналы прямо в браузере, публикуй посты и делись ссылками-визитками.</p>
           <code>${esc(location.origin + url('/group/@channel'))}</code>
+        </div>
+        <div class="card">
+          <div class="feat-ico">${ic('home', 20)}</div>
+          <h3>Серверы с ветками</h3>
+          <p>Экосистема серверов как в Discord: ветки #general, правила, голосовые, роли участников и код приглашения.</p>
+          <code>${esc(location.origin + url('/server/@!servername'))}</code>
+        </div>
+        <div class="card">
+          <div class="feat-ico">${ic('shield', 20)}</div>
+          <h3>Расшифровка E2E</h3>
+          <p>Зашифрованные сообщения из приложения читаются в веб-версии — расшифровка идёт через ECSR с теми же ключами, что и в мобильном Voxly.</p>
         </div>
       </section>
     </main>
@@ -526,7 +1336,7 @@ function renderDownload() {
     ${topbarHtml(`<a class="btn btn-ghost btn-sm" href="${url('/')}">На главную</a>`)}
     <main class="card-page">
       <section class="card card-profile">
-        <div class="placeholder">📱</div>
+        <div class="placeholder">${ic('phone', 40)}</div>
         <h1>Приложение Voxly</h1>
         <p class="muted">Мобильное приложение Voxly для Android и другие продукты Voxly Team — на официальном сайте.</p>
         <div class="card-actions">
@@ -617,14 +1427,21 @@ async function renderUserCard(handle) {
   const status = profile.online
     ? `<div class="status"><span class="online-dot"></span> в сети</div>`
     : '';
+  let nfts = [];
+  try {
+    nfts = await fetchProfileNfts(profile.id);
+  } catch {
+    nfts = [];
+  }
 
   setHtml(
     cardShell(`
-      ${avatarHtml(profile, 96, true)}
-      <h1>${esc(profile.name || '@' + displayHandle)}${profile.verified ? '<span class="verified" title="Подтверждён">✓</span>' : ''}</h1>
+      <div class="profile-avatar-wrap">${avatarHtml(profile, 96, true)}</div>
+      <h1>${esc(profile.name || '@' + displayHandle)}${profile.verified ? `<span class="verified" title="Подтверждён">${ic('check', 12)}</span>` : ''}</h1>
       <div class="handle">@${esc(displayHandle)}</div>
       ${bio}
       ${status}
+      ${profileNftsHtml(nfts, String(profile.tier || '') === 'unit_plus' || String(profile.tier || '') === 'plus')}
       <div class="card-actions">
         <a class="btn btn-primary btn-block" href="${esc(deep)}">Открыть в Voxly</a>
         <button class="btn btn-secondary btn-block" id="webChatBtn" type="button">Написать в веб-версии</button>
@@ -634,6 +1451,7 @@ async function renderUserCard(handle) {
     `),
   );
   bindCopyLink();
+  bindProfileNftStrip(nfts);
   const webBtn = $('#webChatBtn');
   if (webBtn) {
     webBtn.addEventListener('click', async () => {
@@ -718,7 +1536,7 @@ async function renderGroupCard(value) {
   document.title = `@${value || ''} — Voxly`;
   setHtml(
     cardShell(`
-      <div class="placeholder">👥</div>
+      <div class="placeholder">${ic('users', 40)}</div>
       <h1>${value ? '@' + esc(value) : 'Сообщество Voxly'}</h1>
       <p class="muted">Не удалось показать сообщество по этой ссылке: возможно, оно приватное или ссылка устарела. Открой её в приложении Voxly.</p>
       <div class="card-actions">
@@ -767,7 +1585,7 @@ async function renderBotCard(handle) {
   }
   setHtml(
     cardShell(`
-      <div class="placeholder">🤖</div>
+      <div class="placeholder">${ic('bot', 40)}</div>
       <h1>@${esc(handle || '—')}</h1>
       <p class="muted">Бот @${esc(handle || '')} не найден в Voxly.</p>
       <div class="card-actions">
@@ -784,6 +1602,133 @@ async function renderBotCard(handle) {
 /* ------------------------------------------------------------------ */
 /*  Веб-версия мессенджера                                             */
 /* ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------ */
+/*  Страница сервера (ссылка-визитка)                                  */
+/* ------------------------------------------------------------------ */
+
+async function renderServerCard(username) {
+  document.title = `@!${username} — сервер Voxly`;
+  setHtml(cardShell(`<div class="muted">Загружаем сервер…</div>`));
+  let srv = null;
+  if (username) {
+    try {
+      const { data } = await sb.rpc('server_preview', { p_username: username });
+      if (data && typeof data === 'object') srv = data;
+    } catch {
+      srv = null;
+    }
+  }
+  if (srv) {
+    document.title = `${srv.name} — сервер Voxly`;
+    const members = Number(srv.members_count || 0);
+    setHtml(
+      cardShell(`
+        ${avatarHtml(
+          { name: srv.name, handle: srv.username, initials: String(srv.name || 'S').slice(0, 2).toUpperCase(), tone: 'indigo', avatar_url: srv.avatar_url },
+          96,
+          true,
+        )}
+        <h1>${esc(srv.name || username)}</h1>
+        <div class="handle">@!${esc(srv.username || username)}</div>
+        <div class="channel-meta">Сервер · ${esc(categoryLabel(srv.category))}${members > 0 ? ` · ${members} участников` : ''}</div>
+        ${srv.description ? `<p class="channel-desc">${esc(srv.description)}</p>` : ''}
+        <div class="card-actions">
+          ${
+            srv.is_member
+              ? `<button class="btn btn-primary btn-block" id="openServerBtn" type="button">Открыть в веб-версии</button>`
+              : `<button class="btn btn-primary btn-block" id="joinServerBtn" type="button">Присоединиться</button>`
+          }
+          <button class="btn btn-ghost btn-block" id="copyLinkBtn" type="button">Скопировать ссылку</button>
+        </div>
+        <p class="hint">Ссылка вида <code>${esc(location.origin + url('/server/@!' + (srv.username || username)))}</code> открывает карточку сервера Voxly. Присоединиться можно и по 6-значному коду приглашения.</p>
+      `),
+    );
+    bindCopyLink();
+    const joinBtn = $('#joinServerBtn');
+    if (joinBtn) joinBtn.addEventListener('click', joinServerFromCard);
+    const openBtn = $('#openServerBtn');
+    if (openBtn) {
+      openBtn.addEventListener('click', () => {
+        const dest = url('/app?server=' + encodeURIComponent(srv.id));
+        if (state.session) location.href = dest;
+        else location.href = url('/login') + '?next=' + encodeURIComponent(dest);
+      });
+    }
+    return;
+  }
+  setHtml(
+    cardShell(`
+      <div class="placeholder">${ic('home', 40)}</div>
+      <h1>${username ? '@!' + esc(username) : 'Сервер Voxly'}</h1>
+      <p class="muted">Сервер по этой ссылке не найден — возможно, ссылка устарела или сервер удалён.</p>
+      <div class="card-actions">
+        <a class="btn btn-primary btn-block" href="${state.session ? url('/app') : url('/login')}">${state.session ? 'Открыть веб-версию' : 'Войти'}</a>
+        <a class="btn btn-ghost btn-block" href="${url('/')}">На главную</a>
+      </div>
+    `),
+  );
+}
+
+async function joinServerFromCard() {
+  const btn = $('#joinServerBtn');
+  const segs = currentRoute();
+  const username = stripServerRef(segs[1] || '');
+  if (!state.session) {
+    location.href = url('/login') + '?next=' + encodeURIComponent(location.pathname + location.search);
+    return;
+  }
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Присоединяемся…';
+  }
+  try {
+    const { data, error } = await sb.rpc('join_server', { p_username: username, p_code: null, p_server: null });
+    if (error || !data) throw error || new Error('Не удалось присоединиться');
+    location.href = url('/app?server=' + encodeURIComponent(data.server_id));
+  } catch (e) {
+    toast(e?.message || 'Не удалось присоединиться', 'error');
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Присоединиться';
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Веб-версия мессенджера                                             */
+/* ------------------------------------------------------------------ */
+
+function appTopbarHtml() {
+  const p = state.profile || { name: state.session.user.email || 'Профиль', initials: 'V', tone: 'violet' };
+  return `<header class="topbar topbar-app">
+    <a class="brand" href="${url('/app')}"><img src="assets/icon.png" alt="" /> Voxly <span>Web</span></a>
+    <nav class="topbar-right">
+      <span class="me-chip">${avatarHtml(p, 28)}<span class="me-name">${esc(p.name || p.handle || 'Профиль')}</span></span>
+      <span class="balance-chip" title="Баланс Unit">${ic('bolt', 13)} ${Number(p.balance || 0)}</span>
+      <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Выйти</button>
+    </nav>
+  </header>`;
+}
+
+function bindLogout() {
+  $('#logoutBtn')?.addEventListener('click', async () => {
+    stopTimers();
+    try {
+      await sb.auth.signOut();
+    } catch {
+      /* ignore */
+    }
+    state.session = null;
+    state.profile = null;
+    state.chats = [];
+    state.servers = [];
+    state.server = null;
+    state.activeChat = null;
+    state.messages = [];
+    location.href = url('/');
+  });
+}
 
 async function renderApp() {
   if (!state.session) {
@@ -807,57 +1752,41 @@ async function renderApp() {
     $('#retryApp')?.addEventListener('click', () => renderApp());
     return;
   }
+  try {
+    state.servers = await fetchServers();
+  } catch {
+    state.servers = [];
+  }
 
-  const p = state.profile || { name: state.session.user.email || 'Профиль', initials: 'V', tone: 'violet' };
   setHtml(`
     <div class="messenger" id="messenger">
-      ${topbarHtml(`
-        <span class="me-chip">${avatarHtml(p, 28)}<span class="me-name">${esc(p.name || p.handle || 'Профиль')}</span></span>
-        <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Выйти</button>
-      `)}
+      ${appTopbarHtml()}
       <div class="workspace">
-        <aside class="sidebar" id="sidebar">
-          <div class="sidebar-search"><input id="chatSearch" type="search" placeholder="Поиск по чатам" value="${esc(state.searchQuery)}" autocomplete="off" /></div>
-          <div class="chats" id="chatsList"></div>
-        </aside>
+        <aside class="sidebar" id="sidebar"></aside>
         <section class="chatpane" id="chatPane"></section>
       </div>
     </div>
   `);
   document.body.classList.add('in-app');
-  renderChatsList();
+  bindLogout();
+  renderSidebar();
   renderChatPlaceholder();
-
-  $('#chatSearch').addEventListener('input', (e) => {
-    state.searchQuery = e.target.value || '';
-    renderChatsList();
-  });
-  $('#logoutBtn').addEventListener('click', async () => {
-    stopTimers();
-    try {
-      await sb.auth.signOut();
-    } catch {
-      /* ignore */
-    }
-    state.session = null;
-    state.profile = null;
-    state.chats = [];
-    state.activeChat = null;
-    state.messages = [];
-    location.href = url('/');
-  });
-
   startChatsRefresh();
 
   const params = new URLSearchParams(location.search);
   const userParam = params.get('user');
   const chatParam = params.get('chat');
-  if (userParam) {
+  const serverParam = params.get('server');
+  const channelParam = params.get('channel');
+  if (serverParam) {
+    state.sidebarTab = 'servers';
+    await openServer(serverParam, channelParam);
+  } else if (userParam) {
     const handle = stripAt(userParam);
     try {
       const person = await fetchProfileByHandle(handle);
       if (!person) toast(`Пользователь @${handle} не найден`);
-      else if (person.id === uid) toast('Это твой профиль 🙂');
+      else if (person.id === uid) toast('Это твой профиль');
       else {
         const { data: chatId, error } = await sb.rpc('create_direct_chat', { p_peer: person.id });
         if (error || !chatId) throw error || new Error('Не удалось открыть чат');
@@ -879,6 +1808,199 @@ function navigate(path, replace = false) {
   else location.href = u;
 }
 
+/* ---------- модальные окна ---------- */
+
+function openModal(title, bodyHtml, opts = {}) {
+  closeModal();
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-backdrop';
+  wrap.id = 'modalBackdrop';
+  wrap.innerHTML = `<div class="modal${opts.wide ? ' modal-wide' : ''}" role="dialog" aria-modal="true">
+    <div class="modal-head"><h3>${esc(title)}</h3><button class="icon-btn" id="modalCloseBtn" type="button" aria-label="Закрыть">${ic('x', 15)}</button></div>
+    <div class="modal-body">${bodyHtml}</div>
+  </div>`;
+  document.body.appendChild(wrap);
+  wrap.addEventListener('mousedown', (e) => {
+    if (e.target === wrap) closeModal();
+  });
+  const close = $('#modalCloseBtn', wrap);
+  if (close) close.addEventListener('click', closeModal);
+  return wrap;
+}
+function closeModal() {
+  document.getElementById('modalBackdrop')?.remove();
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeModal();
+});
+
+/* ---------- боковая панель ---------- */
+
+function renderSidebar() {
+  const sbEl = $('#sidebar');
+  if (!sbEl) return;
+  const tab = state.sidebarTab === 'servers' ? 'servers' : 'chats';
+  let head = '';
+  let placeholder = 'Поиск по чатам';
+
+  if (tab === 'servers') {
+    if (state.server) {
+      const s = state.server;
+      placeholder = 'Поиск по веткам';
+      head = `<div class="server-head">
+        <button class="icon-btn" id="serverBackBtn" type="button" title="К списку серверов">${ic('arrowLeft', 16)}</button>
+        ${avatarHtml({ name: s.name, handle: s.username, initials: String(s.name || 'S').slice(0, 2).toUpperCase(), tone: 'indigo', avatar_url: s.avatar_url }, 34)}
+        <div class="server-head-meta">
+          <div class="server-head-name">${esc(s.name)}</div>
+          <div class="server-head-user">@!${esc(s.username)}</div>
+        </div>
+        <button class="icon-btn" id="serverMembersBtn" type="button" title="Участники">${ic('users', 16)}</button>
+        <button class="icon-btn" id="serverSettingsBtn" type="button" title="Настройки">${ic('settings', 16)}</button>
+      </div>`;
+    } else {
+      placeholder = 'Поиск по серверам';
+    }
+  }
+
+  sbEl.innerHTML = `
+    <div class="side-tabs">
+      <button class="side-tab${tab === 'chats' ? ' active' : ''}" data-tab="chats" type="button">Чаты</button>
+      <button class="side-tab${tab === 'servers' ? ' active' : ''}" data-tab="servers" type="button">Серверы</button>
+      <div class="side-plus" id="sidePlus">
+        <button class="icon-btn plus-btn" id="sidePlusBtn" type="button" aria-label="Создать" aria-haspopup="menu" aria-expanded="false">${ic('plus', 19)}</button>
+        <div class="plus-menu" id="sidePlusMenu" role="menu" hidden></div>
+      </div>
+    </div>
+    ${head}
+    <div class="sidebar-search"><input id="chatSearch" type="search" placeholder="${placeholder}" value="${esc(state.searchQuery)}" autocomplete="off" /></div>
+    <div class="chats" id="chatsList"></div>
+  `;
+  bindSidebarEvents();
+  buildPlusMenu();
+  if (tab === 'servers' && state.server) renderServerChannelsList();
+  else if (tab === 'servers') renderServersList();
+  else renderChatsList();
+}
+
+function plusMenuItems() {
+  const tab = state.sidebarTab === 'servers' ? 'servers' : 'chats';
+  if (tab === 'servers' && state.server) {
+    const p = serverPermissions();
+    const items = [];
+    if (p.canManageChannels) items.push({ icon: 'plus', label: 'Новая ветка', act: () => void openCreateChannelModal() });
+    items.push({ icon: 'users', label: 'Участники', act: () => void openServerMembersModal() });
+    if (p.canManageServer) items.push({ icon: 'settings', label: 'Настройки сервера', act: () => void openServerSettingsModal() });
+    items.push({ icon: 'info', label: 'О сервере', act: () => void openServerInfoModal() });
+    if (p.isOwner) items.push({ icon: 'trash', label: 'Удалить сервер', danger: true, act: () => void deleteCurrentServer() });
+    else items.push({ icon: 'leave', label: 'Покинуть сервер', danger: true, act: () => void leaveCurrentServer() });
+    return items;
+  }
+  if (tab === 'servers')
+    return [
+      { icon: 'plus', label: 'Создать сервер', act: () => openCreateServerModal() },
+      { icon: 'search', label: 'Найти сервер', act: () => openSearchServersModal() },
+      { icon: 'key', label: 'Войти по коду', act: () => openJoinServerModal() },
+    ];
+  return [
+    { icon: 'users', label: 'Новая группа', act: () => void openGroupModal(false) },
+    { icon: 'megaphone', label: 'Новый канал', act: () => void openGroupModal(true) },
+    { icon: 'user', label: 'Найти людей', act: () => openPeopleModal() },
+  ];
+}
+
+function closePlusMenu() {
+  const menu = $('#sidePlusMenu');
+  const btn = $('#sidePlusBtn');
+  if (menu) menu.hidden = true;
+  if (btn) {
+    btn.classList.remove('open');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function buildPlusMenu() {
+  const btn = $('#sidePlusBtn');
+  const menu = $('#sidePlusMenu');
+  const wrap = $('#sidePlus');
+  if (!btn || !menu || !wrap) return;
+  const items = plusMenuItems();
+  menu.innerHTML = items
+    .map(
+      (it, i) =>
+        `<button class="plus-menu-item${it.danger ? ' danger' : ''}" data-plus-idx="${i}" type="button" role="menuitem"><span class="plus-menu-ico">${ic(it.icon, 16)}</span><span>${esc(it.label)}</span></button>`,
+    )
+    .join('');
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const willOpen = menu.hidden;
+    closePlusMenu();
+    if (willOpen) {
+      menu.hidden = false;
+      btn.classList.add('open');
+      btn.setAttribute('aria-expanded', 'true');
+    }
+  });
+  $$('[data-plus-idx]', menu).forEach((el) =>
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const it = items[Number(el.getAttribute('data-plus-idx'))];
+      closePlusMenu();
+      if (it) it.act();
+    }),
+  );
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest || !e.target.closest('#sidePlus')) closePlusMenu();
+});
+
+async function leaveCurrentServer() {
+  const srv = state.server;
+  if (!srv) return;
+  try {
+    const { error } = await sb.rpc('leave_server', { p_server: srv.id });
+    if (error) throw error;
+    toast('Ты покинул сервер');
+    state.servers = await fetchServers();
+    closeServer();
+  } catch (e) {
+    toast(e?.message || 'Не удалось выйти', 'error');
+  }
+}
+
+function bindSidebarEvents() {
+  $$('.side-tab').forEach((el) => {
+    el.addEventListener('click', () => {
+      const tab = el.getAttribute('data-tab');
+      if (tab === state.sidebarTab) return;
+      state.sidebarTab = tab;
+      state.searchQuery = '';
+      if (tab === 'chats') {
+        stopServerPolling();
+        state.server = null;
+        state.serverChannels = [];
+        state.serverChannel = null;
+        state.serverMessages = [];
+      }
+      renderSidebar();
+    });
+  });
+  const search = $('#chatSearch');
+  if (search) {
+    search.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value || '';
+      if (state.sidebarTab === 'servers' && state.server) renderServerChannelsList();
+      else if (state.sidebarTab === 'servers') renderServersList();
+      else renderChatsList();
+    });
+  }
+  $('#serverBackBtn')?.addEventListener('click', closeServer);
+  $('#serverMembersBtn')?.addEventListener('click', () => void openServerMembersModal());
+  $('#serverSettingsBtn')?.addEventListener('click', () => void openServerSettingsModal());
+}
+
+/* ---------- список чатов ---------- */
+
 function renderChatsList() {
   const list = $('#chatsList');
   if (!list) return;
@@ -888,20 +2010,21 @@ function renderChatsList() {
     : state.chats;
   if (!chats.length) {
     list.innerHTML = `<div class="empty-hint">${
-      state.chats.length ? 'Ничего не найдено' : 'Чатов пока нет. Открой ссылку на профиль или напиши в приложении Voxly.'
+      state.chats.length ? 'Ничего не найдено' : 'Чатов пока нет. Найди людей, создай группу или напиши из приложения Voxly.'
     }</div>`;
     return;
   }
   list.innerHTML = chats
     .map((c) => {
       const tag = c.isChannel ? '<em>канал</em>' : c.isGroup || c.isCommunity ? '<em>группа</em>' : '';
+      const star = c.starred ? `<span class="star-mark" title="В избранном">${ic('starFill', 12)}</span>` : '';
       const unread = c.unread > 0 ? `<span class="unread">${c.unread > 99 ? '99+' : c.unread}</span>` : '';
       const preview = c.lastMessage || (c.handle ? '@' + c.handle : 'Нет сообщений');
       return `<button class="chat-item${state.activeChat && state.activeChat.id === c.id ? ' active' : ''}" data-chat-id="${esc(c.id)}" type="button">
         ${avatarHtml(c, 46)}
         <span class="chat-meta">
           <span class="chat-row">
-            <span class="chat-name">${esc(c.name || 'Чат')}${tag}</span>
+            <span class="chat-name">${star}${esc(c.name || 'Чат')}${tag}</span>
             <span class="chat-time">${esc(fmtTime(c.lastMessageAt))}</span>
           </span>
           <span class="chat-row">
@@ -919,11 +2042,97 @@ function renderChatsList() {
   });
 }
 
+/* ---------- список серверов ---------- */
+
+function renderServersList() {
+  const list = $('#chatsList');
+  if (!list) return;
+  const q = (state.searchQuery || '').trim().toLowerCase();
+  const servers = q
+    ? state.servers.filter((s) => (s.name || '').toLowerCase().includes(q) || (s.username || '').toLowerCase().includes(q))
+    : state.servers;
+  if (!servers.length) {
+    list.innerHTML = `<div class="empty-hint">${
+      state.servers.length
+        ? 'Ничего не найдено'
+        : 'Ты пока не состоишь ни в одном сервере. Найди сервер по названию, присоединись по коду или создай свой (нужен Unit Plus).'
+    }</div>`;
+    return;
+  }
+  list.innerHTML = servers
+    .map(
+      (s) => `<button class="chat-item${state.server && state.server.id === s.id ? ' active' : ''}" data-server-id="${esc(s.id)}" type="button">
+        ${avatarHtml({ name: s.name, handle: s.username, initials: String(s.name || 'S').slice(0, 2).toUpperCase(), tone: 'indigo', avatar_url: s.avatar_url }, 46)}
+        <span class="chat-meta">
+          <span class="chat-row">
+            <span class="chat-name">${esc(s.name || 'Сервер')}</span>
+            <span class="chat-time">${esc(categoryLabel(s.category))}</span>
+          </span>
+          <span class="chat-row">
+            <span class="chat-preview">@!${esc(s.username)} · ${Number(s.members_count || 0)} участн.</span>
+            ${s.my_role === 'owner' ? '<em class="role-badge owner">владелец</em>' : s.my_role === 'admin' ? '<em class="role-badge">админ</em>' : ''}
+          </span>
+        </span>
+      </button>`,
+    )
+    .join('');
+  $$('[data-server-id]', list).forEach((el) => {
+    el.addEventListener('click', () => {
+      void openServer(el.getAttribute('data-server-id'));
+    });
+  });
+}
+
+function renderServerChannelsList() {
+  const list = $('#chatsList');
+  const srv = state.server;
+  if (!list || !srv) return;
+  const q = (state.searchQuery || '').trim().toLowerCase();
+  const channels = q ? state.serverChannels.filter((c) => (c.name || '').toLowerCase().includes(q)) : state.serverChannels;
+  let html = '';
+  if (srv.invite_code) {
+    html += `<button class="invite-chip" id="copyInviteBtn" type="button" title="Скопировать код">Код: <code>${esc(srv.invite_code)}</code></button>`;
+  }
+  html += channels
+    .map((c) => {
+      const active = state.serverChannel && state.serverChannel.id === c.id;
+      const ico = c.kind === 'voice' ? ic('volume', 15) : c.special === 'rules' ? ic('scroll', 15) : c.restricted ? ic('lock', 15) : ic('hash', 15);
+      const extra =
+        c.kind === 'voice'
+          ? `<span class="chat-preview">${Number(c.voice_count || 0)}/${Number(c.max_users || 0)}</span>`
+          : c.special === 'rules'
+            ? '<span class="chat-preview">правила</span>'
+            : '';
+      return `<button class="chat-item channel-item${active ? ' active' : ''}" data-channel-id="${esc(c.id)}" type="button">
+        <span class="chan-ico">${ico}</span>
+        <span class="chat-meta">
+          <span class="chat-row">
+            <span class="chat-name">${esc(c.name)}</span>
+            ${extra}
+          </span>
+        </span>
+      </button>`;
+    })
+    .join('');
+  if (!channels.length) html += `<div class="empty-hint">Веток пока нет</div>`;
+  list.innerHTML = html;
+  $('#copyInviteBtn')?.addEventListener('click', () => {
+    const code = state.server?.invite_code || '';
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).then(() => toast('Код приглашения скопирован'), () => {});
+    else toast('Код: ' + code);
+  });
+  $$('[data-channel-id]', list).forEach((el) => {
+    el.addEventListener('click', () => {
+      void openServerChannel(el.getAttribute('data-channel-id'));
+    });
+  });
+}
+
 function renderChatPlaceholder() {
   const pane = $('#chatPane');
   if (pane) {
     pane.innerHTML = `<div class="chat-empty">
-      <div class="chat-empty-ico">💬</div>
+      <div class="chat-empty-ico">${ic('message', 40)}</div>
       <h3>Выбери чат</h3>
       <p class="muted">Слева — твои чаты из Voxly. Открывай и общайся прямо из браузера.</p>
     </div>`;
@@ -931,14 +2140,22 @@ function renderChatPlaceholder() {
   document.getElementById('messenger')?.classList.remove('chat-open');
 }
 
+/* ---------- открытие чата ---------- */
+
 async function openChat(chatId, replaceUrl = false) {
   stopPolling();
+  stopServerPolling();
   let chat = state.chats.find((c) => c.id === chatId) || null;
   const pane = $('#chatPane');
   if (pane) pane.innerHTML = `<div class="chat-empty"><div class="muted">Загружаем чат…</div></div>`;
   state.activeChat = null;
   state.messages = [];
   state.chatMembers = new Map();
+  state.chatRole = '';
+  state.replyTo = null;
+  state.editing = null;
+  state.readInfo = null;
+  state.peerNfts = [];
   try {
     if (!chat) {
       await reloadChats();
@@ -981,8 +2198,18 @@ async function openChat(chatId, replaceUrl = false) {
         const pr = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
         if (pr && pr.id) state.chatMembers.set(pr.id, pr);
       }
+      const mine = (members || []).find((m) => m.profile_id === state.session.user.id);
+      if (mine && mine.role) state.chatRole = mine.role;
     } catch {
       /* не критично */
+    }
+    if (chat.isChannel && !state.chatRole) {
+      try {
+        const { data } = await sb.rpc('get_my_channel_role', { p_chat: chatId });
+        if (typeof data === 'string') state.chatRole = data;
+      } catch {
+        /* ignore */
+      }
     }
     if (!chat.isGroup && !chat.isCommunity && !chat.isChannel) {
       const uid = state.session.user.id;
@@ -997,6 +2224,28 @@ async function openChat(chatId, replaceUrl = false) {
     }
     state.activeChat = chat;
     state.messages = await fetchMessages(chatId);
+    const isDirect = !!chat.participantId && !chat.isGroup && !chat.isCommunity && !chat.isChannel;
+    if (isDirect) {
+      state.readInfo = await fetchReadInfo(chatId);
+      const peerId = chat.participantId || [...state.chatMembers.keys()].find((id) => id !== state.session.user.id);
+      if (peerId) {
+        try {
+          state.peerNfts = await fetchProfileNfts(peerId);
+        } catch {
+          state.peerNfts = [];
+        }
+        try {
+          const { data: pr } = await sb.from('profiles').select('id,name,handle,initials,tone,avatar_url,verified,online,last_seen,tier').eq('id', peerId).maybeSingle();
+          if (pr) {
+            state.chatMembers.set(peerId, pr);
+            chat.online = !!pr.online;
+            chat.lastSeen = pr.last_seen || null;
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+    }
     if (replaceUrl) history.replaceState(null, '', url('/app?chat=' + encodeURIComponent(chatId)));
     renderChatPane();
     renderChatsList();
@@ -1004,6 +2253,7 @@ async function openChat(chatId, replaceUrl = false) {
     markRead(chatId);
     scrollMessagesBottom();
     startPolling(chatId);
+    subscribeTyping(chatId);
     reloadChats()
       .then(() => renderChatsList())
       .catch(() => {});
@@ -1019,51 +2269,326 @@ async function openChat(chatId, replaceUrl = false) {
 }
 
 function chatSubtitle(chat) {
-  if (chat.handle) return '@' + chat.handle;
   if (chat.isChannel) return 'канал';
   if (chat.isGroup || chat.isCommunity) {
     const n = state.chatMembers.size;
-    return n > 0 ? `${n} участников` : 'группа';
+    const base = n > 0 ? `${n} участников` : 'группа';
+    return chat.handle ? `${base} · @${chat.handle}` : base;
   }
+  if (chat.participantId) {
+    if (state.peerTypingAt && Date.now() - state.peerTypingAt < 3500) return 'печатает…';
+    const base = '@' + (chat.handle || '');
+    if (chat.online) return `${base} · в сети`;
+    if (chat.lastSeen) return `${base} · был(а) ${fmtLastSeen(chat.lastSeen)}`;
+    return base || 'личный чат';
+  }
+  if (chat.handle) return '@' + chat.handle;
   return 'личный чат';
+}
+
+function fmtLastSeen(iso) {
+  const d = new Date(iso);
+  if (!iso || isNaN(d.getTime())) return '';
+  const diff = (Date.now() - d.getTime()) / 1000;
+  if (diff < 60) return 'только что';
+  if (diff < 3600) return `${Math.floor(diff / 60)} мин назад`;
+  const hm = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return `сегодня в ${hm}`;
+  const y = new Date(now);
+  y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return `вчера в ${hm}`;
+  return `${d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })} в ${hm}`;
+}
+
+function updateChatSubtitleLive() {
+  const el = document.getElementById('chatSubtitle');
+  if (!el || !state.activeChat) return;
+  el.textContent = chatSubtitle(state.activeChat);
+}
+
+function stopTyping() {
+  if (state.typingChannel) {
+    try {
+      sb.removeChannel(state.typingChannel);
+    } catch {
+      /* ignore */
+    }
+    state.typingChannel = null;
+  }
+  clearTimeout(state.typingExpireTimer);
+  state.typingExpireTimer = null;
+  state.peerTypingAt = 0;
+  state.lastTypingSentAt = 0;
+}
+
+function subscribeTyping(chatId) {
+  stopTyping();
+  const chat = state.activeChat;
+  if (!chat || !chat.participantId || chat.isGroup || chat.isCommunity || chat.isChannel) return;
+  try {
+    const ch = sb.channel('typing:' + chatId);
+    ch.on('broadcast', { event: 'typing' }, (msg) => {
+      const p = msg?.payload;
+      if (!p || p.userId === state.session?.user?.id) return;
+      if (!state.activeChat || state.activeChat.id !== chatId) return;
+      if (Date.now() - state.peerTypingAt < 600) return;
+      state.peerTypingAt = Date.now();
+      updateChatSubtitleLive();
+      clearTimeout(state.typingExpireTimer);
+      state.typingExpireTimer = setTimeout(() => {
+        state.peerTypingAt = 0;
+        updateChatSubtitleLive();
+      }, 3600);
+    });
+    ch.subscribe((status) => {
+      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        /* не критично — просто без индикатора */
+      }
+    });
+    state.typingChannel = ch;
+  } catch {
+    state.typingChannel = null;
+  }
+}
+
+function publishTyping() {
+  const chat = state.activeChat;
+  if (!chat || !state.typingChannel || !chat.participantId || chat.isGroup || chat.isCommunity || chat.isChannel) return;
+  const now = Date.now();
+  if (now - (state.lastTypingSentAt || 0) < 2200) return;
+  state.lastTypingSentAt = now;
+  const p = state.profile || {};
+  try {
+    state.typingChannel.send({ type: 'broadcast', event: 'typing', payload: { userId: state.session.user.id, name: p.name || p.handle || '' } });
+  } catch {
+    /* ignore */
+  }
+}
+
+function canPostToChat(chat) {
+  if (!chat) return false;
+  if (!chat.isChannel) return true;
+  const uid = state.session?.user?.id;
+  if (chat.ownerId && uid && chat.ownerId === uid) return true;
+  return state.chatRole === 'admin' || state.chatRole === 'moderator';
+}
+
+function chatHeaderAvatarHtml(chat) {
+  const nfts = (state.peerNfts || []).slice(0, 4);
+  const badges = nfts
+    .map(
+      (n) =>
+        `<button class="avatar-nft-badge" data-peer-nft="${esc(n.id)}" type="button" title="${esc(n.assetName)} #${esc(n.serial)}" style="border-color:${rarityColor(n.rarity)}">${
+          n.image || n.animation ? `<img src="${esc(nftAnimUrl(n.animation) || n.image)}" alt="" loading="lazy" />` : ic('sparkles', 12)
+        }</button>`,
+    )
+    .join('');
+  const profileId = chat.participantId && !chat.isGroup && !chat.isCommunity && !chat.isChannel ? chat.participantId : '';
+  const av = `<span class="avatar-with-nfts">${avatarHtml(chat, 40)}${badges ? `<span class="avatar-nft-row">${badges}</span>` : ''}</span>`;
+  return profileId ? `<button class="avatar-btn" data-profile-id="${esc(profileId)}" type="button" title="Открыть профиль">${av}</button>` : av;
+}
+
+function replyPreviewText(m) {
+  if (!m) return '';
+  const d = messageDisplayText(m);
+  if (d.text) return d.text.slice(0, 90);
+  if (m.attachment_type === 'gift') return 'Подарок';
+  if (m.attachment_type === 'unit_transfer') return 'Перевод Units';
+  return 'Вложение';
+}
+
+function composerBarsHtml() {
+  if (state.editing) {
+    return `<div class="edit-bar"><span class="edit-bar-label">${ic('pencil', 14)} Редактирование сообщения</span><button class="icon-btn" id="editCancelBtn" type="button" aria-label="Отменить">${ic('x', 13)}</button></div>`;
+  }
+  if (state.replyTo) {
+    return `<div class="reply-bar"><span class="reply-ico">${ic('reply', 14)}</span><span class="reply-text">Ответ на: ${esc(replyPreviewText(state.replyTo))}</span><button class="icon-btn" id="replyCancelBtn" type="button" aria-label="Отменить">${ic('x', 13)}</button></div>`;
+  }
+  return '';
+}
+
+function bindComposerBars() {
+  $('#replyCancelBtn')?.addEventListener('click', () => {
+    state.replyTo = null;
+    updateComposerBars();
+  });
+  $('#editCancelBtn')?.addEventListener('click', () => {
+    state.editing = null;
+    const input = $('#messageInput');
+    if (input) input.value = '';
+    updateComposerBars();
+  });
+}
+
+function updateComposerBars() {
+  const bars = $('#composerBars');
+  if (bars) bars.innerHTML = composerBarsHtml();
+  bindComposerBars();
+  const input = $('#messageInput');
+  if (input) {
+    if (state.editing) {
+      input.value = messageDisplayText(state.editing).text || '';
+      input.placeholder = 'Текст сообщения…';
+    } else input.placeholder = state.activeChat?.isChannel ? 'Текст поста…' : 'Сообщение…';
+    input.focus();
+  }
 }
 
 function renderChatPane() {
   const pane = $('#chatPane');
   const chat = state.activeChat;
   if (!pane || !chat) return;
+  const canWrite = canPostToChat(chat);
   const isChannel = !!chat.isChannel;
-  const canWrite = !isChannel;
+  const pinned = state.messages.filter((m) => m.is_pinned && !m.is_deleted);
+  const lastPinned = pinned[pinned.length - 1] || null;
   pane.innerHTML = `
     <header class="chat-header">
-      <button class="back-btn" id="backBtn" type="button" aria-label="Назад">←</button>
-      ${avatarHtml(chat, 40)}
-      <div class="chat-title">
-        <div class="chat-title-name">${esc(chat.name || 'Чат')}</div>
-        <div class="chat-title-sub">${esc(chatSubtitle(chat))}</div>
+      <button class="back-btn" id="backBtn" type="button" aria-label="Назад">${ic('arrowLeft', 20)}</button>
+      ${chatHeaderAvatarHtml(chat)}
+      <div class="chat-title" data-profile-id="${!isChannel && chat.participantId ? esc(chat.participantId) : ''}">
+        <div class="chat-title-name">${esc(chat.name || 'Чат')}${chat.starred ? ` <span class="star-mark" title="В избранном">${ic('starFill', 12)}</span>` : ''}</div>
+        <div class="chat-title-sub" id="chatSubtitle">${esc(chatSubtitle(chat))}</div>
       </div>
+      ${chat.participantId && !isChannel ? `<button class="icon-btn gold" id="giftBtn" type="button" title="Подарить NFT">${ic('gift', 17)}</button>` : ''}
+      <button class="icon-btn" id="chatMenuBtn" type="button" title="Действия чата">${ic('more', 18)}</button>
     </header>
+    ${
+      lastPinned
+        ? `<button class="pinned-banner" id="pinnedBanner" data-jump="${esc(lastPinned.id)}" type="button">${ic('pin', 13)} <span>${esc(replyPreviewText(lastPinned).slice(0, 70))}</span>${pinned.length > 1 ? ` +${pinned.length - 1}` : ''}</button>`
+        : ''
+    }
     <div class="messages" id="messagesList"></div>
     ${
       canWrite
-        ? `<form class="composer" id="composerForm">
-             <input id="messageInput" class="composer-input" placeholder="Сообщение…" autocomplete="off" maxlength="4000" />
-             <button class="btn btn-primary send-btn" type="submit" aria-label="Отправить">➤</button>
-           </form>`
-        : `<div class="composer composer-readonly">Публикация в каналах — в приложении Voxly. Читать можно здесь.</div>`
+        ? `<div class="composer-wrap" id="composerWrap">
+             <div id="composerBars">${composerBarsHtml()}</div>
+             <form class="composer" id="composerForm">
+               ${isChannel ? '' : `<label class="composer-attach" title="Прикрепить фото или файл">${ic('paperclip', 18)}<input type="file" id="fileInput" multiple hidden /></label>`}
+               <input id="messageInput" class="composer-input" placeholder="${isChannel ? 'Текст поста…' : 'Сообщение…'}" autocomplete="off" maxlength="4000" />
+               <button class="btn btn-primary send-btn" type="submit" aria-label="Отправить">${ic('send', 17)}</button>
+             </form>
+           </div>`
+        : `<div class="composer composer-readonly">${isChannel ? 'Публиковать посты могут владелец, администраторы и модераторы канала.' : 'Читать можно здесь.'}</div>`
     }
   `;
   $('#backBtn')?.addEventListener('click', () => {
     stopPolling();
     state.activeChat = null;
     state.messages = [];
+    state.replyTo = null;
+    state.editing = null;
     history.replaceState(null, '', url('/app'));
     renderChatPlaceholder();
     renderChatsList();
   });
+  $('#giftBtn')?.addEventListener('click', () => void openGiftShop());
+  $('#chatMenuBtn')?.addEventListener('click', openChatMenu);
+  $$('[data-profile-id]', pane).forEach((el) => {
+    const pid = el.getAttribute('data-profile-id');
+    if (!pid) return;
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('[data-peer-nft]')) return;
+      e.stopPropagation();
+      void openProfileModal(pid);
+    });
+  });
+  const cleanInput = $('#messageInput');
+  if (cleanInput) cleanInput.addEventListener('input', () => publishTyping());
+  $('#pinnedBanner')?.addEventListener('click', () => {
+    const id = $('#pinnedBanner')?.getAttribute('data-jump');
+    if (id) scrollToMessage(id);
+  });
+  $$('[data-peer-nft]', pane).forEach((b) =>
+    b.addEventListener('click', () => {
+      const n = (state.peerNfts || []).find((x) => x.id === b.getAttribute('data-peer-nft'));
+      if (n) openNftInfo(n);
+    }),
+  );
+  bindComposerBars();
   renderMessages();
   const form = $('#composerForm');
   if (form) form.addEventListener('submit', onSendMessage);
+  const fileInput = $('#fileInput');
+  if (fileInput) {
+    fileInput.addEventListener('change', () => {
+      const files = Array.from(fileInput.files || []);
+      fileInput.value = '';
+      if (files.length) void sendFiles(files);
+    });
+  }
+  const input = $('#messageInput');
+  if (input) {
+    input.addEventListener('paste', (e) => {
+      const items = Array.from(e.clipboardData?.files || []);
+      if (items.length) {
+        e.preventDefault();
+        void sendFiles(items);
+      }
+    });
+  }
+  if (!isChannel) {
+    pane.addEventListener('dragover', (e) => {
+      if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+        e.preventDefault();
+        pane.classList.add('drag-over');
+      }
+    });
+    pane.addEventListener('dragleave', () => pane.classList.remove('drag-over'));
+    pane.addEventListener('drop', (e) => {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        e.preventDefault();
+        pane.classList.remove('drag-over');
+        void sendFiles(Array.from(e.dataTransfer.files));
+      }
+    });
+  }
+}
+
+function hiddenMessageIds() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem('voxly_web_hidden_v1') || '[]'));
+  } catch {
+    return new Set();
+  }
+}
+function hideMessageLocally(id) {
+  const set = hiddenMessageIds();
+  set.add(id);
+  try {
+    localStorage.setItem('voxly_web_hidden_v1', JSON.stringify([...set].slice(-500)));
+  } catch {
+    /* ignore */
+  }
+}
+
+function messageBodyHtml(m, box) {
+  const disp = messageDisplayText(m);
+  let content = '';
+  if (disp.state === 'ok') content = `<div class="bubble-text">${esc(disp.text)}</div>`;
+  else if (disp.state === 'failed') content = `<span class="locked">${ic('lock', 13)} Не удалось расшифровать</span>`;
+  else content = `<span class="locked">${ic('lockOpen', 13)} Расшифровываем…</span>`;
+  const isSpecial = m.attachment_type === 'gift' || m.attachment_type === 'unit_transfer';
+  const att = isSpecial ? '' : attachmentHtml(m.attachment_url || m.media_url, m.attachment_type, m.attachment_name, m.media_url);
+  return `${content}${att}`;
+}
+
+function reactionsHtml(m) {
+  const list = state.reactions?.get(m.id) || [];
+  if (!list.length) return '';
+  return `<div class="reaction-row">${list
+    .map(
+      (r) =>
+        `<button class="reaction-chip${r.mine ? ' mine' : ''}" data-msg-react="${esc(m.id)}" data-emoji="${esc(r.emoji)}" type="button">${esc(r.emoji)} ${r.count}</button>`,
+    )
+    .join('')}</div>`;
+}
+
+function receiptMarkerHtml(m, canReceipt) {
+  if (!m.mine || !canReceipt || !m.created_at) return '';
+  if (!m._receiptShown) return '';
+  return '';
 }
 
 function renderMessages() {
@@ -1072,12 +2597,18 @@ function renderMessages() {
   const uid = state.session.user.id;
   const chat = state.activeChat;
   if (!chat) return;
-  const rows = state.messages.filter((m) => !m.is_deleted);
+  const hidden = hiddenMessageIds();
+  const rows = state.messages.filter((m) => !m.is_deleted && !hidden.has(m.id));
   const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+  const prevScrollTop = box.scrollTop;
+  const prevScrollHeight = box.scrollHeight;
   if (!rows.length) {
     box.innerHTML = `<div class="empty-hint">Сообщений пока нет — напиши первым.</div>`;
     return;
   }
+  const byId = new Map(state.messages.map((m) => [m.id, m]));
+  const canReceipt = !!chat.participantId && !chat.isGroup && !chat.isCommunity && !chat.isChannel;
+  const peerRead = state.readInfo?.peerLastRead || null;
   let html = '';
   let lastDay = '';
   for (const m of rows) {
@@ -1090,27 +2621,986 @@ function renderMessages() {
     const author = state.chatMembers.get(m.sender_id);
     const authorName = author ? author.name || '@' + (author.handle || '') : m.sender_name || m.sender_handle || 'Участник';
     const showAuthor = !mine && (chat.isGroup || chat.isCommunity || chat.isChannel) && authorName;
-    let content;
-    if (m.encrypted) content = `<span class="locked">🔒 Зашифрованное сообщение — открой в приложении Voxly</span>`;
-    else content = esc(m.text || '');
-    const att = m.attachment_url || m.media_url;
-    let attHtml = '';
-    if (att) {
-      const name = m.attachment_name || m.attachment_type || 'Вложение';
-      if (/^https?:\/\//i.test(String(att))) attHtml = `<a class="att-link" href="${esc(att)}" target="_blank" rel="noopener">📎 ${esc(name)}</a>`;
-      else attHtml = `<span class="att-link">📎 ${esc(name)}</span>`;
+    const authorHtml = showAuthor
+      ? `<button class="msg-author" data-profile-id="${esc(m.sender_id)}" type="button">${esc(authorName)}</button>`
+      : '';
+    const commentsBtn = chat.isChannel
+      ? `<button class="post-comments-btn" data-post-comments="${esc(m.id)}" type="button">${ic('message', 13)} Комментарии</button>`
+      : '';
+    const receiptRead = !!(mine && canReceipt && peerRead && m.created_at && peerRead >= m.created_at);
+    const receipt = mine && canReceipt ? `<span class="msg-receipt${receiptRead ? ' read' : ''}" title="${receiptRead ? 'Прочитано' : 'Отправлено'}">${ic(receiptRead ? 'checkCheck' : 'check', 13)}</span>` : '';
+    const replySrc = m.reply_to_id ? byId.get(m.reply_to_id) : null;
+    const replyHtml = replySrc ? `<button class="reply-quote" data-jump="${esc(replySrc.id)}" type="button">${ic('reply', 12)} ${esc(replyPreviewText(replySrc).slice(0, 80))}</button>` : m.reply_to_id ? `<span class="reply-quote muted">${ic('reply', 12)} сообщение</span>` : '';
+    const meta = `<span class="msg-meta"><span class="msg-time">${esc(fmtTime(m.created_at))}${m.is_edited ? ' · изменено' : ''}${m.is_pinned ? ` · ${ic('pin', 11)}` : ''}</span>${receipt}</span>`;
+    if (m.attachment_type === 'gift') {
+      html += `<div class="msg msg-gift${mine ? ' mine' : ''}" id="msg-${esc(m.id)}" data-msg-id="${esc(m.id)}">
+        ${authorHtml}
+        ${giftCardHtml(m, mine)}
+        <div class="gift-card-meta">${meta}</div>
+        ${reactionsHtml(m)}
+        ${commentsBtn}
+      </div>`;
+      continue;
     }
-    html += `<div class="msg${mine ? ' mine' : ''}">
-      ${showAuthor ? `<div class="msg-author">${esc(authorName)}</div>` : ''}
+    if (m.attachment_type === 'unit_transfer') {
+      const d = messageDisplayText(m);
+      html += `<div class="msg${mine ? ' mine' : ''}" id="msg-${esc(m.id)}" data-msg-id="${esc(m.id)}">
+        ${authorHtml}
+        <div class="bubble unit-bubble">
+          <div class="unit-card"><span class="unit-ico">${ic('bolt', 15)}</span><span>${d.state === 'ok' ? esc(d.text || 'Перевод Units') : `<span class="locked">${ic('lockOpen', 13)} Расшифровываем…</span>`}</span></div>
+          <div class="bubble-foot">${meta}</div>
+        </div>
+        ${reactionsHtml(m)}
+        ${commentsBtn}
+      </div>`;
+      continue;
+    }
+    html += `<div class="msg${mine ? ' mine' : ''}" id="msg-${esc(m.id)}" data-msg-id="${esc(m.id)}">
+      ${authorHtml}
       <div class="bubble">
-        ${content ? `<div class="bubble-text">${content}</div>` : ''}
-        ${attHtml}
-        <span class="msg-time">${esc(fmtTime(m.created_at))}</span>
+        ${replyHtml}
+        ${messageBodyHtml(m, box)}
+        <div class="bubble-foot">${meta}</div>
       </div>
+      ${reactionsHtml(m)}
+      ${commentsBtn}
     </div>`;
   }
   box.innerHTML = html;
+  bindMessageEvents(box);
+  if (state.highlightId) {
+    const hel = document.getElementById('msg-' + state.highlightId);
+    if (hel) hel.classList.add('highlight');
+  }
   if (nearBottom) scrollMessagesBottom();
+  else box.scrollTop = prevScrollTop + (box.scrollHeight - prevScrollHeight);
+}
+
+const LONG_PRESS_MS = 480;
+let longPressTimer = null;
+let longPressFired = false;
+
+function bindMessageEvents(box) {
+  $$('[data-jump]', box).forEach((el) =>
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      scrollToMessage(el.getAttribute('data-jump'));
+    }),
+  );
+  $$('[data-msg-react]', box).forEach((el) =>
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      void toggleReaction(el.getAttribute('data-msg-react'), el.getAttribute('data-emoji'));
+    }),
+  );
+  $$('[data-gift-open]', box).forEach((el) =>
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (longPressFired) return;
+      const m = state.messages.find((x) => x.id === el.getAttribute('data-gift-open'));
+      if (m) openGiftDetail(m);
+    }),
+  );
+  $$('[data-post-comments]', box).forEach((el) =>
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const m = state.messages.find((x) => x.id === el.getAttribute('data-post-comments'));
+      if (m) void openCommentsModal(m.id);
+    }),
+  );
+  $$('[data-profile-id]', box).forEach((el) =>
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      void openProfileModal(el.getAttribute('data-profile-id'));
+    }),
+  );
+  $$('.msg[data-msg-id]', box).forEach((el) => {
+    const id = el.getAttribute('data-msg-id');
+    const find = () => state.messages.find((x) => x.id === id);
+    el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const m = find();
+      if (m) openMessageMenu(m);
+    });
+    let downX = 0;
+    let downY = 0;
+    let lastDownWasTouch = false;
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      downX = e.clientX;
+      downY = e.clientY;
+      lastDownWasTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
+      if (e.pointerType === 'mouse') return;
+      longPressFired = false;
+      clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(() => {
+        longPressFired = true;
+        el.classList.remove('pressing');
+        const m = find();
+        if (m) openMessageMenu(m);
+      }, LONG_PRESS_MS);
+      el.classList.add('pressing');
+    });
+    const cancel = () => {
+      clearTimeout(longPressTimer);
+      el.classList.remove('pressing');
+      if (longPressFired) setTimeout(() => (longPressFired = false), 350);
+    };
+    el.addEventListener('pointerup', cancel);
+    el.addEventListener('pointercancel', cancel);
+    el.addEventListener('pointerleave', cancel);
+    el.addEventListener('pointermove', (e) => {
+      if (el.classList.contains('pressing') && (Math.abs(e.clientX - downX) > 8 || Math.abs(e.clientY - downY) > 8)) {
+        clearTimeout(longPressTimer);
+        el.classList.remove('pressing');
+      }
+    });
+    el.addEventListener('click', (e) => {
+      if (longPressFired) {
+        e.stopPropagation();
+        e.preventDefault();
+        longPressFired = false;
+        lastDownWasTouch = false;
+        return;
+      }
+      if (e.pointerType === 'touch' || lastDownWasTouch) {
+        lastDownWasTouch = false;
+        return;
+      }
+      if (e.target.closest && e.target.closest('a, audio, video, button')) return;
+      if (!window.matchMedia || window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        e.stopPropagation();
+        const m = find();
+        if (m) openMessageMenu(m);
+      }
+    });
+  });
+}
+
+function scrollToMessage(id) {
+  const el = document.getElementById('msg-' + id);
+  if (!el) {
+    toast('Сообщение не найдено в загруженной истории');
+    return;
+  }
+  state.highlightId = id;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.add('highlight');
+  setTimeout(() => {
+    if (state.highlightId === id) state.highlightId = null;
+    el.classList.remove('highlight');
+  }, 2400);
+}
+
+async function toggleReaction(messageId, emoji) {
+  try {
+    const { error } = await sb.rpc('toggle_reaction', { p_message: messageId, p_emoji: emoji });
+    if (error) throw error;
+    state.reactions = await loadReactionMap(state.messages.map((m) => m.id));
+    renderMessages();
+  } catch (e) {
+    toast(e?.message || 'Не удалось поставить реакцию', 'error');
+  }
+}
+
+const MSG_REACTIONS = ['❤️', '👍', '🔥', '😂', '😮', '😢', '🎉', '👏'];
+
+function openMessageMenu(m) {
+  const uid = state.session.user.id;
+  const chat = state.activeChat;
+  const mine = m.sender_id === uid;
+  const disp = messageDisplayText(m);
+  const canDelete = mine || (chat && chat.ownerId === uid);
+  const wrap = openModal('Действия', `
+    <div class="msg-menu-react">${MSG_REACTIONS.map((e) => `<button class="react-pick" data-pick-emoji="${e}" type="button">${e}</button>`).join('')}</div>
+    <div class="msg-menu-list">
+      <button class="menu-row" data-act="reply" type="button"><span class="menu-ico">${ic('reply', 17)}</span> Ответить</button>
+      <button class="menu-row" data-act="forward" type="button"><span class="menu-ico">${ic('forward', 17)}</span> Переслать</button>
+      ${disp.state === 'ok' && disp.text ? `<button class="menu-row" data-act="copy" type="button"><span class="menu-ico">${ic('copy', 17)}</span> Копировать</button>` : ''}
+      ${mine && disp.state === 'ok' && disp.text ? `<button class="menu-row" data-act="edit" type="button"><span class="menu-ico">${ic('pencil', 17)}</span> Редактировать</button>` : ''}
+      ${canDelete ? `<button class="menu-row danger" data-act="delete" type="button"><span class="menu-ico">${ic('trash', 17)}</span> Удалить для всех</button>` : ''}
+      <button class="menu-row danger" data-act="hide" type="button"><span class="menu-ico">${ic('eyeOff', 17)}</span> Удалить у себя</button>
+      ${chat && !chat.isChannel ? `<button class="menu-row" data-act="pin" type="button"><span class="menu-ico">${ic('pin', 17)}</span> ${m.is_pinned ? 'Открепить' : 'Закрепить'}</button>` : ''}
+      ${!mine && chat && chat.participantId && !chat.isChannel ? `<button class="menu-row" data-act="mute" type="button"><span class="menu-ico">${ic('bellOff', 17)}</span> Запретить писать</button>` : ''}
+      ${!mine ? `<button class="menu-row" data-act="report" type="button"><span class="menu-ico">${ic('flag', 17)}</span> Пожаловаться</button>` : ''}
+    </div>
+  `);
+  $$('[data-pick-emoji]', wrap).forEach((b) =>
+    b.addEventListener('click', async () => {
+      const emoji = b.getAttribute('data-pick-emoji');
+      closeModal();
+      await toggleReaction(m.id, emoji);
+    }),
+  );
+  $$('[data-act]', wrap).forEach((btn) =>
+    btn.addEventListener('click', async () => {
+      const act = btn.getAttribute('data-act');
+      closeModal();
+      if (act === 'reply') {
+        state.editing = null;
+        state.replyTo = m;
+        updateComposerBars();
+      } else if (act === 'forward') {
+        openForwardModal(m);
+      } else if (act === 'mute') {
+        try {
+          const { error } = await sb.rpc('chat_mute_peer', { p_chat: chat.id });
+          if (error) throw error;
+          toast('Собеседнику запрещено писать в этот чат');
+        } catch (e) {
+          toast(e?.message || 'Не удалось выполнить', 'error');
+        }
+      } else if (act === 'copy') {
+        const text = disp.text || '';
+        try {
+          await navigator.clipboard.writeText(text);
+          toast('Скопировано');
+        } catch {
+          toast('Не удалось скопировать', 'error');
+        }
+      } else if (act === 'edit') {
+        state.replyTo = null;
+        state.editing = m;
+        updateComposerBars();
+      } else if (act === 'delete') {
+        if (!confirm('Удалить сообщение для всех?')) return;
+        try {
+          const { error } = await sb.rpc('delete_message', { p_message: m.id });
+          if (error) throw error;
+          await reloadMessages();
+        } catch (e) {
+          toast(e?.message || 'Не удалось удалить', 'error');
+        }
+      } else if (act === 'hide') {
+        hideMessageLocally(m.id);
+        renderMessages();
+      } else if (act === 'pin') {
+        try {
+          const { error } = await sb.rpc('pin_message', { p_message_id: m.id, p_pinned: !m.is_pinned });
+          if (error) throw error;
+          await reloadMessages();
+          renderChatPane();
+          toast(m.is_pinned ? 'Сообщение откреплено' : 'Сообщение закреплено');
+        } catch (e) {
+          toast(e?.message || 'Не удалось закрепить', 'error');
+        }
+      } else if (act === 'report') {
+        try {
+          const { error } = await sb.rpc('report_message', { p_message: m.id, p_reason: 'other', p_comment: null });
+          if (error) throw error;
+          toast('Жалоба отправлена модераторам');
+        } catch (e) {
+          toast(e?.message || 'Не удалось отправить жалобу', 'error');
+        }
+      }
+    }),
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Действия чата: меню, поиск, медиа, пересылка, участники, Units     */
+/* ------------------------------------------------------------------ */
+
+function openChatMenu() {
+  const chat = state.activeChat;
+  const uid = state.session.user.id;
+  if (!chat) return;
+  const isChannel = !!chat.isChannel;
+  const isDirect = !!chat.participantId && !chat.isGroup && !chat.isCommunity && !isChannel;
+  const isGroup = (chat.isGroup || chat.isCommunity) && !isChannel;
+  const isOwner = chat.ownerId === uid;
+  const canManage = isOwner || state.chatRole === 'admin';
+  const subscribed = !!state.chatRole;
+  const items = [];
+  items.push({ icon: 'search', label: 'Поиск по сообщениям', act: () => openSearchMessagesModal(chat.id) });
+  items.push({ icon: 'image', label: 'Медиа и файлы', act: () => openChatMediaModal() });
+  if (isDirect) {
+    items.push({ icon: 'bolt', label: 'Перевести Units', act: () => openUnitsSendModal() });
+    items.push({ icon: 'gift', label: 'Подарить NFT', act: () => void openGiftShop() });
+    items.push({
+      icon: 'bellOff',
+      label: 'Запретить писать собеседнику',
+      act: async () => {
+        try {
+          const { error } = await sb.rpc('chat_mute_peer', { p_chat: chat.id });
+          if (error) throw error;
+          toast('Собеседнику запрещено писать в этот чат');
+        } catch (e) {
+          toast(e?.message || 'Не удалось выполнить', 'error');
+        }
+      },
+    });
+    items.push({
+      icon: 'bell',
+      label: 'Разрешить писать собеседнику',
+      act: async () => {
+        try {
+          const { error } = await sb.rpc('chat_unmute_peer', { p_chat: chat.id });
+          if (error) throw error;
+          toast('Собеседник снова может писать');
+        } catch (e) {
+          toast(e?.message || 'Не удалось выполнить', 'error');
+        }
+      },
+    });
+  }
+  if (isGroup || isChannel) items.push({ icon: 'users', label: 'Участники', act: () => void openGroupMembersModal() });
+  if (isGroup && canManage) items.push({ icon: 'userPlus', label: 'Добавить участника', act: () => openAddMemberModal() });
+  if (isChannel) items.push({ icon: 'help', label: canManage ? 'Вопросы подписчиков' : 'Задать анонимный вопрос', act: () => void openChannelQuestionsModal() });
+  if (isChannel && !canManage) {
+    items.push({
+      icon: subscribed ? 'bellOff' : 'bell',
+      label: subscribed ? 'Отписаться от канала' : 'Подписаться на канал',
+      act: async () => {
+        try {
+          const rpcName = subscribed ? 'unsubscribe_channel' : 'subscribe_channel';
+          const { error } = await sb.rpc(rpcName, { p_chat: chat.id });
+          if (error) throw error;
+          toast(subscribed ? 'Ты отписался от канала' : 'Ты подписан на канал');
+          await reloadChats();
+          renderChatsList();
+          await openChat(chat.id);
+        } catch (e) {
+          toast(e?.message || 'Не удалось изменить подписку', 'error');
+        }
+      },
+    });
+  }
+  items.push({
+    icon: chat.starred ? 'starFill' : 'star',
+    label: chat.starred ? 'Убрать из избранного' : 'В избранное',
+    act: async () => {
+      try {
+        const { error } = await sb.rpc('toggle_star', { p_kind: 'chat', p_target: chat.id, p_starred: !chat.starred });
+        if (error) throw error;
+        chat.starred = !chat.starred;
+        await reloadChats();
+        renderChatsList();
+        renderChatPane();
+        toast(chat.starred ? 'Чат добавлен в избранное' : 'Чат убран из избранного');
+      } catch (e) {
+        toast(e?.message || 'Не удалось изменить', 'error');
+      }
+    },
+  });
+  if (isGroup) {
+    items.push({
+      icon: isOwner ? 'trash' : 'leave',
+      label: isOwner ? 'Удалить группу' : 'Выйти из группы',
+      danger: true,
+      act: async () => {
+        if (!confirm(isOwner ? 'Удалить группу для всех?' : 'Выйти из группы?')) return;
+        try {
+          const { error } = await sb.rpc(isOwner ? 'delete_group' : 'leave_group', { p_chat: chat.id });
+          if (error) throw error;
+          state.activeChat = null;
+          stopPolling();
+          state.messages = [];
+          history.replaceState(null, '', url('/app'));
+          renderChatPlaceholder();
+          await reloadChats();
+          renderChatsList();
+          toast(isOwner ? 'Группа удалена' : 'Ты вышел из группы');
+        } catch (e) {
+          toast(e?.message || 'Не удалось выполнить', 'error');
+        }
+      },
+    });
+  }
+  const wrap = openModal('Чат', `<div class="msg-menu-list">${items
+    .map((it, i) => `<button class="menu-row${it.danger ? ' danger' : ''}" data-chat-act="${i}" type="button"><span class="menu-ico">${ic(it.icon, 17)}</span> ${esc(it.label)}</button>`)
+    .join('')}</div>`);
+  $$('[data-chat-act]', wrap).forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const it = items[Number(btn.getAttribute('data-chat-act'))];
+      closeModal();
+      if (it) it.act();
+    }),
+  );
+}
+
+function openSearchMessagesModal(scopeChatId) {
+  const wrap = openModal(
+    'Поиск по сообщениям',
+    `<div class="sidebar-search" style="padding:0 0 10px"><input id="msgSearchInput" type="search" placeholder="Текст сообщения…" autocomplete="off" /></div>
+     <div class="people-results" id="msgSearchResults"><div class="empty-hint">Введи часть текста, чтобы найти сообщения${scopeChatId ? ' в этом чате' : ' во всех чатах'}.</div></div>`,
+    { wide: true },
+  );
+  const input = $('#msgSearchInput', wrap);
+  const results = $('#msgSearchResults', wrap);
+  let timer = null;
+  let seq = 0;
+  async function run() {
+    const q = input.value.trim();
+    if (!q) {
+      results.innerHTML = `<div class="empty-hint">Введи часть текста, чтобы найти сообщения.</div>`;
+      return;
+    }
+    const my = ++seq;
+    results.innerHTML = `<div class="empty-hint">Ищем…</div>`;
+    try {
+      const { data, error } = await sb.rpc('search_messages', { p_chat_id: scopeChatId || null, p_query: q });
+      if (error) throw error;
+      if (my !== seq) return;
+      const rows = Array.isArray(data) ? data : [];
+      if (!rows.length) {
+        results.innerHTML = `<div class="empty-hint">Ничего не найдено.</div>`;
+        return;
+      }
+      results.innerHTML = rows
+        .slice(0, 40)
+        .map(
+          (r) => `<button class="search-result-row" data-res-id="${esc(r.id)}" data-res-chat="${esc(r.chat_id)}" type="button">
+            <span class="search-result-text">${esc((r.text || '').slice(0, 160))}</span>
+            <span class="search-result-meta">${esc(r.sender_handle ? '@' + r.sender_handle : '')}${r.chat_name ? ' · ' + esc(r.chat_name) : ''}${r.created_at ? ' · ' + esc(String(r.created_at).slice(0, 10)) : ''}</span>
+          </button>`,
+        )
+        .join('');
+      $$('[data-res-id]', results).forEach((btn) =>
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-res-id');
+          const cid = btn.getAttribute('data-res-chat');
+          closeModal();
+          state.highlightId = id;
+          try {
+            if (!state.activeChat || state.activeChat.id !== cid) await openChat(cid, true);
+            else await reloadMessages();
+            requestAnimationFrame(() => scrollToMessage(id));
+            setTimeout(() => {
+              state.highlightId = null;
+              document.getElementById('msg-' + id)?.classList.remove('highlight');
+            }, 2600);
+          } catch (e) {
+            toast(e?.message || 'Не удалось открыть сообщение', 'error');
+          }
+        }),
+      );
+    } catch (e) {
+      if (my !== seq) return;
+      results.innerHTML = `<div class="empty-hint">Ошибка: ${esc(e?.message || 'сеть')}</div>`;
+    }
+  }
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(run, 300);
+  });
+  setTimeout(() => input.focus(), 30);
+}
+
+function isImageAttachment(m) {
+  const t = String(m.attachment_type || '');
+  if (t.startsWith('image/')) return true;
+  const u = String(m.attachment_url || '');
+  return /\.(png|jpe?g|gif|webp|bmp|avif)(\?|$)/i.test(u);
+}
+
+function openImageLightbox(src) {
+  const wrap = openModal('Фото', `<div class="lightbox"><img src="${esc(src)}" alt="" /></div>`, { wide: true });
+  wrap.querySelector('.modal').classList.add('modal-lightbox');
+}
+
+function openChatMediaModal() {
+  const chat = state.activeChat;
+  if (!chat) return;
+  const msgs = state.messages.filter((m) => !m.is_deleted && m.attachment_type !== 'gift' && (m.attachment_url || m.media_url));
+  const photos = msgs.filter((m) => isImageAttachment(m));
+  const files = msgs.filter((m) => !isImageAttachment(m));
+  const photoHtml = photos.length
+    ? `<div class="media-grid">${photos
+        .map((m) => {
+          const src = resolveMediaUrl(m.attachment_url || m.media_url);
+          return `<button class="media-thumb" data-photo-src="${esc(src)}" type="button"><img src="${esc(src)}" alt="" loading="lazy" onerror="this.style.opacity='.3'" /></button>`;
+        })
+        .join('')}</div>`
+    : `<div class="empty-hint">Фото в этом чате пока нет.</div>`;
+  const fileHtml = files.length
+    ? `<div class="media-files">${files
+        .map((m) => `<button class="gift-row media-file" data-file-src="${esc(resolveMediaUrl(m.attachment_url || m.media_url))}" type="button"><span class="media-file-ico">${ic('file', 20)}</span><span class="gift-row-meta"><span class="gift-row-name">${esc(m.attachment_name || 'Файл')}</span></span></button>`)
+        .join('')}</div>`
+    : '';
+  const wrap = openModal(
+    'Медиа и файлы',
+    `<div class="media-tabs"><span class="media-tab-label">${ic('image', 13)} Фото · ${photos.length}</span></div>${photoHtml}${files.length ? `<div class="media-tabs"><span class="media-tab-label">${ic('file', 13)} Файлы · ${files.length}</span></div>${fileHtml}` : ''}`,
+    { wide: true },
+  );
+  $$('[data-photo-src]', wrap).forEach((b) => b.addEventListener('click', () => openImageLightbox(b.getAttribute('data-photo-src'))));
+  $$('[data-file-src]', wrap).forEach((b) =>
+    b.addEventListener('click', () => {
+      const src = b.getAttribute('data-file-src');
+      if (src) window.open(src, '_blank', 'noopener');
+    }),
+  );
+}
+
+function openForwardModal(m) {
+  const chat = state.activeChat;
+  if (!chat || !state.chats.length) {
+    toast('Нет чатов для пересылки');
+    return;
+  }
+  const disp = messageDisplayText(m);
+  const text = m.encrypted ? (disp.state === 'ok' ? disp.text : '') : m.text || '';
+  const wrap = openModal(
+    'Переслать',
+    `<div class="muted small" style="margin-bottom:10px">Куда отправить сообщение?</div>
+     <div class="people-results" id="forwardList">${state.chats
+       .filter((c) => c.id !== chat.id)
+       .map(
+         (c) => `<button class="gift-row forward-row" data-fwd-chat="${esc(c.id)}" type="button">
+           ${avatarHtml(c, 40)}
+           <span class="gift-row-meta"><span class="gift-row-name">${esc(c.name || 'Чат')}</span><span class="muted small">${c.isChannel ? 'Канал' : c.isCommunity ? 'Сообщество' : c.isGroup ? 'Группа' : '@' + esc(c.handle || '')}</span></span>
+         </button>`,
+       )
+       .join('') || '<div class="empty-hint">Нет других чатов.</div>'}</div>`,
+  );
+  $$('[data-fwd-chat]', wrap).forEach((btn) =>
+    btn.addEventListener('click', async () => {
+      const targetId = btn.getAttribute('data-fwd-chat');
+      const target = state.chats.find((c) => c.id === targetId);
+      if (!target) return;
+      btn.disabled = true;
+      try {
+        if (target.isChannel) {
+          const { error } = await sb.rpc('send_channel_post', { p_chat: target.id, p_text: text || 'Вложение', p_reply_to: null });
+          if (error) throw error;
+        } else {
+          const row = {
+            chat_id: target.id,
+            sender_id: state.session.user.id,
+            text: text || '',
+            is_forwarded: true,
+          };
+          if (m.attachment_url) {
+            row.attachment_url = m.attachment_url;
+            row.attachment_name = m.attachment_name || null;
+            row.attachment_type = m.attachment_type || null;
+          }
+          const { error } = await sb.from('messages').insert(row);
+          if (error) throw error;
+          const stamp = new Date().toISOString();
+          sb.from('chats').update({ last_message: text || m.attachment_name || 'Вложение', last_message_at: stamp }).eq('id', target.id).then(
+            () => {},
+            () => {},
+          );
+        }
+        closeModal();
+        toast(`Переслано в «${target.name || 'чат'}»`);
+        await reloadChats();
+        renderChatsList();
+        if (state.activeChat && state.activeChat.id === target.id) await reloadMessages();
+      } catch (e) {
+        toast(e?.message || 'Не удалось переслать', 'error');
+        btn.disabled = false;
+      }
+    }),
+  );
+}
+
+async function openUnitsSendModal() {
+  const chat = state.activeChat;
+  if (!chat || !chat.participantId) return;
+  const peer = state.chatMembers.get(chat.participantId) || {};
+  try {
+    const fresh = await fetchMyProfile(state.session.user.id);
+    if (fresh) state.profile = fresh;
+  } catch {
+    /* ignore */
+  }
+  const balance = Number(state.profile?.balance || 0);
+  const wrap = openModal(
+    'Перевести Units',
+    `<div class="muted small" style="margin-bottom:10px">Получатель: <b>@${esc(peer.handle || chat.handle || '')}</b> · баланс: <b>${ic('bolt', 12)} ${balance}</b></div>
+     <div class="units-presets">${[10, 50, 100, 500].map((v) => `<button class="gift-tab units-preset" data-units="${v}" type="button">${ic('bolt', 12)} ${v}</button>`).join('')}</div>
+     <label class="field"><span>Сумма</span><input id="unitsAmount" type="number" min="1" inputmode="numeric" placeholder="Сколько Units" /></label>
+     <label class="field"><span>Комментарий (необязательно)</span><input id="unitsText" maxlength="120" placeholder="Например, за кофе" /></label>
+     <div class="form-error" id="unitsError" hidden></div>
+     <button class="btn btn-primary btn-block" id="unitsSendBtn" type="button">Отправить</button>`,
+  );
+  const amountInput = $('#unitsAmount', wrap);
+  $$('[data-units]', wrap).forEach((b) => b.addEventListener('click', () => (amountInput.value = b.getAttribute('data-units'))));
+  const sendBtn = $('#unitsSendBtn', wrap);
+  const errBox = $('#unitsError', wrap);
+  sendBtn.addEventListener('click', async () => {
+    errBox.hidden = true;
+    const amount = parseInt(amountInput.value, 10) || 0;
+    if (amount <= 0) {
+      errBox.textContent = 'Введи сумму больше нуля.';
+      errBox.hidden = false;
+      return;
+    }
+    if (amount > balance) {
+      errBox.textContent = 'Недостаточно Units на балансе.';
+      errBox.hidden = false;
+      return;
+    }
+    sendBtn.disabled = true;
+    sendBtn.textContent = 'Отправляем…';
+    try {
+      const { error } = await sb.rpc('send_units', {
+        p_chat_id: chat.id,
+        p_recipient_id: chat.participantId,
+        p_amount: amount,
+        p_text: ($('#unitsText', wrap).value || '').trim(),
+      });
+      if (error) throw error;
+      closeModal();
+      toast(`${amount} Units отправлено @${peer.handle || ''}`);
+      try {
+        state.profile = await fetchMyProfile(state.session.user.id);
+      } catch {
+        /* ignore */
+      }
+      renderTopbar();
+      await reloadMessages();
+    } catch (e) {
+      errBox.textContent = e?.message || 'Не удалось отправить';
+      errBox.hidden = false;
+      sendBtn.disabled = false;
+      sendBtn.textContent = 'Отправить';
+    }
+  });
+  setTimeout(() => amountInput.focus(), 30);
+}
+
+function renderTopbar() {
+  const host = document.querySelector('.topbar-app');
+  if (!host) return;
+  const tmp = document.createElement('div');
+  tmp.innerHTML = appTopbarHtml();
+  host.replaceWith(tmp.firstElementChild);
+  bindLogout();
+}
+
+async function openProfileModal(userId) {
+  if (!userId) return;
+  const wrap = openModal('Профиль', `<div class="empty-hint">Загружаем профиль…</div>`);
+  let pr = state.chatMembers.get(userId) || null;
+  try {
+    const { data } = await sb.from('profiles').select('id,name,handle,initials,tone,avatar_url,bio,verified,online,last_seen,tier').eq('id', userId).maybeSingle();
+    if (data) pr = data;
+  } catch {
+    /* ignore */
+  }
+  if (!pr) {
+    wrap.querySelector('.modal-body').innerHTML = `<div class="empty-hint">Профиль не найден.</div>`;
+    return;
+  }
+  let nfts = [];
+  try {
+    nfts = await fetchProfileNfts(userId);
+  } catch {
+    nfts = [];
+  }
+  const isMe = userId === state.session.user.id;
+  const isPlus = String(pr.tier || '') === 'unit_plus';
+  wrap.querySelector('.modal-body').innerHTML = `<div class="profile-modal">
+    <div class="profile-modal-head">
+      ${avatarHtml(pr, 84, true)}
+      <div class="profile-modal-name">${esc(pr.name || '@' + (pr.handle || ''))}${pr.verified ? `<span class="verified" title="Подтверждён">${ic('check', 12)}</span>` : ''}${isPlus ? ' <span class="plus-pill">Unit Plus</span>' : ''}</div>
+      <div class="handle">@${esc(pr.handle || '')}</div>
+      ${pr.online ? '<div class="status"><span class="online-dot"></span> в сети</div>' : pr.last_seen ? `<div class="status">был(а) ${esc(fmtLastSeen(pr.last_seen))}</div>` : ''}
+      ${pr.bio ? `<p class="bio">${esc(pr.bio)}</p>` : ''}
+    </div>
+    ${profileNftsHtml(nfts, isPlus)}
+    ${
+      isMe
+        ? ''
+        : `<div class="card-actions"><button class="btn btn-primary btn-block" id="profileWriteBtn" type="button">Написать</button></div>`
+    }
+  </div>`;
+  bindProfileNftStrip(nfts);
+  $('#profileWriteBtn', wrap)?.addEventListener('click', async () => {
+    const btn = $('#profileWriteBtn', wrap);
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Открываем чат…';
+    }
+    try {
+      const { data: chatId, error } = await sb.rpc('create_direct_chat', { p_peer: userId });
+      if (error || !chatId) throw error || new Error('Не удалось открыть чат');
+      closeModal();
+      await reloadChats();
+      renderChatsList();
+      await openChat(chatId, true);
+    } catch (e) {
+      toast(e?.message || 'Не удалось открыть чат', 'error');
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Написать';
+      }
+    }
+  });
+}
+
+async function openGroupMembersModal() {
+  const chat = state.activeChat;
+  if (!chat) return;
+  const wrap = openModal('Участники', `<div class="people-results" id="groupMembersList"><div class="empty-hint">Загружаем участников…</div></div>`);
+  const list = $('#groupMembersList', wrap);
+  try {
+    const { data: members, error } = await sb
+      .from('chat_members')
+      .select('profile_id, role, profiles:profile_id(id,name,handle,initials,tone,avatar_url,tier,verified,online)')
+      .eq('chat_id', chat.id);
+    if (error) throw error;
+    const rows = members || [];
+    if (!rows.length) {
+      list.innerHTML = `<div class="empty-hint">Участников нет.</div>`;
+      return;
+    }
+    rows.sort((a, b) => {
+      const rank = (r) => (r === 'owner' ? 0 : r === 'admin' ? 1 : r === 'moderator' ? 2 : 3);
+      return rank(a.role) - rank(b.role);
+    });
+    list.innerHTML = rows
+      .map((m) => {
+        const pr = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
+        const p = pr || { id: m.profile_id, name: 'Участник' };
+        if (p.id) state.chatMembers.set(p.id, p);
+        const role = m.role || 'member';
+        const roleLabel = role === 'owner' ? 'владелец' : role === 'admin' ? 'админ' : role === 'moderator' ? 'модер' : '';
+        return `<div class="person-row" data-profile-id="${esc(p.id)}">
+          ${avatarHtml(p, 40)}
+          <div class="person-meta">
+            <div class="person-name">${esc(p.name || '@' + (p.handle || ''))}${p.verified ? `<span class="verified" title="Подтверждён">${ic('check', 12)}</span>` : ''}${String(p.tier || '') === 'unit_plus' ? ' <span class="plus-pill">Plus</span>' : ''}</div>
+            <div class="person-handle">${p.handle ? '@' + esc(p.handle) : ''}${p.online ? ' · в сети' : ''}</div>
+          </div>
+          ${roleLabel ? `<span class="role-badge${role === 'owner' ? ' owner' : ''}">${roleLabel}</span>` : ''}
+        </div>`;
+      })
+      .join('');
+    $$('[data-profile-id]', list).forEach((el) =>
+      el.addEventListener('click', () => {
+        const pid = el.getAttribute('data-profile-id');
+        if (pid && pid !== state.session.user.id) openProfileModal(pid);
+      }),
+    );
+  } catch (e) {
+    list.innerHTML = `<div class="empty-hint">Ошибка: ${esc(e?.message || 'сеть')}</div>`;
+  }
+}
+
+function openAddMemberModal() {
+  const chat = state.activeChat;
+  if (!chat) return;
+  const wrap = openModal(
+    'Добавить участника',
+    `<div class="sidebar-search" style="padding:0 0 10px"><input id="addMemberSearch" type="search" placeholder="Имя или @юзернейм" autocomplete="off" /></div>
+     <div class="people-results" id="addMemberResults"><div class="empty-hint">Найди человека, чтобы добавить его в «${esc(chat.name || 'группу')}».</div></div>`,
+  );
+  const input = $('#addMemberSearch', wrap);
+  const results = $('#addMemberResults', wrap);
+  let timer = null;
+  let seq = 0;
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const q = input.value.trim();
+      if (!q) {
+        results.innerHTML = `<div class="empty-hint">Найди человека, чтобы добавить его в группу.</div>`;
+        return;
+      }
+      const my = ++seq;
+      results.innerHTML = `<div class="empty-hint">Ищем…</div>`;
+      try {
+        const found = (await searchProfiles(q)).filter((p) => p.id !== state.session.user.id && !state.chatMembers.has(p.id));
+        if (my !== seq) return;
+        if (!found.length) {
+          results.innerHTML = `<div class="empty-hint">Никого не нашли (или они уже в группе).</div>`;
+          return;
+        }
+        results.innerHTML = found
+          .map(
+            (p) => `<div class="person-row">
+              ${avatarHtml(p, 40)}
+              <div class="person-meta"><div class="person-name">${esc(p.name || '@' + (p.handle || ''))}</div><div class="person-handle">${p.handle ? '@' + esc(p.handle) : ''}</div></div>
+              <button class="btn btn-secondary btn-sm" data-add-member="${esc(p.id)}" type="button">Добавить</button>
+            </div>`,
+          )
+          .join('');
+        $$('[data-add-member]', results).forEach((btn) =>
+          btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            btn.textContent = '…';
+            try {
+              const { error } = await sb.rpc('add_group_member', { p_chat: chat.id, p_user: btn.getAttribute('data-add-member') });
+              if (error) throw error;
+              const p = found.find((x) => x.id === btn.getAttribute('data-add-member'));
+              if (p) state.chatMembers.set(p.id, p);
+              btn.textContent = 'Добавлен';
+              toast(`Участник добавлен в «${chat.name || 'группу'}»`);
+              updateChatSubtitleLive();
+            } catch (e) {
+              toast(e?.message || 'Не удалось добавить', 'error');
+              btn.disabled = false;
+              btn.textContent = 'Добавить';
+            }
+          }),
+        );
+      } catch (e) {
+        if (my !== seq) return;
+        results.innerHTML = `<div class="empty-hint">Ошибка: ${esc(e?.message || 'сеть')}</div>`;
+      }
+    }, 280);
+  });
+  setTimeout(() => input.focus(), 30);
+}
+
+async function openChannelQuestionsModal() {
+  const chat = state.activeChat;
+  if (!chat || !chat.isChannel) return;
+  const isAdmin = canPostToChat(chat);
+  const wrap = openModal(isAdmin ? 'Вопросы подписчиков' : 'Анонимный вопрос', `<div id="questionsBody"><div class="empty-hint">Загружаем…</div></div>`, { wide: true });
+  const body = $('#questionsBody', wrap);
+  async function load() {
+    body.innerHTML = `<div class="empty-hint">Загружаем…</div>`;
+    try {
+      const { data, error } = await sb.rpc('list_channel_questions', { p_chat: chat.id });
+      if (error) throw error;
+      const list = Array.isArray(data) ? data : [];
+      let html = '';
+      if (!isAdmin) {
+        html += `<p class="muted small">Вопрос анонимный — автор канала увидит его, а остальные подписчики нет.</p>
+          <label class="field"><textarea id="askQuestionText" class="input-area" rows="3" maxlength="500" placeholder="Напиши свой вопрос…"></textarea></label>
+          <button class="btn btn-primary btn-block" id="askQuestionBtn" type="button" style="margin-bottom:14px">Задать вопрос</button>`;
+      }
+      if (!list.length) html += `<div class="empty-hint">${isAdmin ? 'Вопросов пока нет.' : ''}</div>`;
+      else {
+        html += list
+          .map((q) => {
+            const answered = !!q.answer;
+            return `<div class="question-card${answered ? ' answered' : ''}">
+              <div class="question-q">${ic('help', 15)} ${esc(q.question || '')}</div>
+              <div class="muted small">${esc(fmtTime(q.created_at))}</div>
+              ${
+                answered
+                  ? `<div class="question-a"><b>Ответ${q.answered_by_name ? ' · ' + esc(q.answered_by_name) : ''}:</b> ${esc(q.answer)}</div>`
+                  : isAdmin
+                    ? `<div class="question-answer-box"><textarea class="input-area" rows="2" maxlength="1000" placeholder="Твой ответ…" data-answer-input="${esc(q.id)}"></textarea><button class="btn btn-secondary btn-sm" data-answer-btn="${esc(q.id)}" type="button">Ответить</button></div>`
+                    : `<div class="muted small">Ожидает ответа</div>`
+              }
+            </div>`;
+          })
+          .join('');
+      }
+      body.innerHTML = html;
+      $('#askQuestionBtn', body)?.addEventListener('click', async () => {
+        const el = $('#askQuestionText', body);
+        const text = (el?.value || '').trim();
+        if (!text) {
+          toast('Напиши вопрос');
+          return;
+        }
+        try {
+          const { error } = await sb.rpc('ask_channel_question', { p_chat: chat.id, p_text: text });
+          if (error) throw error;
+          toast('Вопрос отправлен анонимно');
+          await load();
+        } catch (e) {
+          toast(e?.message || 'Не удалось задать вопрос', 'error');
+        }
+      });
+      $$('[data-answer-btn]', body).forEach((btn) =>
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-answer-btn');
+          const ta = body.querySelector(`[data-answer-input="${id}"]`);
+          const text = (ta?.value || '').trim();
+          if (!text) {
+            toast('Введи ответ');
+            return;
+          }
+          btn.disabled = true;
+          try {
+            const { error } = await sb.rpc('answer_channel_question', { p_id: id, p_answer: text });
+            if (error) throw error;
+            toast('Ответ опубликован');
+            await load();
+          } catch (e) {
+            toast(e?.message || 'Не удалось ответить', 'error');
+            btn.disabled = false;
+          }
+        }),
+      );
+    } catch (e) {
+      body.innerHTML = `<div class="empty-hint">Ошибка: ${esc(e?.message || 'сеть')}</div>`;
+    }
+  }
+  await load();
+}
+
+async function openCommentsModal(postId) {
+  const chat = state.activeChat;
+  if (!chat) return;
+  const wrap = openModal('Комментарии', `<div class="people-results" id="commentsList"><div class="empty-hint">Загружаем комментарии…</div></div>
+    <form class="composer comment-composer" id="commentForm"><input class="composer-input" id="commentInput" placeholder="Комментарий…" maxlength="1000" autocomplete="off" /><button class="btn btn-primary send-btn" type="submit" aria-label="Отправить">${ic('send', 17)}</button></form>`, { wide: true });
+  const list = $('#commentsList', wrap);
+  async function load() {
+    try {
+      const { data, error } = await sb.rpc('fetch_channel_comments', { p_post: postId });
+      if (error) throw error;
+      const rows = Array.isArray(data) ? data : [];
+      if (!rows.length) {
+        list.innerHTML = `<div class="empty-hint">Комментариев пока нет — напиши первым.</div>`;
+        return;
+      }
+      list.innerHTML = rows
+        .map((r) => {
+          const uid = state.session.user.id;
+          const mine = r.sender_id === uid;
+          const author = r.sender_name || (r.sender_handle ? '@' + r.sender_handle : '') || (mine ? 'Вы' : 'Подписчик');
+          return `<div class="comment-row${mine ? ' mine' : ''}">
+            <div class="comment-meta">${esc(author)} · ${esc(fmtTime(r.created_at))}</div>
+            <div class="comment-text">${esc(r.text || '')}</div>
+          </div>`;
+        })
+        .join('');
+      list.scrollTop = list.scrollHeight;
+    } catch (e) {
+      list.innerHTML = `<div class="empty-hint">Ошибка: ${esc(e?.message || 'сеть')}</div>`;
+    }
+  }
+  $('#commentForm', wrap)?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = $('#commentInput', wrap);
+    const text = (input?.value || '').trim();
+    if (!text) return;
+    try {
+      const { error } = await sb.rpc('send_channel_comment', { p_post: postId, p_text: text });
+      if (error) throw error;
+      input.value = '';
+      await load();
+    } catch (err) {
+      toast(err?.message || 'Не удалось отправить комментарий', 'error');
+    }
+  });
+  await load();
+  setTimeout(() => $('#commentInput', wrap)?.focus(), 30);
+}
+
+async function reloadMessages() {
+  const chat = state.activeChat;
+  if (!chat) return;
+  const rows = await fetchMessages(chat.id);
+  state.messages = rows;
+  renderMessages();
+  scrollMessagesBottom();
+}
+
+async function sendFiles(files) {
+  const chat = state.activeChat;
+  if (!chat || !files?.length || state.sendingFiles) return;
+  state.sendingFiles = true;
+  toast(files.length > 1 ? `Отправляем файлы (${files.length})…` : 'Загружаем файл…');
+  try {
+    for (const f of files) {
+      await uploadChatFile(chat.id, f);
+    }
+    await reloadMessages();
+  } catch (e) {
+    toast(e?.message || 'Не удалось отправить файл', 'error');
+  } finally {
+    state.sendingFiles = false;
+  }
 }
 
 function scrollMessagesBottom() {
@@ -1129,10 +3619,30 @@ async function onSendMessage(e) {
   const btn = e.target.querySelector('button[type="submit"]');
   if (btn) btn.disabled = true;
   try {
-    await sendMessage(chat.id, text);
+    if (state.editing) {
+      const target = state.editing;
+      const { error } = await sb.rpc('edit_message', { p_message_id: target.id, p_new_content: text });
+      if (error) throw error;
+      state.editing = null;
+      updateComposerBars();
+      await reloadMessages();
+      return;
+    }
+    if (chat.isChannel) {
+      const { error } = await sb.rpc('send_channel_post', { p_chat: chat.id, p_text: text, p_reply_to: state.replyTo?.id || null });
+      if (error) throw error;
+    } else {
+      const extra = {};
+      if (state.replyTo) extra.reply_to_id = state.replyTo.id;
+      await sendMessage(chat.id, text, extra);
+    }
+    state.replyTo = null;
+    updateComposerBars();
     input.value = '';
     const rows = await fetchMessages(chat.id);
     state.messages = rows;
+    const isDirect = !!chat.participantId && !chat.isGroup && !chat.isCommunity && !chat.isChannel;
+    if (isDirect) state.readInfo = await fetchReadInfo(chat.id);
     renderMessages();
     scrollMessagesBottom();
     const c = state.chats.find((x) => x.id === chat.id);
@@ -1159,10 +3669,27 @@ function startPolling(chatId) {
       const prev = state.messages;
       const lastA = prev[prev.length - 1];
       const lastB = rows[rows.length - 1];
-      const same = rows.length === prev.length && (lastA?.id || '') === (lastB?.id || '') && String(lastA?.text || '') === String(lastB?.text || '');
-      if (same) return;
+      const sig = (r) => `${r?.id || ''}:${r?.is_deleted ? '1' : '0'}:${r?.is_edited ? '1' : '0'}:${r?.is_pinned ? '1' : '0'}:${messageDisplayText(r).state}:${messageDisplayText(r).text || ''}`;
+      const reactionsSig = (map, list) => JSON.stringify(list.map((m) => (map.get(m.id) || []).map((r) => `${r.emoji}${r.count}${r.mine ? '1' : '0'}`).join(',')));
+      const sameRows = rows.length === prev.length && sig(lastA) === sig(lastB);
+      const sameReacts = reactionsSig(state.reactions, rows) === reactionsSig(state.reactions, prev);
+      const chat = state.activeChat;
+      const isDirect = !!chat.participantId && !chat.isGroup && !chat.isCommunity && !chat.isChannel;
+      let info = state.readInfo;
+      if (isDirect) {
+        info = await fetchReadInfo(chatId);
+      }
+      const sameRead = JSON.stringify(info) === JSON.stringify(state.readInfo);
+      if (sameRows && sameReacts && sameRead) return;
+      const pinnedChanged = rows.filter((m) => m.is_pinned).length !== prev.filter((m) => m.is_pinned).length;
       state.messages = rows;
-      renderMessages();
+      state.readInfo = info;
+      if (sameRows && sameReacts) {
+        renderMessages();
+        return;
+      }
+      if (pinnedChanged) renderChatPane();
+      else renderMessages();
       markRead(chatId);
     } catch {
       /* сеть моргнула — попробуем на следующем тике */
@@ -1175,8 +3702,915 @@ function startChatsRefresh() {
   state.chatsTimer = setInterval(async () => {
     if (!state.session) return;
     await reloadChats();
-    renderChatsList();
+    if (state.sidebarTab !== 'servers' || !state.server) renderChatsList();
   }, 15000);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Серверы: просмотр, ветки, сообщения                                */
+/* ------------------------------------------------------------------ */
+
+async function openServer(serverId, channelId = null) {
+  stopPolling();
+  stopServerPolling();
+  state.activeChat = null;
+  state.messages = [];
+  state.chatRole = '';
+  state.serverChannel = null;
+  state.serverMessages = [];
+  state.sidebarTab = 'servers';
+  state.searchQuery = '';
+  const pane = $('#chatPane');
+  if (pane) pane.innerHTML = `<div class="chat-empty"><div class="muted">Загружаем сервер…</div></div>`;
+  try {
+    const [details, channels] = await Promise.all([fetchServerDetails(serverId), fetchServerChannels(serverId)]);
+    if (!details) throw new Error('Сервер не найден');
+    state.server = details;
+    state.serverChannels = channels;
+    history.replaceState(null, '', url('/app?server=' + encodeURIComponent(serverId)));
+    renderSidebar();
+    document.getElementById('messenger')?.classList.add('chat-open');
+    const target =
+      (channelId && channels.find((c) => c.id === channelId)) ||
+      channels.find((c) => c.kind === 'text' && c.special !== 'rules') ||
+      channels.find((c) => c.kind === 'text') ||
+      channels[0];
+    if (target) await openServerChannel(target.id, true);
+    else renderServerPaneEmpty();
+  } catch (e) {
+    toast(e?.message || 'Не удалось открыть сервер', 'error');
+    state.server = null;
+    renderSidebar();
+    if (pane) {
+      pane.innerHTML = `<div class="chat-empty">
+        <h3>Сервер недоступен</h3>
+        <p class="muted">${esc(e?.message || 'Не удалось открыть сервер')}</p>
+        <button class="btn btn-ghost" id="srvBackListBtn" type="button">К списку серверов</button>
+      </div>`;
+      $('#srvBackListBtn')?.addEventListener('click', () => {
+        history.replaceState(null, '', url('/app'));
+        renderChatPlaceholder();
+        renderSidebar();
+      });
+    }
+  }
+}
+
+function closeServer() {
+  stopServerPolling();
+  state.server = null;
+  state.serverChannels = [];
+  state.serverChannel = null;
+  state.serverMessages = [];
+  state.searchQuery = '';
+  history.replaceState(null, '', url('/app'));
+  renderSidebar();
+  renderChatPlaceholder();
+}
+
+async function openServerChannel(channelId, noHistory = false) {
+  const srv = state.server;
+  if (!srv) return;
+  const ch = state.serverChannels.find((c) => c.id === channelId);
+  if (!ch) return;
+  stopServerPolling();
+  state.serverChannel = ch;
+  state.serverMessages = [];
+  const pane = $('#chatPane');
+  if (pane) pane.innerHTML = `<div class="chat-empty"><div class="muted">Загружаем ветку…</div></div>`;
+  try {
+    if (ch.kind === 'text') state.serverMessages = await fetchServerMessages(ch.id);
+    if (!noHistory) history.replaceState(null, '', url('/app?server=' + encodeURIComponent(srv.id) + '&channel=' + encodeURIComponent(ch.id)));
+    renderServerPane();
+    renderServerChannelsList();
+    document.getElementById('messenger')?.classList.add('chat-open');
+    if (ch.kind === 'text') {
+      scrollMessagesBottom();
+      startServerPolling(ch.id);
+    }
+  } catch (e) {
+    if (pane) {
+      pane.innerHTML = `<div class="chat-empty">
+        <h3>Ветка недоступна</h3>
+        <p class="muted">${esc(e?.message || 'Не удалось загрузить ветку')}</p>
+      </div>`;
+    }
+  }
+}
+
+function serverInitials(s) {
+  const words = String(s?.name || 'S').trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+  return String(s?.name || 'S').slice(0, 2).toUpperCase();
+}
+
+function renderServerPaneEmpty() {
+  const pane = $('#chatPane');
+  if (!pane || !state.server) return;
+  pane.innerHTML = `<div class="chat-empty"><div class="chat-empty-ico">${ic('home', 40)}</div><h3>${esc(state.server.name)}</h3><p class="muted">На сервере пока нет веток. Создай первую ветку в списке слева.</p></div>`;
+}
+
+function serverPermissions() {
+  const srv = state.server;
+  const perms = Array.isArray(srv?.my_permissions) ? srv.my_permissions : [];
+  const role = srv?.my_role || 'member';
+  return {
+    isOwner: role === 'owner',
+    isAdmin: role === 'owner' || role === 'admin',
+    canManageServer: perms.includes('manage_server') || role === 'owner' || role === 'admin',
+    canManageChannels: perms.includes('manage_channels') || role === 'owner' || role === 'admin',
+    canManageMembers: perms.includes('manage_members') || perms.includes('manage_roles') || role === 'owner' || role === 'admin',
+    canBypassRestricted: perms.includes('bypass_restricted') || role === 'owner' || role === 'admin',
+  };
+}
+
+function renderServerPane() {
+  const pane = $('#chatPane');
+  const srv = state.server;
+  const ch = state.serverChannel;
+  if (!pane || !srv || !ch) return;
+  const p = serverPermissions();
+  const readOnly = ch.kind === 'voice' || ch.special === 'rules' || (ch.restricted && !p.canBypassRestricted);
+  const ico = ch.kind === 'voice' ? ic('volume', 15) : ch.special === 'rules' ? ic('scroll', 15) : ch.restricted ? ic('lock', 15) : ic('hash', 15);
+  pane.innerHTML = `
+    <header class="chat-header">
+      <button class="back-btn" id="backBtn" type="button" aria-label="Назад">${ic('arrowLeft', 20)}</button>
+      ${avatarHtml({ name: srv.name, handle: srv.username, initials: serverInitials(srv), tone: 'indigo', avatar_url: srv.avatar_url }, 40)}
+      <div class="chat-title">
+        <div class="chat-title-name">${ico} ${esc(ch.name)}</div>
+        <div class="chat-title-sub">${esc(srv.name)} · @!${esc(srv.username)}${ch.kind === 'voice' ? ` · ${Number(ch.voice_count || 0)}/${Number(ch.max_users || 0)}` : ''}</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="serverInfoBtn" type="button">О сервере</button>
+    </header>
+    ${
+      ch.kind === 'voice'
+        ? `<div class="messages" id="messagesList">${voiceChannelHtml(ch)}</div>
+           <div class="composer composer-readonly">Голосовые ветки — в приложении Voxly. Здесь можно смотреть, кто в голосовой.</div>`
+        : `<div class="messages" id="messagesList"></div>
+           ${
+             readOnly
+               ? `<div class="composer composer-readonly">${ch.special === 'rules' ? 'Ветка правил — только чтение.' : 'Писать в этой ветке могут только администраторы и модераторы.'}</div>`
+               : `<form class="composer" id="serverComposerForm">
+                    <input id="serverMessageInput" class="composer-input" placeholder="Сообщение в #${esc(ch.name)}…" autocomplete="off" maxlength="2000" />
+                    <button class="btn btn-primary send-btn" type="submit" aria-label="Отправить">${ic('send', 17)}</button>
+                  </form>`
+           }`
+    }
+  `;
+  $('#backBtn')?.addEventListener('click', closeServer);
+  $('#serverInfoBtn')?.addEventListener('click', () => void openServerInfoModal());
+  if (ch.kind === 'text') {
+    renderServerMessages();
+    const form = $('#serverComposerForm');
+    if (form) form.addEventListener('submit', onSendServerMessage);
+  }
+}
+
+function voiceChannelHtml(ch) {
+  const people = Array.isArray(ch.voice_people) ? ch.voice_people : [];
+  if (!people.length) {
+    return `<div class="empty-hint">В голосовой пока никого нет. Максимум участников: ${Number(ch.max_users || 0)}.</div>`;
+  }
+  return `<div class="voice-list">
+    <div class="voice-title">В голосовой (${people.length}/${Number(ch.max_users || 0)})</div>
+    ${people
+      .map(
+        (v) => `<div class="voice-person">${avatarHtml(v, 32)}<span>${esc(v.name || 'Участник')}</span></div>`,
+      )
+      .join('')}
+  </div>`;
+}
+
+function renderServerMessages() {
+  const box = $('#messagesList');
+  if (!box) return;
+  const uid = state.session.user.id;
+  const rows = state.serverMessages || [];
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+  if (!rows.length) {
+    box.innerHTML = `<div class="empty-hint">${state.serverChannel?.special === 'rules' ? 'Правил пока нет.' : 'Сообщений пока нет — напиши первым.'}</div>`;
+    return;
+  }
+  let html = '';
+  let lastDay = '';
+  for (const m of rows) {
+    const day = m.created_at ? new Date(m.created_at).toDateString() : '';
+    if (day && day !== lastDay) {
+      lastDay = day;
+      html += `<div class="day-sep"><span>${esc(fmtDay(m.created_at))}</span></div>`;
+    }
+    const mine = m.sender_id === uid;
+    const role = m.role || '';
+    const roleLabel =
+      role === 'owner' ? 'владелец' : role === 'admin' ? 'админ' : role === 'moderator' ? 'модер' : role === 'bot' ? 'бот' : '';
+    const flags = `${roleLabel ? `<span class="role-badge">${roleLabel}</span>` : ''}`;
+    html += `<div class="msg${mine ? ' mine' : ''}">
+      <div class="msg-author">${esc(m.name || 'Участник')}${m.handle ? ` <span class="muted">@${esc(m.handle)}</span>` : ''} ${flags}${m.title ? ` <span class="msg-title">${esc(m.title)}</span>` : ''}</div>
+      <div class="bubble">
+        ${m.text ? `<div class="bubble-text">${esc(m.text)}</div>` : ''}
+        ${attachmentHtml(m.attachment_url, m.attachment_type, m.attachment_name)}
+        <span class="msg-time">${esc(fmtTime(m.created_at))}</span>
+      </div>
+    </div>`;
+  }
+  box.innerHTML = html;
+  if (nearBottom) scrollMessagesBottom();
+}
+
+async function onSendServerMessage(e) {
+  e.preventDefault();
+  const input = $('#serverMessageInput');
+  const ch = state.serverChannel;
+  if (!input || !ch || state.serverSending) return;
+  const text = input.value.trim();
+  if (!text) return;
+  state.serverSending = true;
+  const btn = e.target.querySelector('button[type="submit"]');
+  if (btn) btn.disabled = true;
+  try {
+    await sendServerMessage(ch.id, text);
+    input.value = '';
+    state.serverMessages = await fetchServerMessages(ch.id);
+    renderServerMessages();
+    scrollMessagesBottom();
+  } catch (err) {
+    toast(err?.message || 'Сообщение не отправлено', 'error');
+  } finally {
+    state.serverSending = false;
+    if (btn) btn.disabled = false;
+    input.focus();
+  }
+}
+
+function startServerPolling(channelId) {
+  stopServerPolling();
+  state.serverPollTimer = setInterval(async () => {
+    if (!state.serverChannel || state.serverChannel.id !== channelId) return;
+    try {
+      const rows = await fetchServerMessages(channelId);
+      const prev = state.serverMessages || [];
+      const lastA = prev[prev.length - 1];
+      const lastB = rows[rows.length - 1];
+      const same = rows.length === prev.length && (lastA?.id || '') === (lastB?.id || '') && String(lastA?.text || '') === String(lastB?.text || '');
+      if (same) return;
+      state.serverMessages = rows;
+      renderServerMessages();
+    } catch {
+      /* сеть моргнула */
+    }
+  }, 3000);
+}
+
+/* ---------- модалки: люди и группы ---------- */
+
+function personRowHtml(p, btnAttr = 'data-pick') {
+  return `<div class="person-row">
+    ${avatarHtml(p, 40)}
+    <div class="person-meta">
+      <div class="person-name">${esc(p.name || '@' + (p.handle || ''))}${p.verified ? `<span class="verified" title="Подтверждён">${ic('check', 12)}</span>` : ''}</div>
+      <div class="person-handle">${p.handle ? '@' + esc(p.handle) : ''}</div>
+    </div>
+    <button class="btn btn-ghost btn-sm" ${btnAttr}="${esc(p.id)}" type="button">${ic('plus', 15)}</button>
+  </div>`;
+}
+
+function openPeopleModal() {
+  const wrap = openModal(
+    'Найти людей',
+    `<div class="sidebar-search" style="padding:0 0 10px"><input id="peopleSearch" type="search" placeholder="Имя или @юзернейм" autocomplete="off" /></div>
+     <div class="people-results" id="peopleResults"><div class="empty-hint">Введи имя или @юзернейм, чтобы найти человека в Voxly.</div></div>`,
+  );
+  const input = $('#peopleSearch', wrap);
+  const results = $('#peopleResults', wrap);
+  let timer = null;
+  let seq = 0;
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const q = input.value.trim();
+      if (!q) {
+        results.innerHTML = `<div class="empty-hint">Введи имя или @юзернейм, чтобы найти человека в Voxly.</div>`;
+        return;
+      }
+      const my = ++seq;
+      results.innerHTML = `<div class="empty-hint">Ищем…</div>`;
+      try {
+        const list = await searchProfiles(q);
+        if (my !== seq) return;
+        if (!list.length) {
+          results.innerHTML = `<div class="empty-hint">Никого не нашли по запросу «${esc(q)}».</div>`;
+          return;
+        }
+        results.innerHTML = list
+          .map(
+            (p) => `<div class="person-row">
+              ${avatarHtml(p, 40)}
+              <div class="person-meta">
+                <div class="person-name">${esc(p.name || '@' + (p.handle || ''))}${p.verified ? `<span class="verified" title="Подтверждён">${ic('check', 12)}</span>` : ''}</div>
+                <div class="person-handle">${p.handle ? '@' + esc(p.handle) : ''}</div>
+              </div>
+              <button class="btn btn-secondary btn-sm" data-write="${esc(p.id)}" type="button">Написать</button>
+            </div>`,
+          )
+          .join('');
+        $$('[data-write]', results).forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            btn.textContent = '…';
+            try {
+              const { data: chatId, error } = await sb.rpc('create_direct_chat', { p_peer: btn.getAttribute('data-write') });
+              if (error || !chatId) throw error || new Error('Не удалось открыть чат');
+              closeModal();
+              await reloadChats();
+              renderChatsList();
+              await openChat(chatId, true);
+            } catch (e) {
+              toast(e?.message || 'Не удалось открыть чат', 'error');
+              btn.disabled = false;
+              btn.textContent = 'Написать';
+            }
+          });
+        });
+      } catch (e) {
+        if (my !== seq) return;
+        results.innerHTML = `<div class="empty-hint">Ошибка поиска: ${esc(e?.message || 'сеть')}</div>`;
+      }
+    }, 280);
+  });
+  setTimeout(() => input.focus(), 30);
+}
+
+function openGroupModal(isChannel) {
+  const wrap = openModal(
+    isChannel ? 'Новый канал' : 'Новая группа',
+    `<label class="field"><span>Название</span><input id="grpName" maxlength="64" placeholder="${isChannel ? 'Например, Новости проекта' : 'Например, Друзья'}" /></label>
+     <label class="check-line"><input type="checkbox" id="grpOnlyAdmins" ${isChannel ? 'checked' : ''} /> <span>Публиковать могут только администраторы</span></label>
+     <div class="field">
+       <span>Участники</span>
+       <div class="chips" id="grpChips"></div>
+       <input id="grpMemberSearch" placeholder="Найди по имени или @юзернейму…" autocomplete="off" />
+       <div class="people-results" id="grpMemberResults"></div>
+     </div>
+     <div class="form-error" id="grpError" hidden></div>
+     <button class="btn btn-primary btn-block" id="grpSubmit" type="button">${isChannel ? 'Создать канал' : 'Создать группу'}</button>`,
+  );
+  const selected = new Map();
+  const chips = $('#grpChips', wrap);
+  const results = $('#grpMemberResults', wrap);
+  const errBox = $('#grpError', wrap);
+
+  function renderChips() {
+    chips.innerHTML = selected.size
+      ? [...selected.values()]
+          .map(
+            (p) => `<span class="chip">${avatarHtml(p, 22)} ${esc(p.name || '@' + (p.handle || ''))}<button class="chip-x" data-remove="${esc(p.id)}" type="button" aria-label="Убрать">${ic('x', 11)}</button></span>`,
+          )
+          .join('')
+      : `<span class="muted small">Пока никого не выбрал — группа будет только с тобой.</span>`;
+    $$('[data-remove]', chips).forEach((b) =>
+      b.addEventListener('click', () => {
+        selected.delete(b.getAttribute('data-remove'));
+        renderChips();
+      }),
+    );
+  }
+  renderChips();
+
+  let timer = null;
+  let seq = 0;
+  const searchInput = $('#grpMemberSearch', wrap);
+  searchInput.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const q = searchInput.value.trim();
+      if (!q) {
+        results.innerHTML = '';
+        return;
+      }
+      const my = ++seq;
+      results.innerHTML = `<div class="empty-hint">Ищем…</div>`;
+      try {
+        const list = await searchProfiles(q);
+        if (my !== seq) return;
+        const filtered = list.filter((p) => p.id !== state.session.user.id);
+        if (!filtered.length) {
+          results.innerHTML = `<div class="empty-hint">Никого не нашли.</div>`;
+          return;
+        }
+        results.innerHTML = filtered
+          .map((p) => {
+            const added = selected.has(p.id);
+            return `<div class="person-row">
+              ${avatarHtml(p, 36)}
+              <div class="person-meta">
+                <div class="person-name">${esc(p.name || '@' + (p.handle || ''))}</div>
+                <div class="person-handle">${p.handle ? '@' + esc(p.handle) : ''}</div>
+              </div>
+              <button class="btn ${added ? 'btn-ghost' : 'btn-secondary'} btn-sm" data-add="${esc(p.id)}" type="button" ${added ? 'disabled' : ''}>${added ? 'Добавлен' : 'Добавить'}</button>
+            </div>`;
+          })
+          .join('');
+        $$('[data-add]', results).forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const p = filtered.find((x) => x.id === btn.getAttribute('data-add'));
+            if (!p || selected.has(p.id)) return;
+            selected.set(p.id, p);
+            btn.textContent = 'Добавлен';
+            btn.disabled = true;
+            btn.classList.remove('btn-secondary');
+            btn.classList.add('btn-ghost');
+            renderChips();
+          });
+        });
+      } catch (e) {
+        if (my !== seq) return;
+        results.innerHTML = `<div class="empty-hint">Ошибка поиска: ${esc(e?.message || 'сеть')}</div>`;
+      }
+    }, 280);
+  });
+
+  const submit = $('#grpSubmit', wrap);
+  submit.addEventListener('click', async () => {
+    errBox.hidden = true;
+    const name = ($('#grpName', wrap).value || '').trim();
+    if (name.length < 1) {
+      errBox.textContent = 'Введи название.';
+      errBox.hidden = false;
+      return;
+    }
+    submit.disabled = true;
+    submit.textContent = 'Создаём…';
+    try {
+      const { data, error } = await sb.rpc('create_group_chat', {
+        p_name: name,
+        p_user_ids: [...selected.keys()],
+        p_is_group: true,
+        p_is_community: false,
+        p_is_channel: !!isChannel,
+        p_only_admins: !!$('#grpOnlyAdmins', wrap).checked,
+      });
+      if (error || !data || !data.id) throw error || new Error('Не удалось создать');
+      closeModal();
+      toast(isChannel ? `Канал «${data.name}» создан` : `Группа «${data.name}» создана`);
+      await reloadChats();
+      state.sidebarTab = 'chats';
+      renderSidebar();
+      await openChat(data.id, true);
+    } catch (e) {
+      errBox.textContent = e?.message || 'Не удалось создать';
+      errBox.hidden = false;
+      submit.disabled = false;
+      submit.textContent = isChannel ? 'Создать канал' : 'Создать группу';
+    }
+  });
+  setTimeout(() => $('#grpName', wrap)?.focus(), 30);
+}
+
+/* ---------- модалки: серверы ---------- */
+
+function openCreateServerModal() {
+  const wrap = openModal(
+    'Создать сервер',
+    `<p class="muted small">Создавать серверы могут пользователи с подпиской Unit Plus. После создания ты получишь юзернейм вида <code>@!имя</code> и 6-значный код приглашения.</p>
+     <label class="field"><span>Название</span><input id="srvName" maxlength="40" placeholder="Например, Voxly Devs" /></label>
+     <label class="field"><span>Юзернейм сервера</span><input id="srvUsername" maxlength="24" placeholder="voxly_devs" autocapitalize="off" spellcheck="false" /><small class="muted">Будет доступен как @!voxly_devs. Оставь пустым — сгенерируем автоматически.</small></label>
+     <label class="field"><span>Категория</span><select id="srvCategory" class="input-select">${SERVER_CATEGORIES.map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+     <label class="field"><span>Описание</span><textarea id="srvDesc" class="input-area" rows="3" maxlength="300" placeholder="О чём сервер"></textarea></label>
+     <label class="field"><span>Аватарка (необязательно)</span><input id="srvAvatar" type="file" accept="image/*" class="input-file" /></label>
+     <div class="form-error" id="srvError" hidden></div>
+     <button class="btn btn-primary btn-block" id="srvSubmit" type="button">Создать сервер</button>`,
+  );
+  const submit = $('#srvSubmit', wrap);
+  const errBox = $('#srvError', wrap);
+  submit.addEventListener('click', async () => {
+    errBox.hidden = true;
+    const name = ($('#srvName', wrap).value || '').trim();
+    if (name.length < 2 || name.length > 40) {
+      errBox.textContent = 'Название сервера: от 2 до 40 символов.';
+      errBox.hidden = false;
+      return;
+    }
+    submit.disabled = true;
+    submit.textContent = 'Создаём…';
+    try {
+      let avatarUrl = null;
+      const fileInput = $('#srvAvatar', wrap);
+      const file = fileInput?.files?.[0];
+      if (file) {
+        const url = await uploadToStorage('attachments', `servers/new-${Date.now()}`, file);
+        avatarUrl = url;
+      }
+      const username = ($('#srvUsername', wrap).value || '').trim() || null;
+      const { data, error } = await sb.rpc('create_server', {
+        p_name: name,
+        p_username: username,
+        p_category: $('#srvCategory', wrap).value || 'other',
+        p_description: ($('#srvDesc', wrap).value || '').trim() || null,
+        p_avatar_url: avatarUrl,
+      });
+      if (error || !data || !data.id) throw error || new Error('Не удалось создать сервер');
+      closeModal();
+      toast(`Сервер создан: @!${data.username}, код ${data.invite_code}`, 'info');
+      try {
+        state.servers = await fetchServers();
+      } catch {
+        /* ignore */
+      }
+      state.sidebarTab = 'servers';
+      await openServer(data.id);
+    } catch (e) {
+      errBox.textContent = e?.message || 'Не удалось создать сервер';
+      errBox.hidden = false;
+      submit.disabled = false;
+      submit.textContent = 'Создать сервер';
+    }
+  });
+  setTimeout(() => $('#srvName', wrap)?.focus(), 30);
+}
+
+function openSearchServersModal() {
+  const wrap = openModal(
+    'Найти сервер',
+    `<div class="sidebar-search" style="padding:0 0 10px"><input id="srvSearchInput" type="search" placeholder="Название, юзернейм или категория" autocomplete="off" /></div>
+     <div class="people-results" id="srvSearchResults"><div class="empty-hint">Загружаем публичные серверы…</div></div>`,
+  );
+  const input = $('#srvSearchInput', wrap);
+  const results = $('#srvSearchResults', wrap);
+  let seq = 0;
+  async function run() {
+    const my = ++seq;
+    results.innerHTML = `<div class="empty-hint">Ищем…</div>`;
+    try {
+      const { data, error } = await sb.rpc('search_servers', { p_query: input.value.trim() || null });
+      if (error) throw error;
+      if (my !== seq) return;
+      const list = Array.isArray(data) ? data : [];
+      if (!list.length) {
+        results.innerHTML = `<div class="empty-hint">Серверов не найдено. Попробуй другой запрос или присоединись по коду.</div>`;
+        return;
+      }
+      results.innerHTML = list
+        .map(
+          (s) => `<div class="person-row">
+            ${avatarHtml({ name: s.name, handle: s.username, initials: String(s.name || 'S').slice(0, 2).toUpperCase(), tone: 'indigo', avatar_url: s.avatar_url }, 40)}
+            <div class="person-meta">
+              <div class="person-name">${esc(s.name || 'Сервер')}</div>
+              <div class="person-handle">@!${esc(s.username)} · ${esc(categoryLabel(s.category))} · ${Number(s.members_count || 0)} участн.</div>
+            </div>
+            <button class="btn ${s.is_member ? 'btn-ghost' : 'btn-secondary'} btn-sm" data-srvid="${esc(s.id)}" data-member="${s.is_member ? '1' : '0'}" type="button">${s.is_member ? 'Открыть' : 'Вступить'}</button>
+          </div>`,
+        )
+        .join('');
+      $$('[data-srvid]', results).forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-srvid');
+          const isMember = btn.getAttribute('data-member') === '1';
+          btn.disabled = true;
+          btn.textContent = '…';
+          try {
+            if (!isMember) {
+              const { error } = await sb.rpc('join_server', { p_username: null, p_code: null, p_server: id });
+              if (error) throw error;
+            }
+            closeModal();
+            try {
+              state.servers = await fetchServers();
+            } catch {
+              /* ignore */
+            }
+            state.sidebarTab = 'servers';
+            await openServer(id);
+          } catch (e) {
+            toast(e?.message || 'Не удалось вступить', 'error');
+            btn.disabled = false;
+            btn.textContent = isMember ? 'Открыть' : 'Вступить';
+          }
+        });
+      });
+    } catch (e) {
+      if (my !== seq) return;
+      results.innerHTML = `<div class="empty-hint">Ошибка: ${esc(e?.message || 'сеть')}</div>`;
+    }
+  }
+  input.addEventListener('input', () => setTimeout(run, 250));
+  void run();
+  setTimeout(() => input.focus(), 30);
+}
+
+function openJoinServerModal() {
+  const wrap = openModal(
+    'Войти на сервер',
+    `<p class="muted small">Введи 6-значный код приглашения или юзернейм сервера вида <code>@!server_name</code>.</p>
+     <label class="field"><span>Код или юзернейм</span><input id="joinCodeInput" placeholder="AB12CD или @!voxly_devs" autocomplete="off" spellcheck="false" /></label>
+     <div class="form-error" id="joinCodeError" hidden></div>
+     <button class="btn btn-primary btn-block" id="joinCodeSubmit" type="button">Войти</button>`,
+  );
+  const input = $('#joinCodeInput', wrap);
+  const errBox = $('#joinCodeError', wrap);
+  const submit = $('#joinCodeSubmit', wrap);
+  async function go() {
+    errBox.hidden = true;
+    const raw = (input.value || '').trim();
+    if (!raw) {
+      errBox.textContent = 'Введи код или юзернейм.';
+      errBox.hidden = false;
+      return;
+    }
+    submit.disabled = true;
+    submit.textContent = 'Входим…';
+    try {
+      const isCode = /^[A-Za-z0-9]{6}$/.test(raw) && !raw.startsWith('@');
+      const params = isCode
+        ? { p_username: null, p_code: raw.toUpperCase(), p_server: null }
+        : { p_username: stripServerRef(raw), p_code: null, p_server: null };
+      const { data, error } = await sb.rpc('join_server', params);
+      if (error || !data) throw error || new Error('Не удалось войти на сервер');
+      closeModal();
+      toast(`Добро пожаловать на «${data.name}»`);
+      try {
+        state.servers = await fetchServers();
+      } catch {
+        /* ignore */
+      }
+      state.sidebarTab = 'servers';
+      await openServer(data.server_id);
+    } catch (e) {
+      errBox.textContent = e?.message || 'Не удалось войти';
+      errBox.hidden = false;
+      submit.disabled = false;
+      submit.textContent = 'Войти';
+    }
+  }
+  submit.addEventListener('click', go);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') go();
+  });
+  setTimeout(() => input.focus(), 30);
+}
+
+async function openServerInfoModal() {
+  const srv = state.server;
+  if (!srv) return;
+  const p = serverPermissions();
+  const wrap = openModal(
+    srv.name || 'Сервер',
+    `<div class="srv-info">
+      <div class="srv-info-head">
+        ${avatarHtml({ name: srv.name, handle: srv.username, initials: serverInitials(srv), tone: 'indigo', avatar_url: srv.avatar_url }, 56)}
+        <div>
+          <div class="srv-info-name">${esc(srv.name)}</div>
+          <div class="person-handle">@!${esc(srv.username)} · ${esc(categoryLabel(srv.category))}</div>
+          <div class="person-handle">${Number(srv.members_count || 0)} участников · уровень ${Number(srv.level || 0)}</div>
+        </div>
+      </div>
+      ${srv.description ? `<p class="channel-desc">${esc(srv.description)}</p>` : ''}
+      ${srv.rules ? `<h4>Правила</h4><pre class="rules-pre">${esc(srv.rules)}</pre>` : ''}
+      ${
+        srv.invite_code
+          ? `<div class="invite-row"><span>Код приглашения:</span> <code>${esc(srv.invite_code)}</code> <button class="btn btn-ghost btn-sm" id="copyCodeBtn" type="button">Скопировать</button></div>
+             <div class="invite-row"><span>Ссылка:</span> <code>${esc(location.origin + url('/server/@!' + srv.username))}</code></div>`
+          : ''
+      }
+      <div class="srv-info-actions">
+        <button class="btn btn-secondary btn-sm" id="infoMembersBtn" type="button">Участники</button>
+        ${p.canManageServer ? `<button class="btn btn-secondary btn-sm" id="infoSettingsBtn" type="button">Настройки</button>` : ''}
+        ${p.isOwner ? `<button class="btn btn-ghost btn-sm danger" id="infoDeleteBtn" type="button">Удалить сервер</button>` : `<button class="btn btn-ghost btn-sm danger" id="infoLeaveBtn" type="button">Покинуть сервер</button>`}
+      </div>
+    </div>`,
+  );
+  $('#copyCodeBtn', wrap)?.addEventListener('click', () => {
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(srv.invite_code).then(() => toast('Код скопирован'), () => {});
+  });
+  $('#infoMembersBtn', wrap)?.addEventListener('click', () => void openServerMembersModal());
+  $('#infoSettingsBtn', wrap)?.addEventListener('click', () => void openServerSettingsModal());
+  $('#infoLeaveBtn', wrap)?.addEventListener('click', async () => {
+    try {
+      const { error } = await sb.rpc('leave_server', { p_server: srv.id });
+      if (error) throw error;
+      closeModal();
+      toast('Ты покинул сервер');
+      state.servers = await fetchServers();
+      closeServer();
+    } catch (e) {
+      toast(e?.message || 'Не удалось выйти', 'error');
+    }
+  });
+  $('#infoDeleteBtn', wrap)?.addEventListener('click', () => void deleteCurrentServer());
+}
+
+async function deleteCurrentServer() {
+  const srv = state.server;
+  if (!srv) return;
+  if (!confirm(`Удалить сервер «${srv.name}»? Это действие нельзя отменить.`)) return;
+  try {
+    const { error } = await sb.rpc('delete_server', { p_server: srv.id });
+    if (error) throw error;
+    closeModal();
+    toast('Сервер удалён');
+    state.servers = await fetchServers();
+    closeServer();
+  } catch (e) {
+    toast(e?.message || 'Не удалось удалить сервер', 'error');
+  }
+}
+
+async function openServerSettingsModal() {
+  const srv = state.server;
+  if (!srv) return;
+  const p = serverPermissions();
+  if (!p.canManageServer) {
+    toast('Менять настройки могут только владелец и администраторы', 'error');
+    return;
+  }
+  const wrap = openModal(
+    'Настройки сервера',
+    `<label class="field"><span>Название</span><input id="setName" maxlength="40" value="${esc(srv.name || '')}" /></label>
+     <label class="field"><span>Категория</span><select id="setCategory" class="input-select">${SERVER_CATEGORIES.map(([k, v]) => `<option value="${k}" ${srv.category === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+     <label class="field"><span>Описание</span><textarea id="setDesc" class="input-area" rows="3" maxlength="300">${esc(srv.description || '')}</textarea></label>
+     <label class="field"><span>Правила</span><textarea id="setRules" class="input-area" rows="6">${esc(srv.rules || '')}</textarea></label>
+     <div class="form-error" id="setError" hidden></div>
+     <div class="srv-info-actions">
+       <button class="btn btn-primary btn-sm" id="setSaveBtn" type="button">Сохранить</button>
+       ${p.isOwner ? `<button class="btn btn-ghost btn-sm danger" id="setDeleteBtn" type="button">Удалить сервер</button>` : `<button class="btn btn-ghost btn-sm danger" id="setLeaveBtn" type="button">Покинуть</button>`}
+     </div>`,
+  );
+  const errBox = $('#setError', wrap);
+  const saveBtn = $('#setSaveBtn', wrap);
+  saveBtn.addEventListener('click', async () => {
+    errBox.hidden = true;
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Сохраняем…';
+    try {
+      const { error } = await sb.rpc('update_server', {
+        p_server: srv.id,
+        p_name: ($('#setName', wrap).value || '').trim(),
+        p_category: $('#setCategory', wrap).value,
+        p_description: ($('#setDesc', wrap).value || '').trim(),
+        p_avatar_url: null,
+        p_rules: $('#setRules', wrap).value,
+      });
+      if (error) throw error;
+      toast('Настройки сохранены');
+      state.server = await fetchServerDetails(srv.id);
+      closeModal();
+      renderSidebar();
+      renderServerPane();
+    } catch (e) {
+      errBox.textContent = e?.message || 'Не удалось сохранить';
+      errBox.hidden = false;
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Сохранить';
+    }
+  });
+  $('#setDeleteBtn', wrap)?.addEventListener('click', () => void deleteCurrentServer());
+  $('#setLeaveBtn', wrap)?.addEventListener('click', async () => {
+    try {
+      const { error } = await sb.rpc('leave_server', { p_server: srv.id });
+      if (error) throw error;
+      closeModal();
+      toast('Ты покинул сервер');
+      state.servers = await fetchServers();
+      closeServer();
+    } catch (e) {
+      toast(e?.message || 'Не удалось выйти', 'error');
+    }
+  });
+}
+
+async function openServerMembersModal() {
+  const srv = state.server;
+  if (!srv) return;
+  const p = serverPermissions();
+  const wrap = openModal(
+    'Участники сервера',
+    `<div class="people-results" id="membersList"><div class="empty-hint">Загружаем участников…</div></div>`,
+    { wide: true },
+  );
+  const list = $('#membersList', wrap);
+  let members = [];
+  try {
+    const { data, error } = await sb.rpc('list_server_members', { p_server: srv.id });
+    if (error) throw error;
+    members = data || [];
+  } catch (e) {
+    list.innerHTML = `<div class="empty-hint">Ошибка: ${esc(e?.message || 'сеть')}</div>`;
+    return;
+  }
+  if (!members.length) {
+    list.innerHTML = `<div class="empty-hint">Участников нет.</div>`;
+    return;
+  }
+  list.innerHTML = members
+    .map((m) => {
+      const isOwner = m.role === 'owner';
+      const canEdit = p.canManageMembers && !isOwner && m.profile_id !== state.session.user.id;
+      const roleSelect = canEdit
+        ? `<select class="input-select role-select" data-role-for="${esc(m.profile_id)}">
+             <option value="member" ${m.role === 'member' ? 'selected' : ''}>Участник</option>
+             <option value="moderator" ${m.role === 'moderator' ? 'selected' : ''}>Модератор</option>
+             <option value="admin" ${m.role === 'admin' ? 'selected' : ''}>Админ</option>
+           </select>`
+        : `<span class="role-badge${isOwner ? ' owner' : ''}">${isOwner ? 'владелец' : m.role === 'admin' ? 'админ' : m.role === 'moderator' ? 'модер' : 'участник'}</span>`;
+      const titleInput = canEdit
+        ? `<input class="title-input" data-title-for="${esc(m.profile_id)}" maxlength="40" placeholder="Подпись (например, «Разработчик»)" value="${esc(m.title || '')}" />`
+        : m.title
+          ? `<div class="person-handle">${esc(m.title)}</div>`
+          : '';
+      return `<div class="member-row">
+        <div class="person-row">
+          ${avatarHtml(m, 40)}
+          <div class="person-meta">
+            <div class="person-name">${esc(m.name || 'Участник')}</div>
+            <div class="person-handle">${m.handle ? '@' + esc(m.handle) : ''} · ${Number(m.messages || 0)} сообщ.</div>
+          </div>
+          ${roleSelect}
+        </div>
+        ${titleInput ? `<div class="member-title-row">${titleInput}</div>` : ''}
+      </div>`;
+    })
+    .join('');
+  $$('[data-role-for]', list).forEach((sel) => {
+    sel.addEventListener('change', async () => {
+      const pid = sel.getAttribute('data-role-for');
+      sel.disabled = true;
+      try {
+        const { error } = await sb.rpc('set_server_member', { p_server: srv.id, p_profile: pid, p_role: sel.value, p_title: null });
+        if (error) throw error;
+        toast('Роль обновлена');
+      } catch (e) {
+        toast(e?.message || 'Не удалось изменить роль', 'error');
+      } finally {
+        sel.disabled = false;
+      }
+    });
+  });
+  $$('[data-title-for]', list).forEach((inp) => {
+    inp.addEventListener('change', async () => {
+      const pid = inp.getAttribute('data-title-for');
+      try {
+        const { error } = await sb.rpc('set_server_member', { p_server: srv.id, p_profile: pid, p_role: null, p_title: inp.value.trim() || '' });
+        if (error) throw error;
+        toast('Подпись сохранена');
+      } catch (e) {
+        toast(e?.message || 'Не удалось сохранить подпись', 'error');
+      }
+    });
+  });
+}
+
+function openCreateChannelModal() {
+  const srv = state.server;
+  if (!srv) return;
+  const wrap = openModal(
+    'Новая ветка',
+    `<label class="field"><span>Название</span><input id="chName" maxlength="32" placeholder="Например, general или announces" /></label>
+     <label class="field"><span>Тип</span><select id="chKind" class="input-select">
+        <option value="text">Текстовая (#)</option>
+        <option value="voice">Голосовая</option>
+     </select></label>
+     <label class="field" id="chMaxWrap" hidden><span>Лимит участников (1–50)</span><input id="chMaxUsers" type="number" min="1" max="50" value="7" /></label>
+     <div class="form-error" id="chError" hidden></div>
+     <button class="btn btn-primary btn-block" id="chSubmit" type="button">Создать ветку</button>`,
+  );
+  const kind = $('#chKind', wrap);
+  const maxWrap = $('#chMaxWrap', wrap);
+  kind.addEventListener('change', () => {
+    maxWrap.hidden = kind.value !== 'voice';
+  });
+  const submit = $('#chSubmit', wrap);
+  const errBox = $('#chError', wrap);
+  submit.addEventListener('click', async () => {
+    errBox.hidden = true;
+    const name = ($('#chName', wrap).value || '').trim();
+    if (!name) {
+      errBox.textContent = 'Введи название ветки.';
+      errBox.hidden = false;
+      return;
+    }
+    submit.disabled = true;
+    submit.textContent = 'Создаём…';
+    try {
+      const isVoice = kind.value === 'voice';
+      const { data, error } = await sb.rpc('create_server_channel', {
+        p_server: srv.id,
+        p_name: name,
+        p_kind: isVoice ? 'voice' : 'text',
+        p_max_users: isVoice ? Math.max(1, Math.min(50, parseInt($('#chMaxUsers', wrap).value, 10) || 7)) : 0,
+      });
+      if (error || !data) throw error || new Error('Не удалось создать ветку');
+      closeModal();
+      toast(`Ветка «${data.name}» создана`);
+      state.serverChannels = await fetchServerChannels(srv.id);
+      renderServerChannelsList();
+      await openServerChannel(data.id);
+    } catch (e) {
+      errBox.textContent = e?.message || 'Не удалось создать ветку';
+      errBox.hidden = false;
+      submit.disabled = false;
+      submit.textContent = 'Создать ветку';
+    }
+  });
+  setTimeout(() => $('#chName', wrap)?.focus(), 30);
 }
 
 /* ------------------------------------------------------------------ */

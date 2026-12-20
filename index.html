@@ -17,7 +17,7 @@
     // и на вложенных маршрутах вроде /user/@ник (через 404.html).
     (function () {
       var segs = location.pathname.split('/').filter(Boolean);
-      var markers = ['user', 'u', 'group', 'g', 'grup', 'channel', 'k', 'chat', 'bot', 'b', 'app', 'login', 'signup', 'register', 'dl'];
+      var markers = ['user', 'u', 'group', 'g', 'grup', 'channel', 'k', 'chat', 'bot', 'b', 'server', 's', 'app', 'login', 'signup', 'register', 'dl'];
       var idx = -1;
       for (var i = 0; i < segs.length; i++) {
         if (markers.indexOf(segs[i].toLowerCase()) >= 0) { idx = i; break; }
