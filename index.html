@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Voxly — мессенджер</title>
+  <meta name="description" content="Voxly — мессенджер нового поколения. Веб-версия и быстрые ссылки на контакты, группы и каналы." />
+  <meta property="og:title" content="Voxly — мессенджер" />
+  <meta property="og:description" content="Веб-версия Voxly и быстрые ссылки на контакты, группы и каналы." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#0b0b12" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    // Базовый путь ассетов: работает на корне домена, на GitHub Pages /<репозиторий>/
+    // и на вложенных маршрутах вроде /user/@ник (через 404.html).
+    (function () {
+      var segs = location.pathname.split('/').filter(Boolean);
+      var markers = ['user', 'u', 'group', 'g', 'grup', 'channel', 'k', 'chat', 'bot', 'b', 'app', 'login', 'signup', 'register', 'dl'];
+      var idx = -1;
+      for (var i = 0; i < segs.length; i++) {
+        if (markers.indexOf(segs[i].toLowerCase()) >= 0) { idx = i; break; }
+      }
+      var base = '/';
+      if (idx > 0) base = '/' + segs.slice(0, idx).join('/') + '/';
+      window.__VOXLY_BASE__ = base;
+      document.write('<base href="' + base + '">');
+      document.write('<link rel="icon" href="' + base + 'assets/icon.png">');
+      document.write('<link rel="stylesheet" href="' + base + 'styles.css">');
+      document.write('<script type="module" src="' + base + 'app.js"><' + '/script>');
+    })();
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="toasts" class="toasts"></div>
+  <noscript>Для работы Voxly Web включите JavaScript.</noscript>
+</body>
+</html>
