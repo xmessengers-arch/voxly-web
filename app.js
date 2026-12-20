@@ -92,6 +92,11 @@ const BASE = computeBase();
 function url(path) {
   return (BASE || '') + path;
 }
+function safeNext(next) {
+  if (!next || !next.startsWith('/') || next.startsWith('//')) return url('/app');
+  if (BASE && next !== BASE && !next.startsWith(BASE + '/') && !next.startsWith(BASE + '?')) return url('/app');
+  return next;
+}
 function currentRoute() {
   const all = location.pathname
     .split('/')
@@ -1319,8 +1324,7 @@ function renderAuth(mode) {
       if (isLogin) session = await doLogin(String(fd.get('login') || ''), String(fd.get('password') || ''));
       else session = await doSignup(String(fd.get('name') || ''), String(fd.get('login') || ''), String(fd.get('password') || ''));
       state.session = session;
-      const dest = next && next.startsWith('/') && !next.startsWith('//') ? next : url('/app');
-      location.href = dest;
+      location.href = safeNext(next);
     } catch (err) {
       errBox.textContent = err?.message || 'Что-то пошло не так';
       errBox.hidden = false;
@@ -1733,7 +1737,8 @@ function bindLogout() {
 async function renderApp() {
   if (!state.session) {
     const next = url('/app') + location.search;
-    return navigate('/login?next=' + encodeURIComponent(next), true);
+    history.replaceState(null, '', url('/login?next=' + encodeURIComponent(next)));
+    return renderAuth('login');
   }
   const uid = state.session.user.id;
   document.title = 'Voxly — чаты';
