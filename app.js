@@ -70,6 +70,7 @@ const ICON_PATHS = {
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   checkCheck: '<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>',
+  palette: '<circle cx="13.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12.5" r="1.2" fill="currentColor" stroke="none"/><path d="M12 2a10 10 0 1 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.2 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 22 10.9C22 6 17.5 2 12 2z"/>',
 };
 
 function ic(name, size = 18, cls = '') {
@@ -243,6 +244,10 @@ const state = {
   typingExpireTimer: null,
   lastTypingSentAt: 0,
   highlightId: null,
+  chatRealtime: null,
+  chatsRealtime: null,
+  rtRefreshTimer: null,
+  chatsRefreshTimer: null,
 };
 
 const root = () => document.getElementById('app');
@@ -286,6 +291,8 @@ function stopTimers() {
   stopChatsRefresh();
   stopServerPolling();
   stopTypingChannel();
+  stopChatRealtime();
+  stopChatsRealtime();
 }
 
 /* ------------------------------------------------------------------ */
@@ -1061,6 +1068,35 @@ function avatarOf(item) {
   return { name: item?.name, handle: item?.handle || item?.username, initials: item?.initials, tone: item?.tone, avatar_url: item?.avatar_url };
 }
 
+const WALLPAPER_BASE = 'https://bqantrmbiidxtkygoxbx.supabase.co/storage/v1/object/public/voxly-media/wallpapers/';
+const CHAT_WALLPAPERS = [
+  { id: 'cosmic', name: 'Космос', file: 'wp1_cosmic.jpg' },
+  { id: 'aurora', name: 'Сияние', file: 'wp2_aurora.jpg' },
+  { id: 'sunset', name: 'Закат', file: 'wp3_sunset.jpg' },
+  { id: 'ocean', name: 'Океан', file: 'wp4_ocean.jpg' },
+  { id: 'grid', name: 'Сетка', file: 'wp5_grid.jpg' },
+  { id: 'forest', name: 'Лес', file: 'wp6_forest.jpg' },
+  { id: 'veil', name: 'Дымка', file: 'wp7_veil.jpg' },
+  { id: 'cosmicveil', name: 'Космическая вуаль', file: 'wp8_cosmicveil.jpg' },
+  { id: 'scarletdusk', name: 'Алый закат', file: 'wp9_scarletdusk.jpg' },
+  { id: 'nyrain', name: 'Нью-Йорк под дождём', file: 'wp10_nyrain.jpg' },
+  { id: 'redlanterns', name: 'Красные фонари', file: 'wp11_redlanterns.jpg' },
+  { id: 'storm', name: 'Штормовой город', file: 'wp12_storm.jpg' },
+  { id: 'pier', name: 'Закатный пирс', file: 'wp13_pier.jpg' },
+  { id: 'violetwaves', name: 'Неопаловые волны', file: 'wp14_violetwaves.jpg' },
+  { id: 'peaks', name: 'Зеркальные вершины', file: 'wp15_peaks.jpg' },
+  { id: 'prism', name: 'Кристалл', file: 'wp16_prism.jpg' },
+].map((w) => ({ ...w, url: WALLPAPER_BASE + w.file }));
+const CHAT_THEMES = [
+  { name: 'Стандарт', bg: 'transparent' },
+  { name: 'Океан', bg: '#0E7490' },
+  { name: 'Ночь', bg: '#1E293B' },
+  { name: 'Шалфей', bg: '#3F6212' },
+  { name: 'Бордо', bg: '#7F1D1D' },
+  { name: 'Тыква', bg: '#9A3412' },
+];
+
+
 const SERVER_CATEGORIES = [
   ['development', 'Разработка'],
   ['projects', 'Проекты'],
@@ -1777,6 +1813,8 @@ async function renderApp() {
   renderSidebar();
   renderChatPlaceholder();
   startChatsRefresh();
+  askNotifyPermission();
+  updateTitle();
 
   const params = new URLSearchParams(location.search);
   const userParam = params.get('user');
@@ -1836,7 +1874,38 @@ function closeModal() {
   document.getElementById('modalBackdrop')?.remove();
 }
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeModal();
+  if (e.key === 'Escape') {
+    closeModal();
+    return;
+  }
+  const inApp = document.body.classList.contains('in-app') && state.session;
+  if (!inApp) return;
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) {
+    e.preventDefault();
+    const s = $('#chatSearch');
+    if (s) {
+      s.focus();
+      s.select();
+    }
+    return;
+  }
+  if (e.key === 'ArrowUp' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const el = document.activeElement;
+    const tag = el && el.tagName ? el.tagName.toLowerCase() : '';
+    const input = $('#messageInput');
+    if (!input || state.editing || state.sending || tag === 'input' || tag === 'textarea' || tag === 'select' || (el && el.isContentEditable)) return;
+    const uid = state.session.user.id;
+    const hidden = hiddenMessageIds();
+    const mine = state.messages
+      .filter((m) => m.mine && m.sender_id === uid && !m.is_deleted && !hidden.has(m.id) && m.attachment_type !== 'gift' && m.attachment_type !== 'unit_transfer')
+      .reverse();
+    const target = mine.find((m) => messageDisplayText(m).state === 'ok');
+    if (!target) return;
+    e.preventDefault();
+    state.editing = target;
+    state.replyTo = null;
+    updateComposerBars();
+  }
 });
 
 /* ---------- боковая панель ---------- */
@@ -2136,6 +2205,9 @@ function renderServerChannelsList() {
 function renderChatPlaceholder() {
   const pane = $('#chatPane');
   if (pane) {
+    pane.style.backgroundImage = '';
+    pane.style.backgroundColor = '';
+    pane.classList.remove('has-wallpaper');
     pane.innerHTML = `<div class="chat-empty">
       <div class="chat-empty-ico">${ic('message', 40)}</div>
       <h3>Выбери чат</h3>
@@ -2145,10 +2217,246 @@ function renderChatPlaceholder() {
   document.getElementById('messenger')?.classList.remove('chat-open');
 }
 
+function clearChatBg() {
+  const pane = $('#chatPane');
+  if (!pane) return;
+  pane.style.backgroundImage = '';
+  pane.style.backgroundColor = '';
+  pane.classList.remove('has-wallpaper');
+}
+
+function applyChatBg() {
+  const pane = $('#chatPane');
+  if (!pane) return;
+  pane.style.backgroundImage = '';
+  pane.style.backgroundColor = '';
+  const chat = state.activeChat;
+  if (!chat) return;
+  if (chat.bgWallpaper) {
+    const u = String(chat.bgWallpaper).replace(/'/g, '%27');
+    pane.style.backgroundImage = `linear-gradient(rgba(8,8,16,.42),rgba(8,8,16,.42)),url('${u}')`;
+    pane.classList.add('has-wallpaper');
+  } else {
+    pane.classList.remove('has-wallpaper');
+    if (chat.bgColor) pane.style.backgroundColor = chat.bgColor;
+  }
+}
+
+async function reloadChatBg(chatId) {
+  try {
+    const { data } = await sb.from('chats').select('id,bg_color,bg_wallpaper').eq('id', chatId).maybeSingle();
+    if (!data) return;
+    const c = state.activeChat;
+    if (c && c.id === chatId) {
+      c.bgColor = data.bg_color || null;
+      c.bgWallpaper = data.bg_wallpaper || null;
+      applyChatBg();
+    }
+  } catch {
+    /* не критично */
+  }
+}
+
+function openChatAppearanceModal() {
+  const chat = state.activeChat;
+  if (!chat) return;
+  const uid = state.session.user.id;
+  const isOwner = chat.ownerId === uid;
+  const isPlus = state.profile && state.profile.tier === 'unit_plus';
+  const canChange = isPlus || isOwner;
+  const wrap = openModal(
+    'Оформление чата',
+    `<p class="muted" style="margin:0 0 10px">Свои обои, готовые фоны или цвет темы.</p>
+     ${
+       canChange
+         ? ''
+         : `<div class="lock-note">${ic('lock', 15)} Обои и темы чата доступны с подпиской Unit Plus (или владельцу чата).</div>`
+     }
+     ${
+       canChange
+         ? `<div class="appearance-actions">
+              <label class="btn btn-primary btn-sm" for="bgFileInput">${ic('image', 15)} Свои обои</label>
+              <input type="file" id="bgFileInput" accept="image/*" hidden />
+              <button class="btn btn-ghost btn-sm" id="bgClearBtn" type="button">${ic('x', 13)} Убрать</button>
+            </div>`
+         : ''
+     }
+     <div class="appearance-label">Готовые обои</div>
+     <div class="wallpaper-grid">${CHAT_WALLPAPERS.map(
+       (w) =>
+         `<button class="wp-tile${chat.bgWallpaper === w.url ? ' active' : ''}" data-bg-url="${esc(w.url)}" type="button"${canChange ? '' : ' disabled'}><img src="${esc(w.url)}" alt="" loading="lazy" /><span>${esc(w.name)}</span></button>`,
+     ).join('')}</div>
+     <div class="appearance-label">Цвет темы</div>
+     <div class="theme-row">${CHAT_THEMES.map(
+       (t) =>
+         `<button class="theme-dot" data-bg-color="${esc(t.bg)}" type="button" title="${esc(t.name)}"${canChange ? '' : ' disabled'}><span style="${t.bg === 'transparent' ? '' : `background:${t.bg}`}"></span></button>`,
+     ).join('')}</div>`,
+  );
+  const sync = () => {
+    $$('.wp-tile', wrap).forEach((b) => b.classList.toggle('active', b.getAttribute('data-bg-url') === chat.bgWallpaper));
+    $$('.theme-dot', wrap).forEach((b) => {
+      const bg = b.getAttribute('data-bg-color');
+      const on = (bg === 'transparent' && !chat.bgColor && !chat.bgWallpaper) || (bg === String(chat.bgColor || '').toUpperCase() && !chat.bgWallpaper);
+      b.classList.toggle('active', on);
+    });
+    const clear = $('#bgClearBtn', wrap);
+    if (clear) clear.disabled = !(chat.bgWallpaper || chat.bgColor);
+  };
+  sync();
+  if (!canChange) return;
+
+  $$('.wp-tile', wrap).forEach((b) =>
+    b.addEventListener('click', async () => {
+      const u = b.getAttribute('data-bg-url');
+      try {
+        const { error: e1 } = await sb.rpc('set_chat_wallpaper', { p_chat: chat.id, p_url: u });
+        if (e1) throw e1;
+        const { error: e2 } = await sb.rpc('set_chat_theme', { p_chat: chat.id, p_bg: null });
+        if (e2) throw e2;
+        chat.bgWallpaper = u;
+        chat.bgColor = null;
+        applyChatBg();
+        closeModal();
+        toast('Обои установлены');
+      } catch (e) {
+        toast(e?.message || 'Не удалось установить обои', 'error');
+      }
+    }),
+  );
+  $$('.theme-dot', wrap).forEach((b) =>
+    b.addEventListener('click', async () => {
+      const bg = b.getAttribute('data-bg-color');
+      const value = bg === 'transparent' ? null : bg;
+      try {
+        const { error: e1 } = await sb.rpc('set_chat_wallpaper', { p_chat: chat.id, p_url: null });
+        if (e1) throw e1;
+        const { error: e2 } = await sb.rpc('set_chat_theme', { p_chat: chat.id, p_bg: value });
+        if (e2) throw e2;
+        chat.bgWallpaper = null;
+        chat.bgColor = value;
+        applyChatBg();
+        closeModal();
+        toast(value ? 'Цвет темы установлен' : 'Тема сброшена');
+      } catch (e) {
+        toast(e?.message || 'Не удалось изменить тему', 'error');
+      }
+    }),
+  );
+  $('#bgClearBtn', wrap)?.addEventListener('click', async () => {
+    try {
+      const { error: e1 } = await sb.rpc('set_chat_wallpaper', { p_chat: chat.id, p_url: null });
+      if (e1) throw e1;
+      const { error: e2 } = await sb.rpc('set_chat_theme', { p_chat: chat.id, p_bg: null });
+      if (e2) throw e2;
+      chat.bgWallpaper = null;
+      chat.bgColor = null;
+      applyChatBg();
+      closeModal();
+      toast('Оформление чата убрано');
+    } catch (e) {
+      toast(e?.message || 'Не удалось убрать оформление', 'error');
+    }
+  });
+  $('#bgFileInput', wrap)?.addEventListener('change', async (ev) => {
+    const f = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!f) return;
+    if (!String(f.type || '').startsWith('image/')) {
+      toast('Выбери изображение', 'error');
+      return;
+    }
+    try {
+      const key = 'wallpapers/' + uid;
+      const publicUrl = await uploadToStorage('attachments', key, new File([f], 'web-wp-' + chat.id.slice(0, 8) + '-' + Date.now() + '.jpg', { type: f.type || 'image/jpeg' }));
+      const { error: e1 } = await sb.rpc('set_chat_wallpaper', { p_chat: chat.id, p_url: publicUrl });
+      if (e1) throw e1;
+      const { error: e2 } = await sb.rpc('set_chat_theme', { p_chat: chat.id, p_bg: null });
+      if (e2) throw e2;
+      chat.bgWallpaper = publicUrl;
+      chat.bgColor = null;
+      applyChatBg();
+      closeModal();
+      toast('Обои установлены');
+    } catch (e) {
+      toast(e?.message || 'Не удалось загрузить обои', 'error');
+    }
+  });
+}
+
+/* ---------- черновики сообщений ---------- */
+
+const DRAFTS_KEY = 'voxly_web_drafts_v1';
+function draftsMap() {
+  try {
+    const j = JSON.parse(localStorage.getItem(DRAFTS_KEY) || '{}');
+    return j && typeof j === 'object' ? j : {};
+  } catch {
+    return {};
+  }
+}
+function saveDraft(chatId, text) {
+  if (!chatId) return;
+  const d = draftsMap();
+  if (text && text.trim()) d[chatId] = text;
+  else delete d[chatId];
+  try {
+    localStorage.setItem(DRAFTS_KEY, JSON.stringify(d));
+  } catch {
+    /* ignore */
+  }
+}
+function getDraft(chatId) {
+  const d = draftsMap();
+  return typeof d[chatId] === 'string' ? d[chatId] : '';
+}
+
+/* ---------- уведомления и заголовок вкладки ---------- */
+
+let notifyPermissionAsked = false;
+function unreadTotal() {
+  return state.chats.reduce((s, c) => s + (Number(c.unread) || 0), 0);
+}
+function updateTitle() {
+  if (document.body.classList.contains('in-app') && state.session) {
+    const n = unreadTotal();
+    const base = state.activeChat ? `Voxly — ${state.activeChat.name || 'Чат'}` : 'Voxly — чаты';
+    document.title = (n > 0 ? `(${n > 99 ? '99+' : n}) ` : '') + base;
+  }
+}
+function askNotifyPermission() {
+  if (notifyPermissionAsked || !('Notification' in window)) return;
+  if (Notification.permission !== 'default') return;
+  notifyPermissionAsked = true;
+  try {
+    Notification.requestPermission().catch(() => {});
+  } catch {
+    /* ignore */
+  }
+}
+function showNotification(chat, text, senderName) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  if (document.visibilityState === 'visible') return;
+  try {
+    const n = new Notification(senderName || chat?.name || 'Voxly', {
+      body: text || 'Новое сообщение',
+      icon: url('/assets/icon.png'),
+      tag: 'voxly-' + (chat?.id || 'chat'),
+    });
+    n.onclick = () => {
+      window.focus();
+      n.close();
+      if (chat?.id) void openChat(chat.id);
+    };
+  } catch {
+    /* ignore */
+  }
+}
+
 /* ---------- открытие чата ---------- */
 
 async function openChat(chatId, replaceUrl = false) {
   stopPolling();
+  stopChatRealtime();
   stopServerPolling();
   let chat = state.chats.find((c) => c.id === chatId) || null;
   const pane = $('#chatPane');
@@ -2169,7 +2477,7 @@ async function openChat(chatId, replaceUrl = false) {
     }
     const { data: chatRow, error: chErr } = await sb
       .from('chats')
-      .select('id,name,handle,description,owner_id,is_group,is_community,is_channel,only_admins')
+      .select('id,name,handle,description,owner_id,is_group,is_community,is_channel,only_admins,bg_color,bg_wallpaper')
       .eq('id', chatId)
       .maybeSingle();
     if (chErr) throw chErr;
@@ -2192,6 +2500,8 @@ async function openChat(chatId, replaceUrl = false) {
     }
     chat.description = chatRow.description || '';
     chat.ownerId = chatRow.owner_id || chat.ownerId || null;
+    chat.bgColor = chatRow.bg_color || null;
+    chat.bgWallpaper = chatRow.bg_wallpaper || null;
 
     // Участники (профили) — для имён в группах и заголовка ЛС
     try {
@@ -2253,14 +2563,22 @@ async function openChat(chatId, replaceUrl = false) {
     }
     if (replaceUrl) history.replaceState(null, '', url('/app?chat=' + encodeURIComponent(chatId)));
     renderChatPane();
+    applyChatBg();
     renderChatsList();
     document.getElementById('messenger')?.classList.add('chat-open');
     markRead(chatId);
+    chat.unread = 0;
+    renderChatsList();
+    updateTitle();
     scrollMessagesBottom();
     startPolling(chatId);
     subscribeTyping(chatId);
+    subscribeChatRealtime(chatId);
     reloadChats()
-      .then(() => renderChatsList())
+      .then(() => {
+        renderChatsList();
+        updateTitle();
+      })
       .catch(() => {});
   } catch (e) {
     if (pane) {
@@ -2480,6 +2798,7 @@ function renderChatPane() {
   `;
   $('#backBtn')?.addEventListener('click', () => {
     stopPolling();
+    stopChatRealtime();
     state.activeChat = null;
     state.messages = [];
     state.replyTo = null;
@@ -2487,6 +2806,7 @@ function renderChatPane() {
     history.replaceState(null, '', url('/app'));
     renderChatPlaceholder();
     renderChatsList();
+    updateTitle();
   });
   $('#giftBtn')?.addEventListener('click', () => void openGiftShop());
   $('#chatMenuBtn')?.addEventListener('click', openChatMenu);
@@ -2500,7 +2820,14 @@ function renderChatPane() {
     });
   });
   const cleanInput = $('#messageInput');
-  if (cleanInput) cleanInput.addEventListener('input', () => publishTyping());
+  if (cleanInput) {
+    cleanInput.addEventListener('input', () => {
+      publishTyping();
+      if (state.activeChat) saveDraft(state.activeChat.id, cleanInput.value);
+    });
+    const draft = getDraft(chat.id);
+    if (draft && !state.editing) cleanInput.value = draft;
+  }
   $('#pinnedBanner')?.addEventListener('click', () => {
     const id = $('#pinnedBanner')?.getAttribute('data-jump');
     if (id) scrollToMessage(id);
@@ -2919,6 +3246,7 @@ function openChatMenu() {
   const items = [];
   items.push({ icon: 'search', label: 'Поиск по сообщениям', act: () => openSearchMessagesModal(chat.id) });
   items.push({ icon: 'image', label: 'Медиа и файлы', act: () => openChatMediaModal() });
+  items.push({ icon: 'palette', label: 'Оформление чата', act: () => void openChatAppearanceModal() });
   if (isDirect) {
     items.push({ icon: 'bolt', label: 'Перевести Units', act: () => openUnitsSendModal() });
     items.push({ icon: 'gift', label: 'Подарить NFT', act: () => void openGiftShop() });
@@ -3644,6 +3972,7 @@ async function onSendMessage(e) {
     state.replyTo = null;
     updateComposerBars();
     input.value = '';
+    saveDraft(chat.id, '');
     const rows = await fetchMessages(chat.id);
     state.messages = rows;
     const isDirect = !!chat.participantId && !chat.isGroup && !chat.isCommunity && !chat.isChannel;
@@ -3708,7 +4037,159 @@ function startChatsRefresh() {
     if (!state.session) return;
     await reloadChats();
     if (state.sidebarTab !== 'servers' || !state.server) renderChatsList();
+    updateTitle();
   }, 15000);
+  subscribeChatsRealtime();
+}
+
+/* ---------- Realtime: мгновенные обновления ---------- */
+
+function stopChatRealtime() {
+  clearTimeout(state.rtRefreshTimer);
+  state.rtRefreshTimer = null;
+  if (state.chatRealtime) {
+    try {
+      sb.removeChannel(state.chatRealtime);
+    } catch {
+      /* ignore */
+    }
+    state.chatRealtime = null;
+  }
+}
+
+function stopChatsRealtime() {
+  clearTimeout(state.chatsRefreshTimer);
+  state.chatsRefreshTimer = null;
+  if (state.chatsRealtime) {
+    try {
+      sb.removeChannel(state.chatsRealtime);
+    } catch {
+      /* ignore */
+    }
+    state.chatsRealtime = null;
+  }
+}
+
+function scheduleMessagesRefresh(delay = 120) {
+  clearTimeout(state.rtRefreshTimer);
+  state.rtRefreshTimer = setTimeout(() => {
+    state.rtRefreshTimer = null;
+    void refreshActiveChat();
+  }, delay);
+}
+
+async function refreshActiveChat() {
+  const chat = state.activeChat;
+  if (!chat || !state.session) return;
+  try {
+    const rows = await fetchMessages(chat.id);
+    if (!state.activeChat || state.activeChat.id !== chat.id) return;
+    const prev = state.messages;
+    const lastA = prev[prev.length - 1];
+    const lastB = rows[rows.length - 1];
+    const sig = (r) => `${r?.id || ''}:${r?.is_deleted ? '1' : '0'}:${r?.is_edited ? '1' : '0'}:${r?.is_pinned ? '1' : '0'}:${messageDisplayText(r).state}:${messageDisplayText(r).text || ''}`;
+    const sameRows = rows.length === prev.length && sig(lastA) === sig(lastB);
+    if (sameRows) return;
+    const pinnedChanged = rows.filter((m) => m.is_pinned).length !== prev.filter((m) => m.is_pinned).length;
+    state.messages = rows;
+    if (pinnedChanged) {
+      renderChatPane();
+      applyChatBg();
+    } else {
+      renderMessages();
+    }
+    markRead(chat.id);
+  } catch {
+    /* сеть моргнула — следующий тик таймера подтянет */
+  }
+}
+
+function subscribeChatRealtime(chatId) {
+  stopChatRealtime();
+  if (!state.session || typeof sb.channel !== 'function' || typeof sb.removeChannel !== 'function') return;
+  try {
+    const ch = sb.channel('voxly-web-msgs-' + chatId);
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: 'chat_id=eq.' + chatId }, () => scheduleMessagesRefresh());
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'reactions' }, () => scheduleMessagesRefresh());
+    ch.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chats', filter: 'id=eq.' + chatId }, () => {
+      void reloadChatBg(chatId);
+    });
+    ch.subscribe();
+    state.chatRealtime = ch;
+  } catch {
+    /* Realtime недоступен — остаётся опрос */
+  }
+}
+
+function scheduleChatsReload(delay = 400) {
+  clearTimeout(state.chatsRefreshTimer);
+  state.chatsRefreshTimer = setTimeout(async () => {
+    state.chatsRefreshTimer = null;
+    if (!state.session) return;
+    const uid = state.session.user.id;
+    const activeBefore = state.activeChat ? state.activeChat.id : null;
+    const prevCount = state.chats.length;
+    try {
+      await reloadChats();
+    } catch {
+      return;
+    }
+    if (state.activeChat && state.activeChat.id === activeBefore) {
+      state.activeChat.unread = 0;
+    }
+    if (state.sidebarTab !== 'servers' || !state.server) renderChatsList();
+    updateTitle();
+    if (state.session && state.session.user.id === uid && prevCount !== state.chats.length && state.activeChat === null) {
+      /* новый чат появился на сервере — просто обновили список */
+    }
+  }, delay);
+}
+
+let lastInboxNotifyAt = 0;
+function subscribeChatsRealtime() {
+  stopChatsRealtime();
+  const uid = state.session && state.session.user.id;
+  if (!uid || typeof sb.channel !== 'function' || typeof sb.removeChannel !== 'function') return;
+  try {
+    const ch = sb.channel('voxly-web-chats-' + uid);
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, (payload) => {
+      const row = payload && payload.new ? payload.new : null;
+      if (!row || !row.id) {
+        scheduleChatsReload();
+        return;
+      }
+      if (row.sender_id === uid) {
+        scheduleChatsReload(200);
+        return;
+      }
+      const active = state.activeChat;
+      const chat = state.chats.find((c) => c.id === row.chat_id) || null;
+      if (active && active.id === row.chat_id) {
+        scheduleMessagesRefresh();
+        scheduleChatsReload(500);
+      } else {
+        const now = Date.now();
+        if (chat && now - lastInboxNotifyAt > 1500) {
+          lastInboxNotifyAt = now;
+          let preview = '';
+          try {
+            preview = (messageDisplayText(row).text || '').slice(0, 140);
+          } catch {
+            preview = '';
+          }
+          const sender = (state.chatMembers.get(row.sender_id) || {}).name || row.sender_name || chat.name || 'Voxly';
+          showNotification(chat, preview || 'Новое сообщение', sender);
+        }
+        scheduleChatsReload(350);
+      }
+    });
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'chats' }, () => scheduleChatsReload(250));
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'chat_members' }, () => scheduleChatsReload(400));
+    ch.subscribe();
+    state.chatsRealtime = ch;
+  } catch {
+    /* Realtime недоступен — остаётся опрос */
+  }
 }
 
 /* ------------------------------------------------------------------ */

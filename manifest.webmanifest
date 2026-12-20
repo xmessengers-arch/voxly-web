@@ -1,0 +1,17 @@
+{
+  "name": "Voxly — мессенджер",
+  "short_name": "Voxly",
+  "description": "Веб-версия мессенджера Voxly: личные чаты, группы, каналы, серверы и ссылки-визитки.",
+  "lang": "ru",
+  "start_url": "./app",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0b12",
+  "theme_color": "#0b0b12",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
