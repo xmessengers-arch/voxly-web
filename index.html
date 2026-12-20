@@ -23,7 +23,13 @@
         if (markers.indexOf(segs[i].toLowerCase()) >= 0) { idx = i; break; }
       }
       var base = '/';
-      if (idx > 0) base = '/' + segs.slice(0, idx).join('/') + '/';
+      if (idx > 0) {
+        base = '/' + segs.slice(0, idx).join('/') + '/';
+      } else if (idx < 0 && segs.length && /\.github\.io$/i.test(location.hostname)) {
+        base = '/' + segs[0] + '/';
+      } else if (idx < 0 && segs.length && /^index\.html?$/i.test(segs[segs.length - 1])) {
+        base = segs.length > 1 ? '/' + segs.slice(0, -1).join('/') + '/' : '/';
+      }
       window.__VOXLY_BASE__ = base;
       document.write('<base href="' + base + '">');
       document.write('<link rel="icon" href="' + base + 'assets/icon.png">');
