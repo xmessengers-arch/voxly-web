@@ -2450,39 +2450,91 @@ function renderServersList() {
   });
 }
 
+const SERVER_CHANNEL_CATS = [
+  ['general', 'Общее'],
+  ['text', 'Текст'],
+  ['voice', 'Голос'],
+  ['media', 'Медиа'],
+  ['dev', 'Разработка'],
+  ['projects', 'Проекты'],
+  ['games', 'Игры'],
+  ['study', 'Учёба'],
+  ['fun', 'Развлечения'],
+  ['trade', 'Торговля'],
+  ['other', 'Другое'],
+];
+
+function serverChannelCatLabel(k) {
+  const f = SERVER_CHANNEL_CATS.find(([id]) => id === k);
+  return f ? f[1] : 'Общее';
+}
+
 function renderServerChannelsList() {
   const list = $('#chatsList');
   const srv = state.server;
   if (!list || !srv) return;
   const q = (state.searchQuery || '').trim().toLowerCase();
   const channels = q ? state.serverChannels.filter((c) => (c.name || '').toLowerCase().includes(q)) : state.serverChannels;
+  const groups = new Map();
+  for (const c of channels) {
+    const cat = String(c.category || 'general');
+    if (!groups.has(cat)) groups.set(cat, []);
+    groups.get(cat).push(c);
+  }
+  const order = [...groups.keys()].sort((a, b) => {
+    if (a === 'general') return -1;
+    if (b === 'general') return 1;
+    return 0;
+  });
   let html = '';
+  html += '<div class="srv-side-head">';
+  html += `<button class="srv-side-back" id="srvBackBtn" type="button" title="Все серверы">${ic('arrowLeft', 15)}</button>`;
+  html += `<span class="srv-side-avatar">${avatarHtml({ name: srv.name, handle: srv.username, initials: String(srv.name || 'S').slice(0, 2).toUpperCase(), tone: 'indigo', avatar_url: srv.avatar_url }, 34)}</span>`;
+  html += `<span class="srv-side-meta"><span class="srv-side-name">${esc(srv.name || 'Сервер')}</span><span class="srv-side-sub">@!${esc(srv.username || '')} · ${Number(srv.members_count || 0)} уч.</span></span>`;
+  html += `<button class="srv-side-gear" id="srvSettingsBtn" type="button" title="Настройки сервера">${ic('settings', 16)}</button>`;
+  html += '</div>';
   if (srv.invite_code) {
     html += `<button class="invite-chip" id="copyInviteBtn" type="button" title="Скопировать код">Код: <code>${esc(srv.invite_code)}</code></button>`;
   }
-  html += channels
-    .map((c) => {
-      const active = state.serverChannel && state.serverChannel.id === c.id;
-      const ico = c.kind === 'voice' ? ic('volume', 15) : c.special === 'rules' ? ic('scroll', 15) : c.restricted ? ic('lock', 15) : ic('hash', 15);
-      const extra =
-        c.kind === 'voice'
-          ? `<span class="chat-preview">${Number(c.voice_count || 0)}/${Number(c.max_users || 0)}</span>`
-          : c.special === 'rules'
-            ? '<span class="chat-preview">правила</span>'
-            : '';
-      return `<button class="chat-item channel-item${active ? ' active' : ''}" data-channel-id="${esc(c.id)}" type="button">
-        <span class="chan-ico">${ico}</span>
-        <span class="chat-meta">
-          <span class="chat-row">
-            <span class="chat-name">${esc(c.name)}</span>
-            ${extra}
+  for (const cat of order) {
+    const items = groups.get(cat) || [];
+    if (!items.length) continue;
+    html += `<div class="srv-cat"><span class="srv-cat-name">${esc(serverChannelCatLabel(cat))}</span><span class="srv-cat-count">${items.length}</span></div>`;
+    html += items
+      .map((c) => {
+        const active = state.serverChannel && state.serverChannel.id === c.id;
+        const ico = c.kind === 'voice' ? ic('volume', 15) : c.special === 'rules' ? ic('scroll', 15) : c.restricted ? ic('lock', 15) : ic('hash', 15);
+        const extra =
+          c.kind === 'voice'
+            ? `<span class="chat-preview">${Number(c.voice_count || 0)}/${Number(c.max_users || 0)}</span>`
+            : c.special === 'rules'
+              ? '<span class="chat-preview">правила</span>'
+              : '';
+        return `<button class="chat-item channel-item${active ? ' active' : ''}" data-channel-id="${esc(c.id)}" type="button">
+          <span class="chan-ico">${ico}</span>
+          <span class="chat-meta">
+            <span class="chat-row">
+              <span class="chat-name">${esc(c.name)}</span>
+              ${extra}
+            </span>
           </span>
-        </span>
-      </button>`;
-    })
-    .join('');
+        </button>`;
+      })
+      .join('');
+  }
   if (!channels.length) html += `<div class="empty-hint">Веток пока нет</div>`;
   list.innerHTML = html;
+  $('#srvBackBtn', list)?.addEventListener('click', () => {
+    state.server = null;
+    state.serverChannels = [];
+    state.serverChannel = null;
+    const sb = document.getElementById('sidebar');
+    if (sb) sb.classList.remove('srv-mode');
+    renderServersList();
+  });
+  $('#srvSettingsBtn', list)?.addEventListener('click', () => {
+    void openServerSettingsModal();
+  });
   $('#copyInviteBtn')?.addEventListener('click', () => {
     const code = state.server?.invite_code || '';
     if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).then(() => toast('Код приглашения скопирован'), () => {});
