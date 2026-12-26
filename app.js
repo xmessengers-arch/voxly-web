@@ -939,8 +939,9 @@ async function fetchGiftTags() {
 }
 
 async function fetchOwnedNfts() {
-  const [owned, tags] = await Promise.all([sb.rpc('nft_owned'), fetchGiftTags()]);
+  const owned = await sb.rpc('nft_owned');
   if (owned.error) throw owned.error;
+  const tags = await fetchGiftTags();
   return (owned.data || []).map((row) => ({
     id: row.id,
     assetId: row.asset_id,
@@ -959,7 +960,8 @@ async function fetchOwnedNfts() {
 }
 
 async function fetchProfileNfts(userId) {
-  const [res, tags] = await Promise.all([sb.rpc('fetch_profile_nfts', { p_user_id: userId }), fetchGiftTags()]);
+  const res = await sb.rpc('fetch_profile_nfts', { p_user_id: userId });
+  const tags = await fetchGiftTags();
   if (res.error) throw res.error;
   return (res.data || []).map((row) => ({
     id: row.id,
