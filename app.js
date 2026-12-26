@@ -2450,23 +2450,10 @@ function renderServersList() {
   });
 }
 
-const SERVER_CHANNEL_CATS = [
-  ['general', 'Общее'],
-  ['text', 'Текст'],
-  ['voice', 'Голос'],
-  ['media', 'Медиа'],
-  ['dev', 'Разработка'],
-  ['projects', 'Проекты'],
-  ['games', 'Игры'],
-  ['study', 'Учёба'],
-  ['fun', 'Развлечения'],
-  ['trade', 'Торговля'],
-  ['other', 'Другое'],
-];
-
-function serverChannelCatLabel(k) {
-  const f = SERVER_CHANNEL_CATS.find(([id]) => id === k);
-  return f ? f[1] : 'Общее';
+function serverChannelKindLabel(c) {
+  if (c.kind === 'voice') return 'Голосовые';
+  if (c.special === 'rules') return 'Правила';
+  return 'Текстовые';
 }
 
 function renderServerChannelsList() {
@@ -2477,13 +2464,15 @@ function renderServerChannelsList() {
   const channels = q ? state.serverChannels.filter((c) => (c.name || '').toLowerCase().includes(q)) : state.serverChannels;
   const groups = new Map();
   for (const c of channels) {
-    const cat = String(c.category || 'general');
+    const cat = serverChannelKindLabel(c);
     if (!groups.has(cat)) groups.set(cat, []);
     groups.get(cat).push(c);
   }
   const order = [...groups.keys()].sort((a, b) => {
-    if (a === 'general') return -1;
-    if (b === 'general') return 1;
+    if (a === 'Правила' && b !== 'Правила') return -1;
+    if (b === 'Правила' && a !== 'Правила') return 1;
+    if (a === 'Текстовые' && b !== 'Текстовые') return -1;
+    if (b === 'Текстовые' && a !== 'Текстовые') return 1;
     return 0;
   });
   let html = '';
@@ -2499,7 +2488,7 @@ function renderServerChannelsList() {
   for (const cat of order) {
     const items = groups.get(cat) || [];
     if (!items.length) continue;
-    html += `<div class="srv-cat"><span class="srv-cat-name">${esc(serverChannelCatLabel(cat))}</span><span class="srv-cat-count">${items.length}</span></div>`;
+    html += `<div class="srv-cat"><span class="srv-cat-name">${esc(cat)}</span><span class="srv-cat-count">${items.length}</span></div>`;
     html += items
       .map((c) => {
         const active = state.serverChannel && state.serverChannel.id === c.id;
