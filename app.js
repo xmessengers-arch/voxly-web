@@ -2036,7 +2036,7 @@ async function doLogout() {
 
 function bindLogout() {
   $('#logoutBtn')?.addEventListener('click', () => void doLogout());
-  $('[data-open-settings]').forEach((el) => el.addEventListener('click', () => openSettings()));
+  $$('[data-open-settings]').forEach((el) => el.addEventListener('click', () => openSettings()));
 }
 
 async function renderApp() {
