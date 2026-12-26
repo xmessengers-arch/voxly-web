@@ -2359,21 +2359,29 @@ function renderChatsList() {
     }</div>`;
     return;
   }
-  list.innerHTML = chats
+  const head = `<div class="chat-list-head"><span>${q ? 'Поиск' : 'Чаты'}</span><span class="chat-list-count">${chats.length}</span></div>`;
+  list.innerHTML = head + chats
     .map((c) => {
-      const tag = c.isChannel ? '<em>канал</em>' : c.isGroup || c.isCommunity ? '<em>группа</em>' : '';
-      const star = c.starred ? `<span class="star-mark" title="В избранном">${ic('starFill', 12)}</span>` : '';
-      const unread = c.unread > 0 ? `<span class="unread">${c.unread > 99 ? '99+' : c.unread}</span>` : '';
+      const active = !!(state.activeChat && state.activeChat.id === c.id);
+      const unreadN = Number(c.unread || 0);
+      const kind = c.isChannel
+        ? `<span class="chat-kind channel">${ic('megaphone', 10)} канал</span>`
+        : c.isGroup || c.isCommunity
+          ? `<span class="chat-kind group">${ic('users', 10)} группа</span>`
+          : '';
+      const star = c.starred ? `<span class="star-mark" title="В избранном">${ic('starFill', 11)}</span>` : '';
+      const unread = unreadN > 0 ? `<span class="unread">${unreadN > 99 ? '99+' : unreadN}</span>` : '';
+      const hasText = !!(c.lastMessage || c.handle);
       const preview = getWebPrefs().hideListPreview ? '•••' : c.lastMessage || (c.handle ? '@' + c.handle : 'Нет сообщений');
-      return `<button class="chat-item${state.activeChat && state.activeChat.id === c.id ? ' active' : ''}" data-chat-id="${esc(c.id)}" type="button">
-        ${avatarHtml(c, 46)}
+      return `<button class="chat-item${active ? ' active' : ''}${unreadN > 0 ? ' has-unread' : ''}" data-chat-id="${esc(c.id)}" type="button">
+        <span class="chat-avatar">${avatarHtml(c, 46)}</span>
         <span class="chat-meta">
           <span class="chat-row">
-            <span class="chat-name">${star}${esc(c.name || 'Чат')}${tag}</span>
+            <span class="chat-name">${star}${esc(c.name || 'Чат')}${kind}</span>
             <span class="chat-time">${esc(fmtTime(c.lastMessageAt))}</span>
           </span>
-          <span class="chat-row">
-            <span class="chat-preview">${esc(preview)}</span>
+          <span class="chat-row chat-row-bottom">
+            <span class="chat-preview${hasText ? '' : ' is-empty'}">${esc(preview)}</span>
             ${unread}
           </span>
         </span>
