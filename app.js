@@ -139,7 +139,7 @@ function garlandHtml(variant, size) {
   const art = GARLAND_ART[variant];
   if (art) {
     const side = Math.round(size * art.scale);
-    return `<img class="avatar-garland art" src="${esc(GARLAND_STORAGE + art.file)}" alt="" loading="lazy" style="width:${side}px;height:${side}px;margin-left:${-side / 2}px;margin-top:${-side / 2}px" onerror="this.remove()">`;
+    return `<img class="avatar-garland art" src="${esc(GARLAND_STORAGE + art.file)}" alt="" loading="eager" decoding="async" style="width:${side}px;height:${side}px;margin-left:${-side / 2}px;margin-top:${-side / 2}px" onerror="this.remove()">`;
   }
   if (!garlandById(variant)) return '';
   const side = Math.round(size * 1.26);
@@ -3921,7 +3921,7 @@ function renderTopbar() {
 function garlandTileHtml(g, current) {
   const art = GARLAND_ART[g.id];
   const preview = art
-    ? `<span class="garland-preview"><img src="${esc(GARLAND_STORAGE + art.file)}" alt="" loading="lazy" onerror="this.remove()" /></span>`
+    ? `<span class="garland-preview"><img src="${esc(GARLAND_STORAGE + art.file)}" alt="" loading="eager" decoding="async" onerror="this.remove()" /></span>`
     : `<span class="garland-preview ring" style="border-color:${g.color};box-shadow:0 0 8px ${g.color}55"></span>`;
   return `<button class="garland-tile${current === g.id ? ' active' : ''}" data-garland="${esc(g.id)}" type="button" title="${esc(g.hint)}">${preview}<span class="gl-name">${esc(g.name)}</span></button>`;
 }
@@ -4003,7 +4003,7 @@ async function openProfileModal(userId) {
               <div class="plus-panel-title">Обои профиля</div>
               <div class="wallpaper-grid">
                 <button class="wp-tile mini${!wallpaper ? ' active' : ''}" data-profile-wall="" type="button"><span style="display:grid;place-items:center;height:64px;font-size:11px;color:var(--muted)">Без обоев</span><span>Без обоев</span></button>
-                ${PROFILE_WALLPAPERS.map((wp) => `<button class="wp-tile mini${wallpaper === wp.url ? ' active' : ''}" data-profile-wall="${esc(wp.url)}" type="button"><img src="${esc(wp.url)}" alt="" loading="lazy" onerror="this.remove()" /><span>${esc(wp.name)}</span></button>`).join('')}
+                ${PROFILE_WALLPAPERS.map((wp) => `<button class="wp-tile mini${wallpaper === wp.url ? ' active' : ''}" data-profile-wall="${esc(wp.url)}" type="button"><img src="${esc(wp.url)}" alt="" loading="eager" decoding="async" onerror="this.closest('.wp-tile').classList.add('wp-broken')" /><span>${esc(wp.name)}</span></button>`).join('')}
               </div>
             </div>`
           : ''
@@ -6177,9 +6177,13 @@ async function settingsApplyWall(url) {
   try {
     const { error } = await sb.rpc('set_profile_wallpaper', { p_url: url || '' });
     if (error) throw error;
+    const prevUrl = state.profile.profile_wallpaper || null;
     state.profile.profile_wallpaper = url || null;
     toast(url ? 'Обои профиля обновлены' : 'Обои профиля убраны');
+    renderTopbar();
+    renderChatsList();
     renderSettings();
+    if (prevUrl && prevUrl !== (url || null)) void sb.rpc('set_profile_wallpaper', { p_url: prevUrl });
   } catch (e) {
     toast(e?.message || 'Не удалось сохранить обои', 'error');
   }
@@ -6244,6 +6248,7 @@ async function toggleBadgeFromSettings(id) {
     if (error) throw error;
     p.badges = chosen;
     toast('Бейджи обновлены');
+    renderTopbar();
     renderSettings();
   } catch (e) {
     toast(e?.message || 'Не удалось сохранить бейджи', 'error');

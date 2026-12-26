@@ -1278,3 +1278,6 @@ body.lite-mode .settings-shell::before { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .avatar-garland.art, .garland-ring::before, .garland-ring.neon, .garland-preview img, .snow-layer i { animation: none !important; }
 }
+
+.wp-tile.wp-broken { opacity: .55; }
+.wp-tile.wp-broken img { display: none; }
