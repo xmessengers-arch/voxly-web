@@ -2851,6 +2851,9 @@ async function openChat(chatId, replaceUrl = false) {
           const { data: pr } = await sb.from('profiles').select('id,name,handle,initials,tone,avatar_url,verified,online,last_seen,tier,garland,profile_wallpaper').eq('id', peerId).maybeSingle();
           if (pr) {
             state.chatMembers.set(peerId, pr);
+            chat.tier = pr.tier || null;
+            chat.garland = pr.garland || null;
+            chat.avatar_url = pr.avatar_url || null;
             chat.online = !!pr.online;
             chat.lastSeen = pr.last_seen || null;
           }
@@ -3006,7 +3009,8 @@ function chatHeaderAvatarHtml(chat) {
     )
     .join('');
   const profileId = chat.participantId && !chat.isGroup && !chat.isCommunity && !chat.isChannel ? chat.participantId : '';
-  const av = `<span class="avatar-with-nfts">${avatarHtml(chat, 40)}${badges ? `<span class="avatar-nft-row">${badges}</span>` : ''}</span>`;
+  const peer = profileId && state.profile && profileId === state.profile.id ? state.profile : state.chatMembers.get(profileId) || (chat.tier ? chat : null);
+  const av = `<span class="avatar-with-nfts">${avatarHtml(peer || chat, 40)}${badges ? `<span class="avatar-nft-row">${badges}</span>` : ''}</span>`;
   return profileId ? `<button class="avatar-btn" data-profile-id="${esc(profileId)}" type="button" title="Открыть профиль">${av}</button>` : av;
 }
 
