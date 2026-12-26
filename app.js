@@ -160,7 +160,9 @@ function avatarHtml(p, size = 44, big = false) {
     src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">` : ''
   }</span>`;
   const plus = String(p?.tier || '') === 'unit_plus' || p?.isPlus === true;
-  const garland = plus && p?.garland ? garlandHtml(p.garland, size) : '';
+  const hideOthers = getWebPrefs().hideOthersGarlands;
+  const isSelfProfile = !!(p?.id && state.profile && p.id === state.profile.id);
+  const garland = plus && p?.garland && (!hideOthers || isSelfProfile) ? garlandHtml(p.garland, size) : '';
   return garland ? `<span class="avatar-garland-wrap">${avatar}${garland}</span>` : avatar;
 }
 
@@ -170,7 +172,8 @@ function fmtTime(iso) {
   if (isNaN(d.getTime())) return '';
   const now = new Date();
   if (d.toDateString() === now.toDateString()) {
-    return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    const tmOpts = getWebPrefs().showSeconds ? { hour: '2-digit', minute: '2-digit', second: '2-digit' } : { hour: '2-digit', minute: '2-digit' };
+    return d.toLocaleTimeString('ru-RU', tmOpts);
   }
   if (d.getFullYear() === now.getFullYear()) {
     return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
@@ -359,7 +362,7 @@ async function doSignup(name, handle, password) {
 async function fetchMyProfile(uid) {
   const { data, error } = await sb
     .from('profiles')
-    .select('id,name,handle,initials,tone,avatar_url,bio,verified,online,last_seen,tier,balance,garland,profile_wallpaper')
+    .select('id,name,handle,initials,tone,avatar_url,bio,verified,is_dev,created_at,badges,online,last_seen,tier,balance,garland,profile_wallpaper')
     .eq('id', uid)
     .maybeSingle();
   if (error) throw error;
@@ -2005,30 +2008,35 @@ function appTopbarHtml() {
   return `<header class="topbar topbar-app">
     <a class="brand" href="${url('/app')}"><img src="assets/icon.png" alt="" /> Voxly <span>Web</span></a>
     <nav class="topbar-right">
-      <span class="me-chip">${avatarHtml(p, 28)}<span class="me-name">${esc(p.name || p.handle || 'Профиль')}</span></span>
+      <button class="me-chip me-chip-btn" data-open-settings type="button" title="Личный кабинет">${avatarHtml(p, 28)}<span class="me-name">${esc(p.name || p.handle || 'Профиль')}</span></button>
       <span class="balance-chip" title="Баланс Unit">${ic('bolt', 13)} ${Number(p.balance || 0)}</span>
+      <button class="icon-btn" data-open-settings type="button" title="Личный кабинет" aria-label="Личный кабинет">${ic('settings', 17)}</button>
       <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Выйти</button>
     </nav>
   </header>`;
 }
 
+async function doLogout() {
+  stopTimers();
+  try {
+    await sb.auth.signOut();
+  } catch {
+    /* ignore */
+  }
+  state.session = null;
+  state.profile = null;
+  state.chats = [];
+  state.servers = [];
+  state.server = null;
+  state.activeChat = null;
+  state.messages = [];
+  state.webPrefs = null;
+  location.href = url('/');
+}
+
 function bindLogout() {
-  $('#logoutBtn')?.addEventListener('click', async () => {
-    stopTimers();
-    try {
-      await sb.auth.signOut();
-    } catch {
-      /* ignore */
-    }
-    state.session = null;
-    state.profile = null;
-    state.chats = [];
-    state.servers = [];
-    state.server = null;
-    state.activeChat = null;
-    state.messages = [];
-    location.href = url('/');
-  });
+  $('#logoutBtn')?.addEventListener('click', () => void doLogout());
+  $('[data-open-settings]').forEach((el) => el.addEventListener('click', () => openSettings()));
 }
 
 async function renderApp() {
@@ -2043,6 +2051,7 @@ async function renderApp() {
   try {
     if (!state.profile || state.profile.id !== uid) state.profile = await fetchMyProfile(uid);
     state.chats = await fetchChats(uid);
+    applyWebPrefs();
   } catch (e) {
     setHtml(`
       <div class="app-loading">
@@ -2136,6 +2145,7 @@ function closeModal() {
 }
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
+    if (settingsState.open) closeSettings();
     closeModal();
     return;
   }
@@ -2354,7 +2364,7 @@ function renderChatsList() {
       const tag = c.isChannel ? '<em>канал</em>' : c.isGroup || c.isCommunity ? '<em>группа</em>' : '';
       const star = c.starred ? `<span class="star-mark" title="В избранном">${ic('starFill', 12)}</span>` : '';
       const unread = c.unread > 0 ? `<span class="unread">${c.unread > 99 ? '99+' : c.unread}</span>` : '';
-      const preview = c.lastMessage || (c.handle ? '@' + c.handle : 'Нет сообщений');
+      const preview = getWebPrefs().hideListPreview ? '•••' : c.lastMessage || (c.handle ? '@' + c.handle : 'Нет сообщений');
       return `<button class="chat-item${state.activeChat && state.activeChat.id === c.id ? ' active' : ''}" data-chat-id="${esc(c.id)}" type="button">
         ${avatarHtml(c, 46)}
         <span class="chat-meta">
@@ -2695,6 +2705,8 @@ function askNotifyPermission() {
   }
 }
 function showNotification(chat, text, senderName) {
+  const _wp = getWebPrefs();
+  if (!_wp.notifications || _wp.dnd) return;
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   if (document.visibilityState === 'visible') return;
   try {
@@ -2863,7 +2875,7 @@ function chatSubtitle(chat) {
     return chat.handle ? `${base} · @${chat.handle}` : base;
   }
   if (chat.participantId) {
-    if (state.peerTypingAt && Date.now() - state.peerTypingAt < 3500) return 'печатает…';
+    if (state.peerTypingAt && Date.now() - state.peerTypingAt < 3500 && !getWebPrefs().hideTyping) return 'печатает…';
     const base = '@' + (chat.handle || '');
     if (chat.online) return `${base} · в сети`;
     if (chat.lastSeen) return `${base} · был(а) ${fmtLastSeen(chat.lastSeen)}`;
@@ -5529,6 +5541,722 @@ function openCreateChannelModal() {
 /* ------------------------------------------------------------------ */
 /*  Старт                                                              */
 /* ------------------------------------------------------------------ */
+
+/* ================================================================== */
+/*  ЛИЧНЫЙ КАБИНЕТ (настройки веб-версии)                             */
+/* ================================================================== */
+
+const WEB_ACCENTS = [
+  { id: 'violet', name: 'Фиолетовый', c: '#8b5cf6', c2: '#a78bfa' },
+  { id: 'blue', name: 'Синий', c: '#3b82f6', c2: '#60a5fa' },
+  { id: 'cyan', name: 'Голубой', c: '#06b6d4', c2: '#22d3ee' },
+  { id: 'green', name: 'Зелёный', c: '#22c55e', c2: '#4ade80' },
+  { id: 'amber', name: 'Янтарь', c: '#f59e0b', c2: '#fbbf24' },
+  { id: 'rose', name: 'Розовый', c: '#ec4899', c2: '#f472b6' },
+  { id: 'red', name: 'Красный', c: '#ef4444', c2: '#f87171' },
+  { id: 'gold', name: 'Золото', c: '#d4a017', c2: '#e7c75f' },
+];
+
+const WEB_PREFS_DEFAULT = {
+  theme: 'dark',
+  accent: 'violet',
+  textSize: 'normal',
+  uiScale: 'normal',
+  hideTyping: false,
+  bigDayDivider: false,
+  compactBubbles: false,
+  showSeconds: false,
+  hideListPreview: false,
+  hideUnreadBadges: false,
+  compactChats: false,
+  hideOthersGarlands: false,
+  snowfall: false,
+  avatarRing: false,
+  autoHideBar: false,
+  dnd: false,
+  notifications: true,
+};
+
+const WEB_BADGES = [
+  { id: 'early', label: 'Early', color: '#E7C75F', hint: 'Ранний сторонник Voxly' },
+  { id: 'verified', label: 'Verified', color: '#1E88E5', hint: 'Подтверждённый аккаунт' },
+  { id: 'booster', label: 'Booster', color: '#A855F7', hint: 'Активный Unit Plus' },
+  { id: 'legend', label: 'Legend', color: '#F97316', hint: 'Легенда проекта' },
+];
+
+const SETTINGS_SECTIONS = [
+  { id: 'profile', label: 'Профиль', icon: 'user' },
+  { id: 'appearance', label: 'Оформление', icon: 'palette' },
+  { id: 'ux', label: 'Удобство', icon: 'settings' },
+  { id: 'notifications', label: 'Уведомления', icon: 'bell' },
+  { id: 'privacy', label: 'Конфиденциальность', icon: 'shield' },
+  { id: 'data', label: 'Данные и память', icon: 'scroll' },
+  { id: 'about', label: 'О приложении', icon: 'info' },
+];
+
+const settingsState = { open: false, section: 'profile', privacy: null, privacyBusy: false };
+
+function webPrefsKey() {
+  const uid = state.session?.user?.id || state.profile?.id || 'anon';
+  return 'voxly_web_prefs_' + uid;
+}
+
+function getWebPrefs() {
+  if (state.webPrefs) return state.webPrefs;
+  try {
+    const raw = localStorage.getItem(webPrefsKey());
+    state.webPrefs = { ...WEB_PREFS_DEFAULT, ...(raw ? JSON.parse(raw) : {}) };
+  } catch {
+    state.webPrefs = { ...WEB_PREFS_DEFAULT };
+  }
+  return state.webPrefs;
+}
+
+function setWebPrefs(patch) {
+  const next = { ...getWebPrefs(), ...patch };
+  state.webPrefs = next;
+  try {
+    localStorage.setItem(webPrefsKey(), JSON.stringify(next));
+  } catch {
+    /* ignore */
+  }
+  applyWebPrefs(next);
+  return next;
+}
+
+let snowLayerEl = null;
+function syncSnow(on) {
+  if (!on) {
+    if (snowLayerEl) snowLayerEl.remove();
+    snowLayerEl = null;
+    return;
+  }
+  if (snowLayerEl) return;
+  snowLayerEl = document.createElement('div');
+  snowLayerEl.className = 'snow-layer';
+  snowLayerEl.id = 'snowLayer';
+  let html = '';
+  for (let i = 0; i < 46; i++) {
+    const left = (Math.random() * 100).toFixed(1);
+    const size = (3.5 + Math.random() * 7).toFixed(1);
+    const dur = (7 + Math.random() * 10).toFixed(1);
+    const delay = (-Math.random() * 18).toFixed(1);
+    const drift = ((Math.random() - 0.5) * 140).toFixed(0);
+    html += `<i style="left:${left}vw;width:${size}px;height:${size}px;animation-duration:${dur}s;animation-delay:${delay}s;--drift:${drift}px"></i>`;
+  }
+  snowLayerEl.innerHTML = html;
+  document.body.appendChild(snowLayerEl);
+}
+
+function applyWebPrefs(p) {
+  const prefs = p || getWebPrefs();
+  state.webPrefs = prefs;
+  const b = document.body;
+  if (!b) return;
+  b.dataset.theme = prefs.theme === 'light' ? 'light' : 'dark';
+  const accent = WEB_ACCENTS.find((a) => a.id === prefs.accent) || WEB_ACCENTS[0];
+  document.documentElement.style.setProperty('--violet', accent.c);
+  document.documentElement.style.setProperty('--violet2', accent.c2);
+  document.documentElement.style.setProperty('--msg-text-size', prefs.textSize === 'small' ? '13px' : prefs.textSize === 'large' ? '17px' : '14.5px');
+  document.documentElement.style.setProperty('--ui-scale', prefs.uiScale === 'small' ? '0.9' : prefs.uiScale === 'large' ? '1.08' : '1');
+  b.classList.toggle('big-day-divider', !!prefs.bigDayDivider);
+  b.classList.toggle('compact-bubbles', !!prefs.compactBubbles);
+  b.classList.toggle('compact-chats', !!prefs.compactChats);
+  b.classList.toggle('hide-unread', !!prefs.hideUnreadBadges);
+  b.classList.toggle('avatar-ring-on', !!prefs.avatarRing);
+  b.classList.toggle('autohide-bar', !!prefs.autoHideBar);
+  syncSnow(!!prefs.snowfall);
+}
+
+/* ---------- открытие / закрытие кабинета ---------- */
+
+function closeSettings() {
+  settingsState.open = false;
+  document.getElementById('settingsPage')?.remove();
+}
+
+function openSettings(section) {
+  if (!state.session || !state.profile) return;
+  settingsState.open = true;
+  if (section) settingsState.section = section;
+  if (!document.getElementById('settingsPage')) {
+    const el = document.createElement('div');
+    el.className = 'settings-page';
+    el.id = 'settingsPage';
+    document.body.appendChild(el);
+  }
+  renderSettings();
+  if (settingsState.section === 'privacy') void loadPrivacySettings();
+}
+
+async function loadPrivacySettings() {
+  if (settingsState.privacyBusy) return;
+  settingsState.privacyBusy = true;
+  try {
+    const { data, error } = await sb.rpc('get_privacy_settings');
+    if (error) throw error;
+    const row = Array.isArray(data) ? data[0] : data;
+    settingsState.privacy = {
+      lastSeen: row?.last_seen || 'everyone',
+      onlineVisible: row?.online_visible !== false,
+      profilePhoto: row?.profile_photo || 'everyone',
+      whoCanMessage: row?.who_can_message || 'everyone',
+      readReceipts: row?.read_receipts !== false,
+      whoCanCall: row?.who_can_call || 'everyone',
+      nftVisible: row?.nft_visible !== false,
+    };
+  } catch {
+    settingsState.privacy = settingsState.privacy || {
+      lastSeen: 'everyone', onlineVisible: true, profilePhoto: 'everyone',
+      whoCanMessage: 'everyone', readReceipts: true, whoCanCall: 'everyone', nftVisible: true,
+    };
+  } finally {
+    settingsState.privacyBusy = false;
+  }
+  if (settingsState.open && settingsState.section === 'privacy') renderSettings();
+}
+
+async function savePrivacyPatch(patch) {
+  const merged = { ...(settingsState.privacy || {}), ...patch };
+  settingsState.privacy = merged;
+  try {
+    const { error } = await sb.rpc('save_privacy_settings', {
+      p_last_seen: merged.lastSeen || 'everyone',
+      p_online_visible: merged.onlineVisible !== false,
+      p_profile_photo: merged.profilePhoto || 'everyone',
+      p_who_can_message: merged.whoCanMessage || 'everyone',
+      p_read_receipts: merged.readReceipts !== false,
+      p_who_can_call: merged.whoCanCall || 'everyone',
+      p_nft_visible: merged.nftVisible !== false,
+    });
+    if (error) throw error;
+    toast('Настройки приватности сохранены');
+  } catch (e) {
+    toast(e?.message || 'Не удалось сохранить приватность', 'error');
+  }
+  if (settingsState.open) renderSettings();
+}
+
+/* ---------- отрисовка ---------- */
+
+function settingsBadgesAvailable(p) {
+  const out = [];
+  if (p?.created_at && new Date(p.created_at).getTime() <= new Date('2026-11-15T00:00:00.000Z').getTime()) out.push(WEB_BADGES[0]);
+  if (p?.verified) out.push(WEB_BADGES[1]);
+  if (String(p?.tier || '') === 'unit_plus') out.push(WEB_BADGES[2]);
+  if (p?.is_dev) out.push(WEB_BADGES[3]);
+  return out;
+}
+function settingsBadgesChosen(p, avail) {
+  const ids = avail.map((b) => b.id);
+  if (Array.isArray(p?.badges)) return p.badges.filter((b) => ids.includes(b));
+  return ids;
+}
+
+function toggleRowHtml(key, title, hint, checked) {
+  return `<label class="set-row">
+    <span class="set-row-copy"><span class="set-row-title">${esc(title)}</span>${hint ? `<span class="set-row-sub">${esc(hint)}</span>` : ''}</span>
+    <span class="switch"><input type="checkbox" data-pref="${esc(key)}"${checked ? ' checked' : ''} /><span class="switch-ui"></span></span>
+  </label>`;
+}
+
+function settingsProfileHtml(p, isPlus) {
+  const avail = settingsBadgesAvailable(p);
+  const chosen = settingsBadgesChosen(p, avail);
+  const wall = p.profile_wallpaper ? resolveMediaUrl(p.profile_wallpaper) || p.profile_wallpaper : '';
+  const chosenMeta = WEB_BADGES.filter((b) => chosen.includes(b.id) && avail.some((a) => a.id === b.id));
+  return `
+  <section class="set-card">
+    <div class="set-card-title">Как видят другие</div>
+    <div class="set-preview${wall ? ' has-wall' : ''}"${wall ? ` style="background-image:linear-gradient(180deg, rgba(6,9,16,.35), rgba(6,9,16,.8)), url('${esc(wall).replace(/'/g, '%27')}')"` : ''}>
+      ${avatarHtml(p, 76, true)}
+      <div class="set-preview-name">${esc(p.name || '@' + (p.handle || ''))}${p.verified ? ` <span class="verified">${ic('check', 11)}</span>` : ''}${isPlus ? ' <span class="plus-pill">Unit Plus</span>' : ''}</div>
+      <div class="set-preview-handle">@${esc(p.handle || '')}</div>
+      ${p.bio ? `<div class="set-preview-bio">${esc(p.bio)}</div>` : ''}
+      ${chosenMeta.length ? `<div class="set-preview-badges">${chosenMeta.map((b) => `<span class="set-preview-badge" style="--bc:${b.color}"><i></i>${esc(b.label)}</span>`).join('')}</div>` : ''}
+    </div>
+    <button class="btn btn-ghost btn-sm" id="setOpenMyProfile" type="button">${ic('user', 14)} Открыть полный профиль</button>
+  </section>
+  <section class="set-card">
+    <div class="set-card-title">Данные профиля</div>
+    <label class="field"><span>Имя</span><input id="setName" maxlength="40" value="${esc(p.name || '')}" placeholder="Как тебя зовут" /></label>
+    <label class="field"><span>@юзернейм</span><input id="setHandle" maxlength="32" value="${esc(p.handle || '')}" placeholder="латиница, цифры и _" autocomplete="off" spellcheck="false" /><small>3–32 символа: латиница, цифры и _. По нему тебя находят другие.</small></label>
+    <label class="field"><span>О себе</span><textarea id="setBio" class="set-textarea" rows="3" maxlength="300" placeholder="Пара слов о себе…">${esc(p.bio || '')}</textarea></label>
+    <div class="set-avatar-row">
+      <label class="btn btn-secondary btn-sm" for="setAvatarInput">${ic('image', 14)} Сменить аватар</label>
+      <input type="file" id="setAvatarInput" accept="image/*" hidden />
+      <span class="muted small">JPG / PNG / WEBP до 6 МБ. Новый аватар сразу увидят все.</span>
+    </div>
+    <div class="set-actions"><button class="btn btn-primary" id="setProfileSave" type="button">${ic('check', 15)} Сохранить изменения</button></div>
+  </section>
+  ${avail.length ? `<section class="set-card">
+    <div class="set-card-title">Бейджи профиля</div>
+    <div class="set-badges-list">${avail.map((b) => `<button class="set-badge${chosen.includes(b.id) ? ' active' : ''}" data-badge="${b.id}" type="button" title="${esc(b.hint)}" style="--badge-color:${b.color}"><span class="set-badge-dot"></span>${esc(b.label)}</button>`).join('')}</div>
+    <p class="muted small">Нажми, чтобы показать или скрыть бейдж. Он виден в профиле у всех.</p>
+  </section>` : ''}`;
+}
+
+function settingsAppearanceHtml(p, prefs, isPlus) {
+  const wall = p.profile_wallpaper || '';
+  return `
+  <section class="set-card">
+    <div class="set-card-title">Тема</div>
+    <div class="set-choice-row">
+      <button class="set-choice${prefs.theme !== 'light' ? ' active' : ''}" data-theme-choice="dark" type="button"><span class="set-choice-preview dark">${ic('starFill', 18)}</span><b>Тёмная</b><small>Ночная классика Voxly</small></button>
+      <button class="set-choice${prefs.theme === 'light' ? ' active' : ''}" data-theme-choice="light" type="button"><span class="set-choice-preview light">${ic('sparkles', 18)}</span><b>Светлая</b><small>Дневной минимализм</small></button>
+    </div>
+  </section>
+  <section class="set-card">
+    <div class="set-card-title">Акцент приложения</div>
+    <div class="accent-row">${WEB_ACCENTS.map((a) => `<button class="accent-dot${prefs.accent === a.id ? ' active' : ''}" data-accent="${a.id}" type="button" title="${esc(a.name)}" aria-label="${esc(a.name)}" style="--dot:${a.c};--dot2:${a.c2}"></button>`).join('')}</div>
+    <p class="muted small">Цвет кнопок, активных элементов, ссылок и своих сообщений.</p>
+  </section>
+  <section class="set-card">
+    <div class="set-card-title">Текст сообщений</div>
+    <div class="segmented">${[['small', 'Мелкий'], ['normal', 'Обычный'], ['large', 'Крупный']].map(([id, label]) => `<button class="segmented-btn${prefs.textSize === id ? ' active' : ''}" data-text-size="${id}" type="button">${label}</button>`).join('')}</div>
+    <div class="set-text-demo"><span>Привет! Так выглядит сообщение в чате 🎄</span></div>
+  </section>
+  <section class="set-card">
+    <div class="set-card-title">Гирлянды <span class="plus-hint">Unit Plus</span></div>
+    ${isPlus
+      ? `<div class="garland-grid">
+          <button class="garland-tile${!p.garland ? ' active' : ''}" data-garland="" type="button"><span class="garland-preview">—</span><span class="gl-name">Без гирлянды</span></button>
+          ${GARLANDS.map((g) => garlandTileHtml(g, p.garland)).join('')}
+        </div>`
+      : `<div class="lock-note">${ic('lock', 15)} Гирлянды вокруг аватарки доступны с подпиской Unit Plus.</div>`}
+  </section>
+  <section class="set-card">
+    <div class="set-card-title">Обои профиля <span class="plus-hint">Unit Plus</span></div>
+    ${isPlus
+      ? `<div class="wallpaper-grid">
+          <button class="wp-tile mini${!wall ? ' active' : ''}" data-set-wall="" type="button"><span style="display:grid;place-items:center;height:64px;font-size:11px;color:var(--muted)">—</span><span>Без обоев</span></button>
+          ${PROFILE_WALLPAPERS.map((wp) => `<button class="wp-tile mini${wall === wp.url ? ' active' : ''}" data-set-wall="${esc(wp.url)}" type="button"><img src="${esc(wp.url)}" alt="" loading="lazy" onerror="this.remove()" /><span>${esc(wp.name)}</span></button>`).join('')}
+        </div>`
+      : `<div class="lock-note">${ic('lock', 15)} Обои профиля доступны с подпиской Unit Plus.</div>`}
+    <p class="muted small">Гирлянда и обои применяются сразу и видны в профиле, шапке чата и списке чатов.</p>
+  </section>`;
+}
+
+function settingsUxHtml(prefs) {
+  return `
+  <section class="set-card">
+    <div class="set-card-title">Отображение</div>
+    <div class="set-rows">
+      ${toggleRowHtml('hideTyping', 'Скрыть «печатает…»', 'Не показывать, когда собеседник печатает', prefs.hideTyping)}
+      ${toggleRowHtml('bigDayDivider', 'Крупные разделители дней', 'Заметные «Сегодня», «Вчера», даты', prefs.bigDayDivider)}
+      ${toggleRowHtml('compactBubbles', 'Компактные пузыри', 'Меньше отступов внутри сообщений', prefs.compactBubbles)}
+      ${toggleRowHtml('showSeconds', 'Время с секундами', 'Показывать секунды у сообщений', prefs.showSeconds)}
+      ${toggleRowHtml('hideListPreview', 'Скрывать текст в списке чатов', 'Вместо сообщения в списке будет «•••»', prefs.hideListPreview)}
+      ${toggleRowHtml('hideUnreadBadges', 'Скрывать счётчики непрочитанных', 'Не показывать красные бейджи справа', prefs.hideUnreadBadges)}
+      ${toggleRowHtml('compactChats', 'Компактный список чатов', 'Плотнее строки в списке чатов', prefs.compactChats)}
+      ${toggleRowHtml('garlandsShowOthers', 'Гирлянды собеседников', 'Показывать гирлянды других людей', !prefs.hideOthersGarlands)}
+      ${toggleRowHtml('avatarRing', 'Обводка аватарок', 'Тонкое кольцо вокруг аватаров', prefs.avatarRing)}
+    </div>
+  </section>
+  <section class="set-card">
+    <div class="set-card-title">Размер интерфейса</div>
+    <div class="segmented">${[['small', 'Мелкий'], ['normal', 'Обычный'], ['large', 'Крупный']].map(([id, label]) => `<button class="segmented-btn${prefs.uiScale === id ? ' active' : ''}" data-ui-scale="${id}" type="button">${label}</button>`).join('')}</div>
+  </section>
+  <section class="set-card">
+    <div class="set-card-title">Новогоднее и режим</div>
+    <div class="set-rows">
+      ${toggleRowHtml('snowfall', 'Снегопад', 'Снежинки падают поверх интерфейса', prefs.snowfall)}
+      ${toggleRowHtml('dnd', 'Не беспокоить', 'Не показывать уведомления браузера', prefs.dnd)}
+      ${toggleRowHtml('autoHideBar', 'Автоскрытие панели чатов', 'Компьютер: при открытом чате список чатов скрывается, вернуть — стрелка «назад» в чате', prefs.autoHideBar)}
+    </div>
+  </section>`;
+}
+
+function settingsNotificationsHtml(prefs) {
+  const perm = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+  const permText = perm === 'granted' ? 'Разрешены' : perm === 'denied' ? 'Запрещены в браузере' : perm === 'default' ? 'Ещё не запрошены' : 'Браузер не поддерживает';
+  return `
+  <section class="set-card">
+    <div class="set-card-title">Уведомления браузера</div>
+    <div class="set-rows">
+      ${toggleRowHtml('notifications', 'Уведомления о новых сообщениях', 'Показывать пуш, когда вкладка Voxly не активна', prefs.notifications)}
+    </div>
+    <div class="set-inline-row">
+      <span class="set-row-sub">Разрешение браузера: <b>${esc(permText)}</b></span>
+      ${perm === 'default' ? `<button class="btn btn-secondary btn-sm" id="setAskNotifyBtn" type="button">${ic('bell', 14)} Разрешить</button>` : ''}
+      ${perm === 'denied' ? `<span class="muted small">Включи уведомления для сайта в настройках браузера (значок замка слева от адреса).</span>` : ''}
+    </div>
+    <p class="muted small">Уведомления работают, пока вкладка с Voxly открыта (можно в фоне). Режим «Не беспокоить» в разделе «Удобство» их выключает.</p>
+  </section>`;
+}
+
+function settingsPrivacyHtml() {
+  const pv = settingsState.privacy;
+  if (!pv) return `<section class="set-card"><div class="set-card-title">Конфиденциальность</div><div class="empty-hint">Загружаем настройки…</div></section>`;
+  const sel = (key, label, hint, val) => `<label class="set-row set-row-select"><span class="set-row-copy"><span class="set-row-title">${esc(label)}</span><span class="set-row-sub">${esc(hint)}</span></span><select class="set-select" data-privacy="${esc(key)}">${[['everyone', 'Все'], ['contacts', 'Контакты'], ['nobody', 'Никто']].map(([v, t]) => `<option value="${v}"${val === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  return `
+  <section class="set-card">
+    <div class="set-card-title">Кто видит и может писать</div>
+    <div class="set-rows">
+      ${sel('lastSeen', 'Кто видит «был(а) в сети»', 'Статус последнего визита', pv.lastSeen)}
+      ${sel('profilePhoto', 'Кто видит аватар', 'Фото профиля', pv.profilePhoto)}
+      ${sel('whoCanMessage', 'Кто может писать тебе', 'Личные сообщения', pv.whoCanMessage)}
+      ${sel('whoCanCall', 'Кто может звонить', 'Аудио и видео звонки', pv.whoCanCall)}
+    </div>
+  </section>
+  <section class="set-card">
+    <div class="set-card-title">Приватность</div>
+    <div class="set-rows">
+      ${toggleRowHtml('pv_onlineVisible', 'Показывать, что ты в сети', 'Онлайн-статус для других людей', pv.onlineVisible)}
+      ${toggleRowHtml('pv_readReceipts', 'Отчёты о прочтении', 'Собеседник видит, что ты прочитал сообщение', pv.readReceipts)}
+      ${toggleRowHtml('pv_nftVisible', 'Показывать мои NFT', 'Коллекция в профиле', pv.nftVisible)}
+    </div>
+  </section>`;
+}
+
+function settingsDataHtml() {
+  let bytes = 0;
+  let keys = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) || '';
+      bytes += (localStorage.getItem(k) || '').length + k.length;
+      keys++;
+    }
+  } catch {
+    /* ignore */
+  }
+  let drafts = 0;
+  try {
+    const raw = localStorage.getItem(DRAFTS_KEY);
+    drafts = raw ? Object.keys(JSON.parse(raw)).length : 0;
+  } catch {
+    drafts = 0;
+  }
+  return `
+  <section class="set-card">
+    <div class="set-card-title">Локальные данные браузера</div>
+    <div class="set-stats">
+      <div class="set-stat"><b>${(bytes / 1024).toFixed(1)} КБ</b><span>занято в localStorage</span></div>
+      <div class="set-stat"><b>${keys}</b><span>ключей настроек и кэша</span></div>
+      <div class="set-stat"><b>${drafts}</b><span>черновиков сообщений</span></div>
+    </div>
+    <div class="set-actions set-actions-wrap">
+      <button class="btn btn-ghost btn-sm" id="setClearDrafts" type="button">${ic('trash', 14)} Очистить черновики</button>
+      <button class="btn btn-ghost btn-sm" id="setResetPrefs" type="button">${ic('settings', 14)} Сбросить настройки вида</button>
+    </div>
+    <p class="muted small">Переписка хранится на сервере Voxly и подгружается при открытии чата. В браузере — только черновики, настройки вида и лёгкий кэш.</p>
+  </section>
+  <section class="set-card">
+    <div class="set-card-title">Хранилище</div>
+    <div class="set-rows">
+      <button class="set-row set-row-link" id="setOpenMyNfts" type="button"><span class="set-row-copy"><span class="set-row-title">Моя коллекция NFT</span><span class="set-row-sub">Подарки и сертификаты в профиле</span></span>${ic('gift', 16)}</button>
+    </div>
+  </section>`;
+}
+
+function settingsAboutHtml(isPlus) {
+  const p = state.profile || {};
+  return `
+  <section class="set-card">
+    <div class="set-card-title">О Voxly Web</div>
+    <div class="about-brand"><img src="assets/icon.png" alt="" /><div><b>Voxly Web</b><div class="muted small">Веб-версия мессенджера Voxly</div></div></div>
+    <div class="set-rows">
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Аккаунт</span><span class="set-row-sub">@${esc(p.handle || '')} · ${isPlus ? 'Unit Plus активен' : 'бесплатный тариф'}${p.balance !== undefined ? ' · ' + Number(p.balance || 0) + ' ⚡' : ''}</span></span></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Ссылка на профиль</span><span class="set-row-sub">voxly.qurty.ru/user/@${esc(p.handle || '')}</span></span><button class="btn btn-ghost btn-sm" id="setCopyProfileLink" type="button">${ic('copy', 14)} Копировать</button></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Мобильное приложение</span><span class="set-row-sub">APK для Android</span></span><a class="btn btn-primary btn-sm" href="${esc(APP_DOWNLOAD_URL)}" target="_blank" rel="noopener">${ic('phone', 14)} Скачать</a></div>
+    </div>
+  </section>
+  <section class="set-card">
+    <div class="set-card-title">Поддержка</div>
+    <p class="muted small">Напиши боту Voxly Messenger в приложении — ответим в чате. Ошибки и пожелания по веб-версии тоже можно отправить туда.</p>
+  </section>`;
+}
+
+function renderSettings() {
+  const host = document.getElementById('settingsPage');
+  if (!host) return;
+  const p = state.profile || {};
+  const isPlus = String(p.tier || '') === 'unit_plus';
+  const prefs = getWebPrefs();
+  const sec = settingsState.section;
+  const activeMeta = SETTINGS_SECTIONS.find((s) => s.id === sec) || SETTINGS_SECTIONS[0];
+  let content = '';
+  if (sec === 'profile') content = settingsProfileHtml(p, isPlus);
+  else if (sec === 'appearance') content = settingsAppearanceHtml(p, prefs, isPlus);
+  else if (sec === 'ux') content = settingsUxHtml(prefs);
+  else if (sec === 'notifications') content = settingsNotificationsHtml(prefs);
+  else if (sec === 'privacy') content = settingsPrivacyHtml();
+  else if (sec === 'data') content = settingsDataHtml();
+  else content = settingsAboutHtml(isPlus);
+  host.innerHTML = `<div class="settings-shell">
+    <header class="settings-top">
+      <button class="icon-btn" id="settingsBackBtn" type="button" aria-label="Назад в чаты" title="Назад в чаты">${ic('arrowLeft', 18)}</button>
+      <div class="settings-top-title"><span class="settings-logo">${ic('settings', 15)}</span> Личный кабинет</div>
+      <button class="icon-btn" id="settingsCloseBtn" type="button" aria-label="Закрыть" title="Закрыть">${ic('x', 18)}</button>
+    </header>
+    <div class="settings-layout">
+      <aside class="settings-nav">
+        <button class="settings-user" data-settings-myprofile type="button" title="Открыть мой профиль">
+          ${avatarHtml(p, 52)}
+          <span class="settings-user-meta">
+            <span class="settings-user-name">${esc(p.name || p.handle || 'Профиль')}</span>
+            <span class="settings-user-handle">@${esc(p.handle || '')}</span>
+            <span class="settings-user-badges">${isPlus ? '<span class="plus-pill">Unit Plus</span>' : ''}<span class="balance-mini">${ic('bolt', 11)} ${Number(p.balance || 0)}</span></span>
+          </span>
+        </button>
+        <nav class="settings-menu">
+          ${SETTINGS_SECTIONS.map((s) => `<button class="settings-menu-item${s.id === sec ? ' active' : ''}" data-settings-section="${s.id}" type="button"><span class="settings-menu-ico">${ic(s.icon, 17)}</span><span>${s.label}</span></button>`).join('')}
+        </nav>
+        <button class="settings-menu-item danger settings-logout" id="settingsLogoutBtn" type="button"><span class="settings-menu-ico">${ic('leave', 17)}</span><span>Выйти из аккаунта</span></button>
+        <div class="settings-nav-foot">Voxly Web · 2026</div>
+      </aside>
+      <main class="settings-content" id="settingsContent">
+        <div class="settings-content-head"><h2>${esc(activeMeta.label)}</h2></div>
+        ${content}
+      </main>
+    </div>
+  </div>`;
+  bindSettings();
+}
+
+function bindSettings() {
+  const host = document.getElementById('settingsPage');
+  if (!host) return;
+  $('#settingsBackBtn', host)?.addEventListener('click', () => closeSettings());
+  $('#settingsCloseBtn', host)?.addEventListener('click', () => closeSettings());
+  host.querySelectorAll('[data-settings-section]').forEach((b) =>
+    b.addEventListener('click', () => {
+      settingsState.section = b.getAttribute('data-settings-section');
+      renderSettings();
+      if (settingsState.section === 'privacy') void loadPrivacySettings();
+    }),
+  );
+  $('#settingsLogoutBtn', host)?.addEventListener('click', () => {
+    closeSettings();
+    void doLogout();
+  });
+  host.querySelector('[data-settings-myprofile]')?.addEventListener('click', () => {
+    closeSettings();
+    void openProfileModal(state.session.user.id);
+  });
+  $('#setOpenMyProfile', host)?.addEventListener('click', () => {
+    closeSettings();
+    void openProfileModal(state.session.user.id);
+  });
+  $('#setOpenMyNfts', host)?.addEventListener('click', () => {
+    closeSettings();
+    void openProfileModal(state.session.user.id);
+  });
+  $('#setProfileSave', host)?.addEventListener('click', () => void saveProfileFromSettings());
+  $('#setAvatarInput', host)?.addEventListener('change', (e) => void uploadAvatarFromSettings(e.target.files?.[0]));
+  host.querySelectorAll('[data-badge]').forEach((b) => b.addEventListener('click', () => void toggleBadgeFromSettings(b.getAttribute('data-badge'))));
+  host.querySelectorAll('[data-theme-choice]').forEach((b) =>
+    b.addEventListener('click', () => {
+      setWebPrefs({ theme: b.getAttribute('data-theme-choice') });
+      renderSettings();
+    }),
+  );
+  host.querySelectorAll('[data-accent]').forEach((b) =>
+    b.addEventListener('click', () => {
+      setWebPrefs({ accent: b.getAttribute('data-accent') });
+      renderSettings();
+    }),
+  );
+  host.querySelectorAll('[data-text-size]').forEach((b) =>
+    b.addEventListener('click', () => {
+      setWebPrefs({ textSize: b.getAttribute('data-text-size') });
+      renderSettings();
+    }),
+  );
+  host.querySelectorAll('[data-ui-scale]').forEach((b) =>
+    b.addEventListener('click', () => {
+      setWebPrefs({ uiScale: b.getAttribute('data-ui-scale') });
+      renderSettings();
+    }),
+  );
+  host.querySelectorAll('[data-garland]').forEach((b) => b.addEventListener('click', () => void settingsApplyGarland(b.getAttribute('data-garland') || '')));
+  host.querySelectorAll('[data-set-wall]').forEach((b) => b.addEventListener('click', () => void settingsApplyWall(b.getAttribute('data-set-wall') || '')));
+  host.querySelectorAll('[data-pref]').forEach((cb) => cb.addEventListener('change', () => onSettingsPrefToggle(cb.getAttribute('data-pref'), cb.checked)));
+  host.querySelectorAll('[data-privacy]').forEach((selEl) => selEl.addEventListener('change', () => void savePrivacyPatch({ [selEl.getAttribute('data-privacy')]: selEl.value })));
+  $('#setAskNotifyBtn', host)?.addEventListener('click', async () => {
+    try {
+      await Notification.requestPermission();
+    } catch {
+      /* ignore */
+    }
+    renderSettings();
+  });
+  $('#setClearDrafts', host)?.addEventListener('click', () => {
+    try {
+      localStorage.removeItem(DRAFTS_KEY);
+    } catch {
+      /* ignore */
+    }
+    renderSettings();
+    toast('Черновики очищены');
+  });
+  $('#setResetPrefs', host)?.addEventListener('click', () => {
+    setWebPrefs({ ...WEB_PREFS_DEFAULT });
+    renderSettings();
+    toast('Настройки вида сброшены');
+  });
+  $('#setCopyProfileLink', host)?.addEventListener('click', async () => {
+    const link = 'https://voxly.qurty.ru/user/@' + (state.profile?.handle || '');
+    try {
+      await navigator.clipboard.writeText(link);
+      toast('Ссылка скопирована');
+    } catch {
+      toast(link);
+    }
+  });
+}
+
+async function settingsApplyGarland(gid) {
+  try {
+    const { error } = await sb.rpc('set_my_garland', { p_garland: gid || '' });
+    if (error) throw error;
+    state.profile.garland = gid || null;
+    toast(gid ? `Гирлянда: ${garlandById(gid)?.name || gid}` : 'Гирлянда убрана');
+    renderTopbar();
+    renderChatsList();
+    renderSettings();
+  } catch (e) {
+    toast(e?.message || 'Не удалось сохранить гирлянду', 'error');
+  }
+}
+
+async function settingsApplyWall(url) {
+  try {
+    const { error } = await sb.rpc('set_profile_wallpaper', { p_url: url || '' });
+    if (error) throw error;
+    state.profile.profile_wallpaper = url || null;
+    toast(url ? 'Обои профиля обновлены' : 'Обои профиля убраны');
+    renderSettings();
+  } catch (e) {
+    toast(e?.message || 'Не удалось сохранить обои', 'error');
+  }
+}
+
+async function saveProfileFromSettings() {
+  const uid = state.session.user.id;
+  const name = ($('#setName')?.value || '').trim();
+  const handle = stripAt($('#setHandle')?.value || '').trim().toLowerCase();
+  const bio = ($('#setBio')?.value || '').trim();
+  if (!name) return toast('Введи имя', 'error');
+  if (!/^[a-z0-9_]{3,32}$/.test(handle)) return toast('Юзернейм: 3–32 символа, латиница, цифры и _', 'error');
+  const btn = $('#setProfileSave');
+  if (btn) btn.disabled = true;
+  try {
+    const { error } = await sb.from('profiles').update({ name, handle, bio }).eq('id', uid);
+    if (error) throw error;
+    state.profile = await fetchMyProfile(uid);
+    toast('Профиль сохранён');
+    renderTopbar();
+    renderChatsList();
+    renderSettings();
+  } catch (e) {
+    toast(e?.message || 'Не удалось сохранить профиль', 'error');
+  } finally {
+    const b = $('#setProfileSave');
+    if (b) b.disabled = false;
+  }
+}
+
+async function uploadAvatarFromSettings(file) {
+  if (!file) return;
+  const uid = state.session.user.id;
+  try {
+    if (file.size > 6 * 1024 * 1024) return toast('Файл слишком большой (до 6 МБ)', 'error');
+    const extMatch = /\.(png|webp|gif|jpe?g)$/i.exec(file.name || '');
+    const ext = extMatch ? extMatch[1].toLowerCase().replace('jpeg', 'jpg') : 'jpg';
+    const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+    const named = new File([file], `avatar-${Date.now()}.${ext}`, { type: mime });
+    toast('Загружаем аватар…');
+    const avatarUrl = await uploadToStorage('avatars', uid, named);
+    const { error } = await sb.from('profiles').update({ avatar_url: avatarUrl }).eq('id', uid);
+    if (error) throw error;
+    state.profile = await fetchMyProfile(uid);
+    toast('Аватар обновлён');
+    renderTopbar();
+    renderChatsList();
+    renderSettings();
+  } catch (e) {
+    toast(e?.message || 'Не удалось загрузить аватар', 'error');
+  }
+}
+
+async function toggleBadgeFromSettings(id) {
+  const p = state.profile || {};
+  const avail = settingsBadgesAvailable(p);
+  const ids = avail.map((b) => b.id);
+  let chosen = settingsBadgesChosen(p, avail);
+  chosen = chosen.includes(id) ? chosen.filter((b) => b !== id) : [...chosen, id];
+  try {
+    const { error } = await sb.rpc('set_my_badges', { p_badges: chosen });
+    if (error) throw error;
+    p.badges = chosen;
+    toast('Бейджи обновлены');
+    renderSettings();
+  } catch (e) {
+    toast(e?.message || 'Не удалось сохранить бейджи', 'error');
+  }
+}
+
+function onSettingsPrefToggle(key, checked) {
+  if (key === 'garlandsShowOthers') {
+    setWebPrefs({ hideOthersGarlands: !checked });
+    renderChatsList();
+    if (state.activeChat) renderChatPaneHeaderOnly();
+    return;
+  }
+  if (key === 'notifications') {
+    setWebPrefs({ notifications: checked });
+    if (checked) {
+      try {
+        if (typeof Notification !== 'undefined' && Notification.permission === 'default') void Notification.requestPermission();
+      } catch {
+        /* ignore */
+      }
+    }
+    try {
+      void sb.rpc('set_notifications_enabled', { p_enabled: checked }).catch(() => {});
+    } catch {
+      /* ignore */
+    }
+    renderSettings();
+    return;
+  }
+  if (key === 'dnd') {
+    setWebPrefs({ dnd: checked });
+    try {
+      void sb.rpc('set_dnd', { p_on: checked }).catch(() => {});
+    } catch {
+      /* ignore */
+    }
+    return;
+  }
+  if (key.startsWith('pv_')) {
+    const map = { pv_onlineVisible: 'onlineVisible', pv_readReceipts: 'readReceipts', pv_nftVisible: 'nftVisible' };
+    if (map[key]) void savePrivacyPatch({ [map[key]]: checked });
+    return;
+  }
+  setWebPrefs({ [key]: checked });
+  if (['hideListPreview', 'hideUnreadBadges', 'compactChats', 'hideOthersGarlands'].includes(key)) renderChatsList();
+  if (['bigDayDivider', 'compactBubbles', 'showSeconds'].includes(key)) renderMessages();
+}
+
+function renderChatPaneHeaderOnly() {
+  // Перерисовать шапку активного чата, не сбрасывая ввод сообщения
+  const chat = state.activeChat;
+  const pane = $('#chatPane');
+  if (!chat || !pane) return;
+  const header = pane.querySelector('.chat-header');
+  if (!header) return;
+  const input = $('#messageInput');
+  const draft = input ? input.value : null;
+  renderChatPane();
+  if (draft !== null) {
+    const inp = $('#messageInput');
+    if (inp) inp.value = draft;
+  }
+}
+
 
 async function boot() {
   try {
