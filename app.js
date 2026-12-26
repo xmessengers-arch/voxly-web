@@ -1298,7 +1298,9 @@ function profileNftsHtml(nfts, isPlus) {
 }
 
 function bindProfileNftStrip(nfts) {
-  $$('[data-nft-id]').forEach((el) => el.addEventListener('click', () => {
+  const modal = document.querySelector('.modal');
+  if (!modal) return;
+  $$('[data-nft-id]', modal).forEach((el) => el.addEventListener('click', () => {
     const n = nfts.find((x) => x.id === el.getAttribute('data-nft-id'));
     if (n) openNftInfo(n);
   }));
