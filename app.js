@@ -71,6 +71,8 @@ const ICON_PATHS = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   checkCheck: '<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>',
   palette: '<circle cx="13.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12.5" r="1.2" fill="currentColor" stroke="none"/><path d="M12 2a10 10 0 1 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.2 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 22 10.9C22 6 17.5 2 12 2z"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
+  code: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
 };
 
 function ic(name, size = 18, cls = '') {
@@ -163,7 +165,7 @@ function avatarHtml(p, size = 44, big = false) {
   const hideOthers = getWebPrefs().hideOthersGarlands;
   const isSelfProfile = !!(p?.id && state.profile && p.id === state.profile.id);
   const garland = plus && p?.garland && (!hideOthers || isSelfProfile) ? garlandHtml(p.garland, size) : '';
-  return garland ? `<span class="avatar-garland-wrap">${avatar}${garland}</span>` : avatar;
+  return garland ? `<span class="avatar-garland-wrap${big ? ' big' : ''}">${avatar}${garland}</span>` : avatar;
 }
 
 function fmtTime(iso) {
@@ -2433,6 +2435,7 @@ async function doLogout() {
   state.messages = [];
   state.webPrefs = null;
   state.stories = [];
+  window.__vxApps?.onLogout();
   closeStoryViewer();
   location.href = url('/');
 }
@@ -4367,6 +4370,7 @@ function renderTopbar() {
   tmp.innerHTML = appTopbarHtml();
   host.replaceWith(tmp.firstElementChild);
   bindLogout();
+  window.__vxApps?.ensureBoot();
 }
 
 function garlandTileHtml(g, current) {
@@ -4434,7 +4438,7 @@ async function openProfileModal(userId) {
     bodyEl.innerHTML = `<div class="profile-modal${wallpaperUrl ? ' has-wallpaper' : ''}">
       ${wallpaperUrl ? `<div class="profile-modal-wall"><img src="${esc(wallpaperUrl)}" alt="" /></div>` : ''}
       <div class="profile-modal-head">
-        ${avatarHtml(pr, 84, true)}
+        ${avatarHtml(pr, 108, true)}
         <div class="profile-modal-name">${esc(pr.name || '@' + (pr.handle || ''))}${pr.verified ? `<span class="verified" title="Подтверждён">${ic('check', 12)}</span>` : ''}${isPlus ? ' <span class="plus-pill">Unit Plus</span>' : ''}</div>
         <div class="handle">@${esc(pr.handle || '')}</div>
         ${pr.online ? '<div class="status"><span class="online-dot"></span> в сети</div>' : pr.last_seen ? `<div class="status">был(а) ${esc(fmtLastSeen(pr.last_seen))}</div>` : ''}
@@ -6071,6 +6075,8 @@ const SETTINGS_SECTIONS = [
   { id: 'ux', label: 'Удобство', icon: 'settings' },
   { id: 'notifications', label: 'Уведомления', icon: 'bell' },
   { id: 'privacy', label: 'Конфиденциальность', icon: 'shield' },
+  { id: 'apps', label: 'Приложения', icon: 'grid' },
+  { id: 'dev', label: 'Режим разработчика', icon: 'code' },
   { id: 'data', label: 'Данные и память', icon: 'scroll' },
   { id: 'about', label: 'О приложении', icon: 'info' },
 ];
@@ -6473,6 +6479,8 @@ function renderSettings() {
   else if (sec === 'ux') content = settingsUxHtml(prefs);
   else if (sec === 'notifications') content = settingsNotificationsHtml(prefs);
   else if (sec === 'privacy') content = settingsPrivacyHtml();
+  else if (sec === 'apps') content = window.__vxApps?.settingsHtml('apps') || '';
+  else if (sec === 'dev') content = window.__vxApps?.settingsHtml('dev') || '';
   else if (sec === 'data') content = settingsDataHtml();
   else content = settingsAboutHtml(isPlus);
   host.innerHTML = `<div class="settings-shell">
@@ -6504,6 +6512,7 @@ function renderSettings() {
     </div>
   </div>`;
   bindSettings();
+  window.__vxApps?.afterRender(host, sec);
 }
 
 function bindSettings() {
@@ -6516,6 +6525,7 @@ function bindSettings() {
       settingsState.section = b.getAttribute('data-settings-section');
       renderSettings();
       if (settingsState.section === 'privacy') void loadPrivacySettings();
+      window.__vxApps?.onSection(settingsState.section);
     }),
   );
   $('#settingsLogoutBtn', host)?.addEventListener('click', () => {
@@ -6784,5 +6794,20 @@ async function boot() {
   });
   await route();
 }
+
+window.__vx = {
+  sb,
+  state,
+  settingsState,
+  esc,
+  ic,
+  toast,
+  openModal,
+  closeModal,
+  url,
+  renderSettings,
+  renderTopbar,
+  openSettings,
+};
 
 void boot();
