@@ -1091,7 +1091,7 @@ function markStorySeen(story) {
   story.seen = true;
   if (uid && story.authorId && story.authorId !== uid) {
     try {
-      void sb.from('story_views').upsert({ story_id: story.id, viewer_id: uid }, { onConflict: 'story_id,viewer_id', ignoreDuplicates: true });
+      sb.from('story_views').upsert({ story_id: story.id, viewer_id: uid }, { onConflict: 'story_id,viewer_id', ignoreDuplicates: true }).then(() => {}, () => {});
     } catch {
       /* ignore */
     }
