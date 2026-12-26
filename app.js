@@ -157,7 +157,7 @@ function avatarHtml(p, size = 44, big = false) {
   }
   const radius = big ? 'border-radius:28px;' : '';
   const avatar = `<span class="avatar${big ? ' big' : ''}" style="width:${size}px;height:${size}px;background:${bg};font-size:${Math.round(size * 0.36)}px;${radius}">${esc(initials)}${
-    src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">` : ''
+    src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()">` : ''
   }</span>`;
   const plus = String(p?.tier || '') === 'unit_plus' || p?.isPlus === true;
   const hideOthers = getWebPrefs().hideOthersGarlands;
@@ -2220,6 +2220,7 @@ function renderSidebar() {
     <div class="sidebar-search"><input id="chatSearch" type="search" placeholder="${placeholder}" value="${esc(state.searchQuery)}" autocomplete="off" /></div>
     <div class="chats" id="chatsList"></div>
   `;
+  state._chatsSig = null;
   bindSidebarEvents();
   buildPlusMenu();
   if (tab === 'servers' && state.server) renderServerChannelsList();
@@ -2359,6 +2360,13 @@ function renderChatsList() {
     }</div>`;
     return;
   }
+  const _sig =
+    [state.searchQuery || '', state.activeChat ? state.activeChat.id : '', getWebPrefs().hideListPreview ? 'h' : ''] .join('|') + '//' +
+    chats
+      .map((c) => [c.id, c.name, c.handle, c.lastMessage, c.lastMessageAt, c.unread, c.starred ? 1 : 0, c.isChannel ? 1 : 0, c.isGroup || c.isCommunity ? 1 : 0, c.avatar_url, c.tier, c.garland].join('|'))
+      .join('~');
+  if (state._chatsSig === _sig) return;
+  state._chatsSig = _sig;
   const head = `<div class="chat-list-head"><span>${q ? 'Поиск' : 'Чаты'}</span><span class="chat-list-count">${chats.length}</span></div>`;
   list.innerHTML = head + chats
     .map((c) => {
@@ -4444,6 +4452,7 @@ async function onSendMessage(e) {
 function startPolling(chatId) {
   stopPolling();
   state.pollTimer = setInterval(async () => {
+    if (document.hidden) return;
     if (!state.activeChat || state.activeChat.id !== chatId) return;
     try {
       const rows = await fetchMessages(chatId);
@@ -4481,11 +4490,11 @@ function startPolling(chatId) {
 function startChatsRefresh() {
   stopChatsRefresh();
   state.chatsTimer = setInterval(async () => {
-    if (!state.session) return;
+    if (!state.session || document.hidden) return;
     await reloadChats();
     if (state.sidebarTab !== 'servers' || !state.server) renderChatsList();
     updateTitle();
-  }, 15000);
+  }, 25000);
   subscribeChatsRealtime();
 }
 
@@ -4609,6 +4618,7 @@ function subscribeChatsRealtime() {
         scheduleChatsReload(200);
         return;
       }
+      if (row.chat_id && state.chats.length && !state.chats.some((c) => c.id === row.chat_id)) return;
       const active = state.activeChat;
       const chat = state.chats.find((c) => c.id === row.chat_id) || null;
       if (active && active.id === row.chat_id) {
@@ -4878,6 +4888,7 @@ async function onSendServerMessage(e) {
 function startServerPolling(channelId) {
   stopServerPolling();
   state.serverPollTimer = setInterval(async () => {
+    if (document.hidden) return;
     if (!state.serverChannel || state.serverChannel.id !== channelId) return;
     try {
       const rows = await fetchServerMessages(channelId);
@@ -5583,6 +5594,7 @@ const WEB_PREFS_DEFAULT = {
   autoHideBar: false,
   dnd: false,
   notifications: true,
+  lite: false,
 };
 
 const WEB_BADGES = [
@@ -5613,7 +5625,13 @@ function getWebPrefs() {
   if (state.webPrefs) return state.webPrefs;
   try {
     const raw = localStorage.getItem(webPrefsKey());
-    state.webPrefs = { ...WEB_PREFS_DEFAULT, ...(raw ? JSON.parse(raw) : {}) };
+    const base = { ...WEB_PREFS_DEFAULT };
+    if (!raw && typeof navigator !== 'undefined') {
+      const mem = navigator.deviceMemory;
+      const cores = navigator.hardwareConcurrency;
+      if ((typeof mem === 'number' && mem <= 2) || (typeof cores === 'number' && cores <= 2)) base.lite = true;
+    }
+    state.webPrefs = raw ? { ...WEB_PREFS_DEFAULT, ...JSON.parse(raw) } : base;
   } catch {
     state.webPrefs = { ...WEB_PREFS_DEFAULT };
   }
@@ -5673,6 +5691,7 @@ function applyWebPrefs(p) {
   b.classList.toggle('hide-unread', !!prefs.hideUnreadBadges);
   b.classList.toggle('avatar-ring-on', !!prefs.avatarRing);
   b.classList.toggle('autohide-bar', !!prefs.autoHideBar);
+  b.classList.toggle('lite-mode', !!prefs.lite);
   syncSnow(!!prefs.snowfall);
 }
 
@@ -5859,6 +5878,7 @@ function settingsUxHtml(prefs) {
       ${toggleRowHtml('compactChats', 'Компактный список чатов', 'Плотнее строки в списке чатов', prefs.compactChats)}
       ${toggleRowHtml('garlandsShowOthers', 'Гирлянды собеседников', 'Показывать гирлянды других людей', !prefs.hideOthersGarlands)}
       ${toggleRowHtml('avatarRing', 'Обводка аватарок', 'Тонкое кольцо вокруг аватаров', prefs.avatarRing)}
+      ${toggleRowHtml('lite', 'Лёгкий режим (слабые ПК)', 'Без размытий, теней и тяжёлых анимаций', prefs.lite)}
     </div>
   </section>
   <section class="set-card">
@@ -6275,6 +6295,12 @@ async function boot() {
   }
   window.addEventListener('popstate', () => {
     void route();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state.session) {
+      if (state.activeChat) void refreshActiveChat();
+      void reloadChats().then(() => { if (state.sidebarTab !== 'servers' || !state.server) renderChatsList(); updateTitle(); }).catch(() => {});
+    }
   });
   await route();
 }

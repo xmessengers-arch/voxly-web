@@ -1251,3 +1251,30 @@ body[data-theme="light"] .balance-chip { color: #8a6400; background: rgba(231, 1
 body[data-theme="light"] .chat-item:hover { background: rgba(22, 22, 50, .055); }
 body[data-theme="light"] .chat-item.has-unread .chat-preview { color: #2c2c4a; }
 body[data-theme="light"] .chat-item.active { background: linear-gradient(90deg, rgba(139, 92, 246, .18), rgba(139, 92, 246, .05) 70%, transparent); }
+
+/* ---------- 26.12.2026: производительность веба ---------- */
+body.lite-mode .topbar-app, body.lite-mode .chat-header, body.lite-mode .composer,
+body.lite-mode .sidebar, body.lite-mode .settings-top, body.lite-mode .chatpane.has-wallpaper .composer-wrap,
+body.lite-mode .chatpane.has-wallpaper .chat-header,
+body.lite-mode .modal-backdrop, body.lite-mode .settings-page {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+body.lite-mode .settings-page, body.lite-mode .modal-backdrop { background: rgba(5, 5, 12, .82); }
+body.lite-mode .topbar-app { background: rgba(11, 11, 18, .96); }
+body.lite-mode .sidebar { background: rgba(16, 16, 28, .9); }
+body.lite-mode .chat-header { background: rgba(16, 16, 28, .95); }
+body.lite-mode .composer { background: rgba(16, 16, 28, .95); }
+body.lite-mode .avatar-garland.art, body.lite-mode .garland-ring::before,
+body.lite-mode .garland-ring.neon, body.lite-mode .snow-layer i { animation: none !important; }
+body.lite-mode .snow-layer { display: none; }
+body.lite-mode .chat-item.active, body.lite-mode .modal, body.lite-mode .settings-shell,
+body.lite-mode .chat-item .unread { box-shadow: none !important; }
+body.lite-mode .chat-item::before { display: none; }
+body.lite-mode .chat-item.active { background: rgba(139, 92, 246, .2); }
+body.lite-mode .chat-item { transition: none; }
+body.lite-mode .btn:hover, body.lite-mode .gift-tile:hover, body.lite-mode .gift-collection-card:hover { transform: none; filter: none; }
+body.lite-mode .settings-shell::before { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .avatar-garland.art, .garland-ring::before, .garland-ring.neon, .garland-preview img, .snow-layer i { animation: none !important; }
+}
