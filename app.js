@@ -232,6 +232,7 @@ const state = {
   session: null,
   profile: null,
   chats: [],
+  stories: [],
   activeChat: null,
   chatMembers: new Map(),
   messages: [],
@@ -958,6 +959,402 @@ async function fetchOwnedNfts() {
     saleTag: tags[row.id] || null,
   }));
 }
+
+/* ------------------------------------------------------------------ */
+/*  Истории (Stories)                                                  */
+/* ------------------------------------------------------------------ */
+
+function storyAgo(iso) {
+  const d = new Date(iso || '').getTime();
+  if (!d || isNaN(d)) return '';
+  const diff = Math.max(0, Date.now() - d);
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'только что';
+  if (mins < 60) return mins + ' мин назад';
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return hrs + ' ч назад';
+  return Math.floor(hrs / 24) + ' дн назад';
+}
+
+async function reloadStories() {
+  if (!state.session) return;
+  try {
+    const { data, error } = await sb.from('story_feed').select('*').order('created_at', { ascending: true });
+    if (error) throw error;
+    state.stories = (data || []).map((row) => ({
+      id: row.id,
+      authorId: row.author_id || '',
+      name: row.name || '',
+      handle: row.handle || '',
+      initials: row.initials || 'V',
+      tone: row.tone || 'violet',
+      avatarUrl: row.avatar_url || '',
+      image: resolveMediaUrl(row.image || '') || '',
+      caption: row.caption || '',
+      mediaType: row.media_type || 'image',
+      createdAt: row.created_at || '',
+      expiresAt: row.expires_at || '',
+      seen: !!row.seen,
+    }));
+  } catch {
+    if (!Array.isArray(state.stories)) state.stories = [];
+  }
+  renderStoriesRail();
+}
+
+function storyGroups() {
+  const list = Array.isArray(state.stories) ? state.stories : [];
+  const map = new Map();
+  for (const s of list) {
+    const key = s.authorId || s.handle || s.id;
+    if (!map.has(key)) {
+      map.set(key, { key, name: s.name || s.handle || 'История', handle: s.handle || '', initials: s.initials || 'V', tone: s.tone || 'violet', avatarUrl: s.avatarUrl || '', items: [], seen: true });
+    }
+    const g = map.get(key);
+    g.items.push(s);
+    if (!s.seen) g.seen = false;
+    if (s.avatarUrl) g.avatarUrl = s.avatarUrl;
+  }
+  const uid = state.session ? state.session.user.id : '';
+  const myHandle = String((state.profile && state.profile.handle) || '').toLowerCase();
+  const isOwnGroup = (g) => g.items.some((x) => x.authorId === uid) || (myHandle && String(g.handle || '').toLowerCase() === myHandle);
+  const groups = Array.from(map.values());
+  for (const g of groups) g.items.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+  groups.sort((a, b) => {
+    const ao = isOwnGroup(a), bo = isOwnGroup(b);
+    if (ao !== bo) return ao ? -1 : 1;
+    if (a.seen !== b.seen) return a.seen ? 1 : -1;
+    const at = new Date(a.items[a.items.length - 1].createdAt).getTime() || 0;
+    const bt = new Date(b.items[b.items.length - 1].createdAt).getTime() || 0;
+    return bt - at;
+  });
+  return groups;
+}
+
+function renderStoriesRail() {
+  const host = document.getElementById('storiesRail');
+  if (!host) return;
+  if (state.sidebarTab === 'servers') return;
+  const p = state.profile || {};
+  const uid = state.session ? state.session.user.id : '';
+  const myHandle = String(p.handle || '').toLowerCase();
+  const groups = storyGroups();
+  const own = groups.find((g) => g.items.some((x) => x.authorId === uid) || (myHandle && String(g.handle || '').toLowerCase() === myHandle));
+  const others = groups.filter((g) => g !== own);
+  const ownAvatar = avatarHtml({ name: p.name || p.handle, handle: p.handle, initials: p.initials, tone: p.tone, avatar_url: p.avatar_url, tier: p.tier, garland: p.garland }, 54);
+  let html = '<div class="stories-scroll">';
+  html += '<button class="story-item story-own" data-story-own="' + esc(own ? own.key : '') + '" type="button" title="' + (own ? 'Моя история' : 'Добавить историю') + '">'
+    + '<span class="story-ring' + (own ? ' has-story' : ' no-story') + (own && own.seen ? ' seen' : '') + '">' + ownAvatar + '<span class="story-add-badge" title="Добавить историю">' + ic('plus', 13) + '</span></span>'
+    + '<span class="story-name">Моя история</span></button>';
+  for (const g of others) {
+    const av = g.avatarUrl
+      ? '<span class="avatar" style="width:54px;height:54px;font-size:19px;background:' + toneColor(g.tone) + '">' + esc(g.initials) + '<img src="' + esc(g.avatarUrl) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()" /></span>'
+      : avatarHtml({ name: g.name, handle: g.handle, initials: g.initials, tone: g.tone }, 54);
+    html += '<button class="story-item" data-story-key="' + esc(g.key) + '" type="button" title="' + esc(g.name) + '">'
+      + '<span class="story-ring has-story' + (g.seen ? ' seen' : '') + '">' + av + '</span>'
+      + '<span class="story-name">' + esc(g.name || '@' + g.handle) + '</span></button>';
+  }
+  html += '</div>';
+  host.innerHTML = html;
+
+  const ownBtn = host.querySelector('[data-story-own]');
+  if (ownBtn) {
+    ownBtn.addEventListener('click', (e) => {
+      const badge = e.target.closest && e.target.closest('.story-add-badge');
+      const ownKey = ownBtn.getAttribute('data-story-own');
+      if (badge || !ownKey) {
+        e.stopPropagation();
+        openStoryComposer();
+        return;
+      }
+      openStoryViewer(ownKey, 0);
+    });
+  }
+  $$('[data-story-key]', host).forEach((btn) =>
+    btn.addEventListener('click', () => openStoryViewer(btn.getAttribute('data-story-key'), 0)),
+  );
+}
+
+let storyViewer = null;
+
+function closeStoryViewer() {
+  if (storyViewer && storyViewer.timer) clearTimeout(storyViewer.timer);
+  if (storyViewer && storyViewer.keyHandler) document.removeEventListener('keydown', storyViewer.keyHandler);
+  const el = document.getElementById('storyViewer');
+  if (el) el.remove();
+  storyViewer = null;
+}
+
+function markStorySeen(story) {
+  if (!story || story.seen) return;
+  const uid = state.session ? state.session.user.id : '';
+  story.seen = true;
+  if (uid && story.authorId && story.authorId !== uid) {
+    try {
+      void sb.from('story_views').upsert({ story_id: story.id, viewer_id: uid }, { onConflict: 'story_id,viewer_id', ignoreDuplicates: true });
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+async function openStoryViewer(groupKey, index = 0) {
+  closeStoryViewer();
+  const groups = storyGroups();
+  const group = groups.find((g) => String(g.key) === String(groupKey));
+  if (!group || !group.items.length) return;
+  storyViewer = { group, index: Math.max(0, Math.min(index, group.items.length - 1)), timer: null };
+  const host = document.createElement('div');
+  host.id = 'storyViewer';
+  host.className = 'story-viewer';
+  host.setAttribute('role', 'dialog');
+  host.setAttribute('aria-modal', 'true');
+  document.body.appendChild(host);
+  storyViewer.keyHandler = (e) => {
+    if (!storyViewer) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeStoryViewer();
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      storyStep(1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      storyStep(-1);
+    }
+  };
+  document.addEventListener('keydown', storyViewer.keyHandler);
+  host.addEventListener('mousedown', (e) => {
+    if (e.target === host) closeStoryViewer();
+  });
+  renderStoryViewer();
+}
+
+function storyStep(dir) {
+  if (!storyViewer) return;
+  const len = storyViewer.group.items.length;
+  const next = storyViewer.index + dir;
+  if (next < 0) return;
+  if (next >= len) {
+    closeStoryViewer();
+    return;
+  }
+  storyViewer.index = next;
+  renderStoryViewer();
+}
+
+function renderStoryViewer() {
+  const host = document.getElementById('storyViewer');
+  if (!host || !storyViewer) return;
+  if (storyViewer.timer) {
+    clearTimeout(storyViewer.timer);
+    storyViewer.timer = null;
+  }
+  const g = storyViewer.group;
+  const story = g.items[storyViewer.index];
+  if (!story) {
+    closeStoryViewer();
+    return;
+  }
+  const uid = state.session ? state.session.user.id : '';
+  const myHandle = String((state.profile && state.profile.handle) || '').toLowerCase();
+  const isOwn = story.authorId === uid || (myHandle && String(g.handle || '').toLowerCase() === myHandle);
+  markStorySeen(story);
+
+  const segs = g.items
+    .map((_, i) => '<span class="sv-seg' + (i < storyViewer.index ? ' done' : '') + (i === storyViewer.index ? ' active' : '') + '"><i></i></span>')
+    .join('');
+  const ava = avatarHtml({ name: g.name, handle: g.handle, initials: g.initials, tone: g.tone, avatar_url: g.avatarUrl }, 38);
+  const ownTools = isOwn
+    ? '<span class="sv-own-actions"><button class="sv-tool" data-story-viewers="' + esc(story.id) + '" type="button" title="Кто смотрел">' + ic('users', 15) + ' <span data-viewers-count="' + esc(story.id) + '">…</span></button><button class="sv-tool danger" data-story-delete="' + esc(story.id) + '" type="button" title="Удалить историю">' + ic('trash', 15) + '</button></span>'
+    : '';
+
+  host.innerHTML = ''
+    + '<div class="sv-backdrop" style="background-image:url(&quot;' + esc(story.image) + '&quot;)"></div>'
+    + '<button class="sv-close" type="button" title="Закрыть (Esc)" aria-label="Закрыть">' + ic('x', 20) + '</button>'
+    + '<div class="sv-card">'
+    + '  <div class="sv-progress">' + segs + '</div>'
+    + '  <div class="sv-head">'
+    + '    <span class="sv-ava">' + ava + '</span>'
+    + '    <div class="sv-meta"><div class="sv-name">' + esc(g.name || '@' + g.handle) + '</div>'
+    + '      <div class="sv-sub">' + (g.handle ? '@' + esc(g.handle) + ' · ' : '') + esc(storyAgo(story.createdAt)) + '</div></div>'
+    + ownTools
+    + '  </div>'
+    + '  <div class="sv-media"><img src="' + esc(story.image) + '" alt="" draggable="false" /></div>'
+    + (story.caption ? '<div class="sv-caption">' + esc(story.caption) + '</div>' : '')
+    + '  <button class="sv-nav sv-prev" type="button" aria-label="Предыдущая история"' + (storyViewer.index === 0 ? ' disabled' : '') + '></button>'
+    + '  <button class="sv-nav sv-next" type="button" aria-label="Следующая история"></button>'
+    + '</div>';
+
+  host.querySelector('.sv-close')?.addEventListener('click', closeStoryViewer);
+  host.querySelector('.sv-prev')?.addEventListener('click', () => storyStep(-1));
+  host.querySelector('.sv-next')?.addEventListener('click', () => storyStep(1));
+  const delBtn = host.querySelector('[data-story-delete]');
+  if (delBtn) {
+    delBtn.addEventListener('click', async () => {
+      const id = delBtn.getAttribute('data-story-delete');
+      if (!confirm('Удалить эту историю?')) return;
+      try {
+        const { error } = await sb.from('stories').delete().eq('id', id);
+        if (error) throw error;
+        toast('История удалена');
+        g.items = g.items.filter((x) => x.id !== id);
+        state.stories = (state.stories || []).filter((x) => x.id !== id);
+        renderStoriesRail();
+        if (!g.items.length) {
+          closeStoryViewer();
+          return;
+        }
+        if (storyViewer && storyViewer.index >= g.items.length) storyViewer.index = g.items.length - 1;
+        renderStoryViewer();
+      } catch (e) {
+        toast(e?.message || 'Не удалось удалить историю', 'error');
+      }
+    });
+  }
+  const viewersBtn = host.querySelector('[data-story-viewers]');
+  if (viewersBtn) viewersBtn.addEventListener('click', () => void openStoryViewersModal(story.id));
+  if (isOwn) void loadStoryViewersCount(story.id, host);
+
+  storyViewer.timer = setTimeout(() => storyStep(1), 6000);
+}
+
+async function loadStoryViewersCount(storyId, host) {
+  try {
+    const { data, error } = await sb.from('story_views').select('viewer_id').eq('story_id', storyId);
+    if (error) throw error;
+    const el = host.querySelector('[data-viewers-count="' + storyId + '"]');
+    if (el) el.textContent = String((data || []).length);
+  } catch {
+    const el = host.querySelector('[data-viewers-count="' + storyId + '"]');
+    if (el) el.textContent = '0';
+  }
+}
+
+async function openStoryViewersModal(storyId) {
+  closeStoryViewer();
+  const wrap = openModal('Смотрели историю', '<div class="empty-hint">Загружаем…</div>');
+  try {
+    const { data, error } = await sb
+      .from('story_views')
+      .select('viewer_id, created_at, profiles:viewer_id(name, handle, initials, tone, avatar_url)')
+      .eq('story_id', storyId)
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    const rows = data || [];
+    const body = wrap.querySelector('.modal-body');
+    if (!body) return;
+    if (!rows.length) {
+      body.innerHTML = '<div class="empty-hint">Пока никто не смотрел эту историю.</div>';
+      return;
+    }
+    body.innerHTML = '<div class="people-results">' + rows
+      .map((r) => {
+        const pr = Array.isArray(r.profiles) ? r.profiles[0] : r.profiles;
+        const p = pr || { name: 'Пользователь', handle: '', initials: 'V', tone: 'violet' };
+        return '<div class="person-row"><div class="person-main">' + avatarHtml(p, 36) + '<div class="person-info"><div class="person-name">' + esc(p.name || '@' + (p.handle || '')) + '</div><div class="person-handle muted small">@' + esc(p.handle || '') + ' · ' + esc(storyAgo(r.created_at)) + '</div></div></div></div>';
+      })
+      .join('') + '</div>';
+  } catch (e) {
+    const body = wrap.querySelector('.modal-body');
+    if (body) body.innerHTML = '<div class="empty-hint">Не удалось загрузить список: ' + esc(e?.message || 'ошибка') + '</div>';
+  }
+}
+
+function openStoryComposer() {
+  const uid = state.session ? state.session.user.id : '';
+  if (!uid) return;
+  let chosenFile = null;
+  let previewUrl = '';
+  const wrap = openModal(
+    'Новая история',
+    '<div class="story-composer">'
+      + '<label class="story-drop" for="storyFile" id="storyDrop">'
+      + '<input id="storyFile" type="file" accept="image/*" hidden />'
+      + '<span class="story-drop-ico">' + ic('image', 26) + '</span>'
+      + '<span class="story-drop-title">Выбери фото для истории</span>'
+      + '<span class="muted small">PNG, JPG или WEBP · до 8 МБ · история исчезнет через 24 часа</span>'
+      + '</label>'
+      + '<div class="story-preview" id="storyPreview" hidden><img alt="" /><button class="btn btn-ghost btn-sm" id="storyChangeBtn" type="button">Выбрать другое фото</button></div>'
+      + '<label class="field" style="margin-top:12px"><span>Подпись (необязательно)</span><input id="storyCaption" maxlength="200" placeholder="Что происходит?" autocomplete="off" /></label>'
+      + '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-primary btn-block" id="storyPublishBtn" type="button" disabled>Опубликовать историю</button></div>'
+      + '</div>',
+  );
+  const fileInput = $('#storyFile', wrap);
+  const preview = $('#storyPreview', wrap);
+  const publishBtn = $('#storyPublishBtn', wrap);
+  const drop = $('#storyDrop', wrap);
+
+  const setFile = (file) => {
+    if (!file) return;
+    if (!/^image\//i.test(file.type || '')) {
+      toast('Нужна картинка (PNG, JPG, WEBP)', 'error');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      toast('Файл слишком большой (до 8 МБ)', 'error');
+      return;
+    }
+    chosenFile = file;
+    if (previewUrl) {
+      try {
+        URL.revokeObjectURL(previewUrl);
+      } catch {
+        /* ignore */
+      }
+    }
+    previewUrl = URL.createObjectURL(file);
+    const img = preview.querySelector('img');
+    if (img) img.src = previewUrl;
+    preview.hidden = false;
+    if (drop) drop.hidden = true;
+    if (publishBtn) publishBtn.disabled = false;
+  };
+
+  fileInput?.addEventListener('change', () => setFile(fileInput.files && fileInput.files[0]));
+  $('#storyChangeBtn', wrap)?.addEventListener('click', () => fileInput?.click());
+  if (drop) {
+    drop.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      drop.classList.add('dragover');
+    });
+    drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+    drop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      drop.classList.remove('dragover');
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) setFile(f);
+    });
+  }
+
+  publishBtn?.addEventListener('click', async () => {
+    if (!chosenFile) return;
+    const caption = ($('#storyCaption', wrap)?.value || '').trim();
+    publishBtn.disabled = true;
+    const oldText = publishBtn.textContent;
+    publishBtn.textContent = 'Публикуем…';
+    try {
+      const extMatch = /\.(png|webp|gif|jpe?g)$/i.exec(chosenFile.name || '');
+      const ext = extMatch ? extMatch[1].toLowerCase().replace('jpeg', 'jpg') : 'jpg';
+      const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : ext === 'gif' ? 'image/gif' : 'image/jpeg';
+      const named = new File([chosenFile], 'story-' + Date.now() + '.' + ext, { type: mime });
+      const imageUrl = await uploadToStorage('stories', uid, named);
+      const { error } = await sb.from('stories').insert({ author_id: uid, image: imageUrl, caption, media_type: 'image' });
+      if (error) throw error;
+      closeModal();
+      toast('История опубликована — видна 24 часа');
+      await reloadStories();
+      const groups = storyGroups();
+      const own = groups.find((g) => g.items.some((x) => x.authorId === uid));
+      if (own) openStoryViewer(own.key, own.items.length - 1);
+    } catch (e) {
+      toast(e?.message || 'Не удалось опубликовать историю', 'error');
+      publishBtn.disabled = false;
+      publishBtn.textContent = oldText;
+    }
+  });
+}
+
 
 async function fetchProfileNfts(userId) {
   const res = await sb.rpc('fetch_profile_nfts', { p_user_id: userId });
@@ -2035,6 +2432,8 @@ async function doLogout() {
   state.activeChat = null;
   state.messages = [];
   state.webPrefs = null;
+  state.stories = [];
+  closeStoryViewer();
   location.href = url('/');
 }
 
@@ -2086,6 +2485,7 @@ async function renderApp() {
   bindLogout();
   renderSidebar();
   renderChatPlaceholder();
+  void reloadStories();
   startChatsRefresh();
   askNotifyPermission();
   updateTitle();
@@ -2222,6 +2622,7 @@ function renderSidebar() {
     </div>
     ${head}
     <div class="sidebar-search"><input id="chatSearch" type="search" placeholder="${placeholder}" value="${esc(state.searchQuery)}" autocomplete="off" /></div>
+    ${tab === 'chats' ? '<div class="stories-rail" id="storiesRail" aria-label="Истории"></div>' : ''}
     <div class="chats" id="chatsList"></div>
   `;
   state._chatsSig = null;
@@ -2230,6 +2631,7 @@ function renderSidebar() {
   if (tab === 'servers' && state.server) renderServerChannelsList();
   else if (tab === 'servers') renderServersList();
   else renderChatsList();
+  if (tab === 'chats') renderStoriesRail();
 }
 
 function plusMenuItems() {
