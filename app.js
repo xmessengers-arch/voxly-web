@@ -3010,7 +3010,11 @@ function chatHeaderAvatarHtml(chat) {
     .join('');
   const profileId = chat.participantId && !chat.isGroup && !chat.isCommunity && !chat.isChannel ? chat.participantId : '';
   const peer = profileId && state.profile && profileId === state.profile.id ? state.profile : state.chatMembers.get(profileId) || (chat.tier ? chat : null);
-  const av = `<span class="avatar-with-nfts">${avatarHtml(peer || chat, 40)}${badges ? `<span class="avatar-nft-row">${badges}</span>` : ''}</span>`;
+  const isSanta = chat && (chat.handle === 'santa' || profileId === '00000000-0000-4000-8000-0000000000f2');
+  const santaDecor = isSanta
+    ? `<span class="avatar-nft-row">${['🎅', '❄️', '🎄'].map((e) => `<span class="avatar-nft-badge santa-emoji" title="Санта" aria-hidden="true">${e}</span>`).join('')}</span>`
+    : '';
+  const av = `<span class="avatar-with-nfts">${avatarHtml(peer || chat, 40)}${isSanta ? santaDecor : badges ? `<span class="avatar-nft-row">${badges}</span>` : ''}</span>`;
   return profileId ? `<button class="avatar-btn" data-profile-id="${esc(profileId)}" type="button" title="Открыть профиль">${av}</button>` : av;
 }
 
