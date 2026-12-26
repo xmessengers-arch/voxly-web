@@ -1,0 +1,36 @@
+ЗАГРУЗКА VOXLY WEB В CLOUDFLARE PAGES (прямая загрузка, без Git)
+==============================================================
+
+Где лежит папка сайта:
+  C:\Users\New\Documents\Default Project\artifacts\Voxly Web
+Готовый ZIP (перетащить его, если в Cloudflare просят файлы):
+  %TEMP%\gigatool\voxly-web-pages.zip
+
+Важно: загружать надо СОДЕРЖИМОЕ папки (index.html, app.js, styles.css,
+assets\, manifest.webmanifest, _redirects, _headers), а не саму папку сверху.
+
+Шаги:
+1) https://dash.cloudflare.com/?to=/:account/workers-and-pages
+   Слева Workers & Pages -> Create (или + Create) -> вкладка Pages ->
+   "Upload assets" (новая версия: Direct Upload / "Create using direct upload").
+   Если Master спрашивает метод: выбери "Direct Upload" / "Upload assets",
+   не "Connect to Git".
+2) Project name: voxly
+   Адрес получится https://voxly.pages.dev (если имя занято — voxly-app, voxly-messenger...).
+3) Перетащи в окно загрузки ВСЮ папку Voxly Web (или содержимое ZIP).
+   Кнопка Deploy site.
+4) Через ~30 секунд открой https://voxly.<имя>.pages.dev — должен открыться
+   лендинг "Voxly — мессенджер" (тёмный, с кнопками Войти / Создать аккаунт).
+5) Проверка:
+   - https://voxly.pages.dev/app            -> страница входа (редирект на /login)
+   - https://voxly.pages.dev/user/@test     -> визитка/логин
+   - https://voxly.pages.dev/app.js         -> должен отдаваться JS (HTTP 200)
+   _redirects и _headers лежат в корне -> Pages сам настроит SPA-фолбэк и кеш.
+
+Что уже готово:
+- Voxly Web без привязки к GitHub-подпути: скрипт в index.html определяет
+  корень / на любом *.pages.dev и *.github.io (так что отдельная сборка не нужна).
+- Те же файлы уже опубликованы и на https://xmessengers-arch.github.io/ (корневой
+  GitHub Pages, ветка gh-pages репозитория xmessengers-arch.github.io).
+- После загрузки в Cloudflare домен voxly.is-a.dev можно будет позже нацелить
+  туда (Pages -> Custom domains), когда is-a.dev смержит PR #66698.

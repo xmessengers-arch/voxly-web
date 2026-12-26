@@ -2350,11 +2350,13 @@ function bindSidebarEvents() {
 function renderChatsList() {
   const list = $('#chatsList');
   if (!list) return;
+  if (state.sidebarTab === 'servers') return;
   const q = (state.searchQuery || '').trim().toLowerCase();
   const chats = q
     ? state.chats.filter((c) => (c.name || '').toLowerCase().includes(q) || (c.handle || '').toLowerCase().includes(q))
     : state.chats;
   if (!chats.length) {
+    state._chatsSig = null;
     list.innerHTML = `<div class="empty-hint">${
       state.chats.length ? 'Ничего не найдено' : 'Чатов пока нет. Найди людей, создай группу или напиши из приложения Voxly.'
     }</div>`;
@@ -3153,20 +3155,24 @@ function renderChatPane() {
     });
   }
   if (!isChannel) {
-    pane.addEventListener('dragover', (e) => {
+    pane.ondragover = (e) => {
       if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
         e.preventDefault();
         pane.classList.add('drag-over');
       }
-    });
-    pane.addEventListener('dragleave', () => pane.classList.remove('drag-over'));
-    pane.addEventListener('drop', (e) => {
+    };
+    pane.ondragleave = () => pane.classList.remove('drag-over');
+    pane.ondrop = (e) => {
       if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
         e.preventDefault();
         pane.classList.remove('drag-over');
         void sendFiles(Array.from(e.dataTransfer.files));
       }
-    });
+    };
+  } else {
+    pane.ondragover = null;
+    pane.ondragleave = null;
+    pane.ondrop = null;
   }
 }
 
@@ -3939,7 +3945,7 @@ async function openProfileModal(userId) {
       const { error } = await sb.rpc('set_my_garland', { p_garland: gid || '' });
       if (error) throw error;
       pr.garland = gid || null;
-      if (state.profile && state.profile.id === userId) state.profile.garland = gid || null;
+      if (state.profile && state.profile.id === userId) { state.profile.garland = gid || null; syncActiveChatGarland(gid || null); }
       toast(gid ? `Гирлянда: ${garlandById(gid)?.name || gid}` : 'Гирлянда убрана');
       renderTopbar();
       renderChatsList();
@@ -5760,6 +5766,8 @@ async function savePrivacyPatch(patch) {
     toast('Настройки приватности сохранены');
   } catch (e) {
     toast(e?.message || 'Не удалось сохранить приватность', 'error');
+    settingsState.privacy = null;
+    void loadPrivacySettings();
   }
   if (settingsState.open) renderSettings();
 }
@@ -6135,11 +6143,23 @@ function bindSettings() {
   });
 }
 
+function syncActiveChatGarland(gid) {
+  const act = state.activeChat;
+  if (!act || !state.profile) return;
+  if (act.isGroup || act.isCommunity || act.isChannel) return;
+  act.garland = gid || null;
+  const uid = state.session && state.session.user ? state.session.user.id : null;
+  const selfMember = uid ? state.chatMembers.get(uid) : null;
+  if (selfMember) selfMember.garland = gid || null;
+  renderChatPaneHeaderOnly();
+}
+
 async function settingsApplyGarland(gid) {
   try {
     const { error } = await sb.rpc('set_my_garland', { p_garland: gid || '' });
     if (error) throw error;
     state.profile.garland = gid || null;
+    syncActiveChatGarland(gid || null);
     toast(gid ? `Гирлянда: ${garlandById(gid)?.name || gid}` : 'Гирлянда убрана');
     renderTopbar();
     renderChatsList();
