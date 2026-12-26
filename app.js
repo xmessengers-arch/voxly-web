@@ -134,6 +134,18 @@ function computeInitials(existing, name, handle) {
   return (src.slice(0, 2) || 'V').toUpperCase();
 }
 
+function garlandHtml(variant, size) {
+  if (!variant) return '';
+  const art = GARLAND_ART[variant];
+  if (art) {
+    const side = Math.round(size * art.scale);
+    return `<img class="avatar-garland art" src="${esc(GARLAND_STORAGE + art.file)}" alt="" loading="lazy" style="width:${side}px;height:${side}px;margin-left:${-side / 2}px;margin-top:${-side / 2}px" onerror="this.remove()">`;
+  }
+  if (!garlandById(variant)) return '';
+  const side = Math.round(size * 1.26);
+  return `<span class="avatar-garland garland-ring ${esc(variant)}" style="width:${side}px;height:${side}px;margin-left:${-side / 2}px;margin-top:${-side / 2}px"></span>`;
+}
+
 function avatarHtml(p, size = 44, big = false) {
   const rawUrl = p?.avatar_url || p?.avatarUrl || '';
   const initials = computeInitials(p?.initials, p?.name, p?.handle);
@@ -144,9 +156,12 @@ function avatarHtml(p, size = 44, big = false) {
     src = /^(https?:|\/|data:)/i.test(u) ? u : `${SUPABASE_URL}/storage/v1/object/public/${u.replace(/^\/+/, '')}`;
   }
   const radius = big ? 'border-radius:28px;' : '';
-  return `<span class="avatar${big ? ' big' : ''}" style="width:${size}px;height:${size}px;background:${bg};font-size:${Math.round(size * 0.36)}px;${radius}">${esc(initials)}${
+  const avatar = `<span class="avatar${big ? ' big' : ''}" style="width:${size}px;height:${size}px;background:${bg};font-size:${Math.round(size * 0.36)}px;${radius}">${esc(initials)}${
     src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">` : ''
   }</span>`;
+  const plus = String(p?.tier || '') === 'unit_plus' || p?.isPlus === true;
+  const garland = plus && p?.garland ? garlandHtml(p.garland, size) : '';
+  return garland ? `<span class="avatar-garland-wrap">${avatar}${garland}</span>` : avatar;
 }
 
 function fmtTime(iso) {
@@ -344,7 +359,7 @@ async function doSignup(name, handle, password) {
 async function fetchMyProfile(uid) {
   const { data, error } = await sb
     .from('profiles')
-    .select('id,name,handle,initials,tone,avatar_url,bio,verified,online,last_seen,tier,balance')
+    .select('id,name,handle,initials,tone,avatar_url,bio,verified,online,last_seen,tier,balance,garland,profile_wallpaper')
     .eq('id', uid)
     .maybeSingle();
   if (error) throw error;
@@ -356,7 +371,7 @@ async function fetchProfileByHandle(handle) {
   if (!h) return null;
   const { data, error } = await sb
     .from('profiles')
-    .select('id,name,handle,initials,tone,avatar_url,bio,verified,online,last_seen,tier')
+    .select('id,name,handle,initials,tone,avatar_url,bio,verified,online,last_seen,tier,garland,profile_wallpaper')
     .eq('handle', h)
     .limit(1);
   if (error) throw error;
@@ -372,7 +387,7 @@ async function fetchChats(uid) {
   if (pids.length) {
     const { data: profs } = await sb
       .from('profiles')
-      .select('id,name,handle,initials,tone,avatar_url,verified,online,last_seen')
+      .select('id,name,handle,initials,tone,avatar_url,verified,online,last_seen,tier,garland')
       .in('id', pids);
     pmap = new Map((profs || []).map((p) => [p.id, p]));
   }
@@ -386,6 +401,8 @@ async function fetchChats(uid) {
         initials: p?.initials || r.initials || 'V',
         tone: p?.tone || r.tone || 'teal',
         avatar_url: p?.avatar_url || r.avatar_url || null,
+        tier: p?.tier || null,
+        garland: p?.garland || null,
         lastMessage: r.last_message || '',
         lastMessageAt: r.last_message_at || null,
         unread: Number(r.unread || 0),
@@ -656,6 +673,197 @@ function rarityColor(r) {
 function rarityLabel(r) {
   const s = String(r || '').toLowerCase();
   return s ? s[0].toUpperCase() + s.slice(1) : 'Подарок';
+}
+
+/* ------------------------------------------------------------------ */
+/*  Voxly Plus: гирлянды, обои профиля. Новогодние константы и эффекты  */
+/* ------------------------------------------------------------------ */
+
+const marketCollectionTitle = (name) => (name === 'Классика Voxly' ? 'NFT Badges' : name || 'Серии Unix');
+
+const SANTA_HANDLE = 'santa';
+const SANTA_PROFILE_ID = '00000000-0000-4000-8000-0000000000f2';
+
+const GARLAND_STORAGE = 'https://bqantrmbiidxtkygoxbx.supabase.co/storage/v1/object/public/attachments/garlands/';
+const GARLANDS = [
+  { id: 'gold', name: 'Золото', hint: 'Благородное кольцо с бриллиантами', color: '#E7C75F' },
+  { id: 'neon', name: 'Неон', hint: 'Светящиеся дуги и пульс', color: '#22D3EE' },
+  { id: 'sakura', name: 'Сакура', hint: 'Венок из нежных лепестков', color: '#FF8FBF' },
+  { id: 'cosmos', name: 'Космос', hint: 'Орбиты планет и звёзды', color: '#A78BFA' },
+  { id: 'ice', name: 'Кристалл', hint: 'Ледяные грани и блики', color: '#7DD3FC' },
+  { id: 'lights', name: 'Гирлянда огоньков', hint: 'Разноцветные лампочки по кругу', color: '#FFC857' },
+  { id: 'pine', name: 'Ёлочный венок', hint: 'Хвоя, золотые шары и ягоды', color: '#3E9B4F' },
+  { id: 'flowers', name: 'Ромашковый венок', hint: 'Белые ромашки с листочками', color: '#FFD966' },
+  { id: 'bells', name: 'Колокольчики с бантами', hint: 'Хвоя, золотые колокольчики и алые банты', color: '#D64545' },
+  { id: 'jingles', name: 'Изумрудные колокольчики', hint: 'Зелёные колокольчики и золотые банты', color: '#2FA37A' },
+  { id: 'glow', name: 'Тёплые огоньки', hint: 'Хвойный венок в золотых огоньках', color: '#FFC857' },
+  { id: 'frost', name: 'Заснеженный венок', hint: 'Снежная хвоя, шары и шишки', color: '#9AD0E8' },
+  { id: 'citrus', name: 'Цитрусовый венок', hint: 'Апельсины, корица и хвоя', color: '#F59E0B' },
+  { id: 'knit', name: 'Вязаный венок', hint: 'Мягкая вязка с золотыми лентами', color: '#2E8B57' },
+];
+const GARLAND_ART = {
+  lights: { file: 'lights.png', scale: 1.61 },
+  pine: { file: 'pine.png', scale: 1.678 },
+  flowers: { file: 'flowers.png', scale: 1.643 },
+  bells: { file: 'bells.png', scale: 1.571 },
+  jingles: { file: 'jingles.png', scale: 1.571 },
+  glow: { file: 'glow.png', scale: 1.571 },
+  frost: { file: 'frost.png', scale: 1.571 },
+  citrus: { file: 'citrus.png', scale: 1.574 },
+  knit: { file: 'knit.png', scale: 1.571 },
+};
+const garlandById = (id) => GARLANDS.find((g) => g.id === id) || null;
+
+const PROFILE_WALLPAPER_BASE = 'https://bqantrmbiidxtkygoxbx.supabase.co/storage/v1/object/public/attachments/wallpapers/profile/';
+const PROFILE_WALLPAPERS = [
+  { id: 'pw1', name: 'Зимние огни', url: PROFILE_WALLPAPER_BASE + 'pw1.jpg' },
+  { id: 'pw2', name: 'Морозное утро', url: PROFILE_WALLPAPER_BASE + 'pw2.jpg' },
+  { id: 'pw3', name: 'Синий лёд', url: PROFILE_WALLPAPER_BASE + 'pw3.jpg' },
+  { id: 'pw4', name: 'Хвойный вечер', url: PROFILE_WALLPAPER_BASE + 'pw4.jpg' },
+  { id: 'pw5', name: 'Полярное сияние', url: PROFILE_WALLPAPER_BASE + 'pw5.jpg' },
+  { id: 'pw6', name: 'Бордовое золото', url: PROFILE_WALLPAPER_BASE + 'pw6.jpg' },
+  { id: 'pw7', name: 'Зимний лес', url: PROFILE_WALLPAPER_BASE + 'pw7.jpg' },
+  { id: 'pw8', name: 'Золотая метель', url: PROFILE_WALLPAPER_BASE + 'pw8.jpg' },
+];
+
+/* Авто-эффекты по тексту сообщения (как в мобильном Voxly): */
+function detectMessageEffect(text) {
+  const t = String(text || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  if (/(^|[^а-яёa-z])с новым( \d{4})? годом|с наступающим новым годом|с новым годом/.test(t)) return 'confetti';
+  if (/[❤💖💘💕💗😍🥰]|люблю|love you/.test(t)) return 'hearts';
+  if (/[🔥]|огонь|fire\b/.test(t)) return 'fire';
+  if (/[🎉🎊🥳]|поздравля|с дн[её]м рожд|ура\b|юбилей/.test(t)) return 'confetti';
+  if (/[✨🌟⭐💫]|звезда|sparkle/.test(t)) return 'stars';
+  return null;
+}
+
+let confettiCanvas = null;
+function fireEffect(kind = 'confetti') {
+  if (typeof document === 'undefined') return;
+  if (!confettiCanvas) {
+    confettiCanvas = document.createElement('canvas');
+    confettiCanvas.id = 'fxCanvas';
+    confettiCanvas.className = 'fx-canvas';
+    document.body.appendChild(confettiCanvas);
+  }
+  const cv = confettiCanvas;
+  const ctx = cv.getContext('2d');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  cv.width = W * dpr;
+  cv.height = H * dpr;
+  cv.style.width = W + 'px';
+  cv.style.height = H + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const now = performance.now();
+  const lists = (cv._fx = cv._fx || {});
+  const palettes = {
+    confetti: ['#FFD700', '#FF4D6D', '#4DD4FF', '#7CF29B', '#C084FC', '#FFFFFF', '#FF9F43'],
+    hearts: ['#FF4D6D', '#FF7BA9', '#FFB3C7', '#E11D48'],
+    fire: ['#FF7B00', '#FFBE0B', '#FF3D00', '#FFE066'],
+    stars: ['#FFE066', '#FFF4B8', '#C084FC', '#A5B4FC'],
+  };
+  const palette = palettes[kind] || palettes.confetti;
+  const isConfetti = kind === 'confetti';
+  const count = kind === 'confetti' ? 160 : 42;
+  const parts = [];
+  for (let i = 0; i < count; i++) {
+    const fromLeft = Math.random() < 0.35;
+    const fromRight = Math.random() < 0.35;
+    parts.push({
+      x: fromLeft ? -20 : fromRight ? W + 20 : Math.random() * W,
+      y: fromLeft || fromRight ? Math.random() * H * 0.55 : -20 - Math.random() * 60,
+      vx: (fromLeft ? 1 : fromRight ? -1 : 0) * (2 + Math.random() * 5) + (Math.random() - 0.5) * 2,
+      vy: fromLeft || fromRight ? 0.5 + Math.random() * 2 : 2 + Math.random() * 4,
+      g: kind === 'hearts' ? -0.015 : 0.09 + Math.random() * 0.08,
+      w: isConfetti ? 6 + Math.random() * 6 : 12 + Math.random() * 12,
+      h: isConfetti ? 9 + Math.random() * 8 : 0,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.25,
+      color: palette[(Math.random() * palette.length) | 0],
+      life: 0,
+      max: 2.8 + Math.random() * 1.6,
+      shape: kind,
+    });
+  }
+  lists[kind] = (lists[kind] || []).concat(parts);
+  if (cv._fxRunning) return;
+  cv._fxRunning = true;
+  let last = now;
+  const tick = (ts) => {
+    const dt = Math.min(50, ts - last) / 16.67;
+    last = ts;
+    ctx.clearRect(0, 0, W, H);
+    let alive = 0;
+    for (const k of Object.keys(cv._fx)) {
+      const arr = cv._fx[k];
+      for (let i = arr.length - 1; i >= 0; i--) {
+        const p = arr[i];
+        p.life += dt / 60;
+        if (p.life > p.max || p.y > H + 60 || p.x < -80 || p.x > W + 80) {
+          arr.splice(i, 1);
+          continue;
+        }
+        p.vy += p.g * 16.67 * dt * 0.06;
+        p.vx *= 0.995;
+        p.x += p.vx * dt * 2.2;
+        p.y += p.vy * dt * 2.2;
+        p.rot += p.vr * dt;
+        const alpha = Math.max(0, Math.min(1, (p.max - p.life) * 1.8));
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        if (p.shape === 'confetti') {
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        } else if (p.shape === 'hearts') {
+          const s = p.w;
+          ctx.beginPath();
+          ctx.moveTo(0, s * 0.35);
+          ctx.bezierCurveTo(s * 0.55, -s * 0.25, s * 0.3, -s * 0.7, 0, -s * 0.3);
+          ctx.bezierCurveTo(-s * 0.3, -s * 0.7, -s * 0.55, -s * 0.25, 0, s * 0.35);
+          ctx.fill();
+        } else if (p.shape === 'fire') {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.w * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = alpha * 0.35;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.w * 0.7, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const s = p.w;
+          ctx.beginPath();
+          for (let j = 0; j < 8; j++) {
+            const r = j % 2 ? s * 0.22 : s * 0.55;
+            const a = (j / 8) * Math.PI * 2;
+            const px = Math.cos(a) * r;
+            const py = Math.sin(a) * r;
+            if (j === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+        alive++;
+      }
+    }
+    if (alive > 0) requestAnimationFrame(tick);
+    else {
+      cv._fxRunning = false;
+      cv.style.display = 'none';
+      ctx.clearRect(0, 0, W, H);
+    }
+  };
+  cv.style.display = 'block';
+  requestAnimationFrame(tick);
+}
+function fireConfetti() {
+  fireEffect('confetti');
 }
 
 const NFT_SPARKLES = [
@@ -930,9 +1138,40 @@ async function openGiftShop() {
   const errBox = $('#giftShopError', wrap);
   const tabs = $$('[data-gift-tab]', wrap);
   let active = 'buy';
+  let activeCollection = null;
+
+  function collectionGroups(list) {
+    const names = Array.from(new Set(list.map((x) => x.collection || 'Серии Unix')));
+    return names.map((name) => ({
+      name,
+      title: marketCollectionTitle(name),
+      items: list.filter((x) => (x.collection || 'Серии Unix') === name),
+    }));
+  }
+  function collectionCardHtml(g) {
+    const cover = g.items[0] || {};
+    const coverArt = cover.image || cover.animation ? nftArtHtml(cover, { style: 'width:100%;height:100%' }) : `<span class="nft-art"><span class="nft-art-empty">${ic('sparkles', 28)}</span></span>`;
+    return `<button class="gift-collection-card" data-gift-collection="${esc(g.name)}" type="button">
+      <span class="gift-collection-cover">${coverArt}<span class="gift-collection-count">${g.items.length}</span></span>
+      <span class="gift-collection-title">${esc(g.title)}</span>
+      <span class="gift-collection-sub">NFT · ${g.items.length} шт.</span>
+    </button>`;
+  }
+  function collectionHeadHtml(g) {
+    return `<div class="gift-collection-head"><button class="gift-back-btn" data-gift-back type="button" aria-label="Назад">${ic('arrowLeft', 18)}</button><div><h4>${esc(g.title)}</h4><div class="muted">${g.items.length} NFT</div></div></div>`;
+  }
+  function bindCollectionCards() {
+    $$('[data-gift-collection]', body).forEach((btn) =>
+      btn.addEventListener('click', () => {
+        activeCollection = btn.getAttribute('data-gift-collection');
+        void load();
+      }),
+    );
+  }
 
   function setTab(t) {
     active = t;
+    activeCollection = null;
     tabs.forEach((b) => b.classList.toggle('active', b.getAttribute('data-gift-tab') === t));
     void load();
   }
@@ -943,23 +1182,39 @@ async function openGiftShop() {
       if (active === 'buy') {
         const list = await fetchMarketCatalog(true);
         if (!list.length) { body.innerHTML = `<div class="empty-hint">Каталог подарков пуст.</div>`; return; }
-        body.innerHTML = `<div class="gift-grid">${list.map((a) => `<button class="gift-tile${a.soldOut ? ' sold' : ''}" data-buy-id="${esc(a.id)}" type="button" ${a.soldOut ? 'disabled' : ''} style="border-color:${rarityColor(a.rarity)}55">
+        const groups = collectionGroups(list);
+        const activeGroup = activeCollection ? groups.find((g) => g.name === activeCollection) : null;
+        if (!activeGroup) {
+          body.innerHTML = `<div class="gift-collections">${groups.map((g) => collectionCardHtml(g)).join('')}</div>`;
+          bindCollectionCards();
+          return;
+        }
+        body.innerHTML = `${collectionHeadHtml(activeGroup)}<div class="gift-grid">${activeGroup.items.map((a) => `<button class="gift-tile${a.soldOut ? ' sold' : ''}" data-buy-id="${esc(a.id)}" type="button" ${a.soldOut ? 'disabled' : ''} style="border-color:${rarityColor(a.rarity)}55">
             <div class="gift-tile-art">${nftArtHtml(a, { style: 'width:100%;height:118px' })}<span class="rarity-pill small" style="background:${rarityColor(a.rarity)}">${esc(String(a.rarity || '').toUpperCase())}</span></div>
             <div class="gift-tile-name">${esc(a.name)}</div>
             <div class="gift-tile-foot"><span class="gift-tile-price">${ic('bolt', 13)} ${esc(a.price)}</span><span class="gift-tile-stock">${a.soldOut ? 'Sold out' : (a.bonus ? ic('gift', 13) : '')}</span></div>
           </button>`).join('')}</div>`;
+        $('[data-gift-back]', body)?.addEventListener('click', () => { activeCollection = null; void load(); });
         $$('[data-buy-id]', body).forEach((btn) => btn.addEventListener('click', () => void buyGiftForPeer(btn.getAttribute('data-buy-id'))));
       } else if (active === 'mine') {
         const list = await fetchOwnedNfts();
         if (!list.length) { body.innerHTML = `<div class="empty-hint">Здесь пусто. Купи подарок во вкладке «Купить».</div>`; return; }
-        body.innerHTML = list.map((n) => `<div class="gift-row">
+        const groups = collectionGroups(list);
+        const activeGroup = activeCollection ? groups.find((g) => g.name === activeCollection) : null;
+        if (!activeGroup) {
+          body.innerHTML = `<div class="gift-collections">${groups.map((g) => collectionCardHtml(g)).join('')}</div>`;
+          bindCollectionCards();
+          return;
+        }
+        body.innerHTML = `${collectionHeadHtml(activeGroup)}${activeGroup.items.map((n) => `<div class="gift-row">
             <button class="gift-row-art" data-open-nft="${esc(n.id)}" type="button" style="border-color:${rarityColor(n.rarity)}">${nftArtHtml(n, { style: 'width:56px;height:56px' })}</button>
             <div class="gift-row-meta"><div class="gift-row-name">${esc(n.assetName)} <span style="color:${rarityColor(n.rarity)}">#${esc(n.serial)}</span>${n.saleTag ? ` <span class="muted">· ${esc(n.saleTag)}</span>` : ''}</div>
               <div class="muted small">${esc(n.listedPrice ? `в продаже за ${n.listedPrice} Units` : (n.bonus || n.collection || ''))}</div></div>
             <button class="btn btn-primary btn-sm" data-send-nft="${esc(n.id)}" type="button">Отправить</button>
-          </div>`).join('');
+          </div>`).join('')}`;
+        $('[data-gift-back]', body)?.addEventListener('click', () => { activeCollection = null; void load(); });
         $$('[data-send-nft]', body).forEach((btn) => btn.addEventListener('click', () => void sendOwnedGift(btn.getAttribute('data-send-nft'))));
-        $$('[data-open-nft]', body).forEach((btn) => btn.addEventListener('click', () => { const n = list.find((x) => x.id === btn.getAttribute('data-open-nft')); if (n) openNftInfo(n); }));
+        $$('[data-open-nft]', body).forEach((btn) => btn.addEventListener('click', () => { const n = activeGroup.items.find((x) => x.id === btn.getAttribute('data-open-nft')); if (n) openNftInfo(n); }));
       } else {
         const list = peer ? await fetchGiftHistory(peer.id) : [];
         if (!list.length) { body.innerHTML = `<div class="empty-hint">Ты пока никому не дарил(а) в этом диалоге.</div>`; return; }
@@ -1492,6 +1747,12 @@ async function renderUserCard(handle) {
   );
   bindCopyLink();
   bindProfileNftStrip(nfts);
+  const wall = profile.profile_wallpaper ? resolveMediaUrl(profile.profile_wallpaper) || profile.profile_wallpaper : '';
+  const cardEl = document.querySelector('.card-profile');
+  if (wall && cardEl) {
+    cardEl.classList.add('has-profile-wallpaper');
+    cardEl.style.backgroundImage = 'linear-gradient(180deg, rgba(6,9,16,.45), rgba(6,9,16,.72)), url("' + wall.replace(/"/g, '%22') + '")';
+  }
   const webBtn = $('#webChatBtn');
   if (webBtn) {
     webBtn.addEventListener('click', async () => {
@@ -2507,7 +2768,7 @@ async function openChat(chatId, replaceUrl = false) {
     try {
       const { data: members } = await sb
         .from('chat_members')
-        .select('profile_id, role, profiles:profile_id(id,name,handle,initials,tone,avatar_url)')
+        .select('profile_id, role, profiles:profile_id(id,name,handle,initials,tone,avatar_url,tier,garland,profile_wallpaper)')
         .eq('chat_id', chatId);
       for (const m of members || []) {
         const pr = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
@@ -2535,10 +2796,13 @@ async function openChat(chatId, replaceUrl = false) {
         chat.initials = peer.initials || chat.initials;
         chat.tone = peer.tone || chat.tone;
         chat.avatar_url = peer.avatar_url || chat.avatar_url;
+        chat.tier = peer.tier || chat.tier || null;
+        chat.garland = peer.garland || chat.garland || null;
       }
     }
     state.activeChat = chat;
     state.messages = await fetchMessages(chatId);
+    state.seenMsgIds = new Set(state.messages.map((m) => m.id));
     const isDirect = !!chat.participantId && !chat.isGroup && !chat.isCommunity && !chat.isChannel;
     if (isDirect) {
       state.readInfo = await fetchReadInfo(chatId);
@@ -2550,7 +2814,7 @@ async function openChat(chatId, replaceUrl = false) {
           state.peerNfts = [];
         }
         try {
-          const { data: pr } = await sb.from('profiles').select('id,name,handle,initials,tone,avatar_url,verified,online,last_seen,tier').eq('id', peerId).maybeSingle();
+          const { data: pr } = await sb.from('profiles').select('id,name,handle,initials,tone,avatar_url,verified,online,last_seen,tier,garland,profile_wallpaper').eq('id', peerId).maybeSingle();
           if (pr) {
             state.chatMembers.set(peerId, pr);
             chat.online = !!pr.online;
@@ -2931,6 +3195,18 @@ function renderMessages() {
   if (!chat) return;
   const hidden = hiddenMessageIds();
   const rows = state.messages.filter((m) => !m.is_deleted && !hidden.has(m.id));
+  // Авто-эффекты по тексту новых сообщений (конфетти на «с новым годом» и т.п.)
+  if (!state.seenMsgIds) state.seenMsgIds = new Set();
+  for (const m of rows) {
+    if (state.seenMsgIds.has(m.id)) continue;
+    const disp = messageDisplayText(m);
+    if (disp.state === 'pending') continue;
+    state.seenMsgIds.add(m.id);
+    if (disp.state === 'ok') {
+      const eff = detectMessageEffect(disp.text || '');
+      if (eff) setTimeout(() => fireEffect(eff), 60);
+    }
+  }
   const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
   const prevScrollTop = box.scrollTop;
   const prevScrollHeight = box.scrollHeight;
@@ -3604,12 +3880,20 @@ function renderTopbar() {
   bindLogout();
 }
 
+function garlandTileHtml(g, current) {
+  const art = GARLAND_ART[g.id];
+  const preview = art
+    ? `<span class="garland-preview"><img src="${esc(GARLAND_STORAGE + art.file)}" alt="" loading="lazy" onerror="this.remove()" /></span>`
+    : `<span class="garland-preview ring" style="border-color:${g.color};box-shadow:0 0 8px ${g.color}55"></span>`;
+  return `<button class="garland-tile${current === g.id ? ' active' : ''}" data-garland="${esc(g.id)}" type="button" title="${esc(g.hint)}">${preview}<span class="gl-name">${esc(g.name)}</span></button>`;
+}
+
 async function openProfileModal(userId) {
   if (!userId) return;
   const wrap = openModal('Профиль', `<div class="empty-hint">Загружаем профиль…</div>`);
   let pr = state.chatMembers.get(userId) || null;
   try {
-    const { data } = await sb.from('profiles').select('id,name,handle,initials,tone,avatar_url,bio,verified,online,last_seen,tier').eq('id', userId).maybeSingle();
+    const { data } = await sb.from('profiles').select('id,name,handle,initials,tone,avatar_url,bio,verified,online,last_seen,tier,garland,profile_wallpaper').eq('id', userId).maybeSingle();
     if (data) pr = data;
   } catch {
     /* ignore */
@@ -3618,51 +3902,107 @@ async function openProfileModal(userId) {
     wrap.querySelector('.modal-body').innerHTML = `<div class="empty-hint">Профиль не найден.</div>`;
     return;
   }
-  let nfts = [];
-  try {
-    nfts = await fetchProfileNfts(userId);
-  } catch {
-    nfts = [];
-  }
   const isMe = userId === state.session.user.id;
   const isPlus = String(pr.tier || '') === 'unit_plus';
-  wrap.querySelector('.modal-body').innerHTML = `<div class="profile-modal">
-    <div class="profile-modal-head">
-      ${avatarHtml(pr, 84, true)}
-      <div class="profile-modal-name">${esc(pr.name || '@' + (pr.handle || ''))}${pr.verified ? `<span class="verified" title="Подтверждён">${ic('check', 12)}</span>` : ''}${isPlus ? ' <span class="plus-pill">Unit Plus</span>' : ''}</div>
-      <div class="handle">@${esc(pr.handle || '')}</div>
-      ${pr.online ? '<div class="status"><span class="online-dot"></span> в сети</div>' : pr.last_seen ? `<div class="status">был(а) ${esc(fmtLastSeen(pr.last_seen))}</div>` : ''}
-      ${pr.bio ? `<p class="bio">${esc(pr.bio)}</p>` : ''}
-    </div>
-    ${profileNftsHtml(nfts, isPlus)}
-    ${
-      isMe
-        ? ''
-        : `<div class="card-actions"><button class="btn btn-primary btn-block" id="profileWriteBtn" type="button">Написать</button></div>`
-    }
-  </div>`;
-  bindProfileNftStrip(nfts);
-  $('#profileWriteBtn', wrap)?.addEventListener('click', async () => {
-    const btn = $('#profileWriteBtn', wrap);
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = 'Открываем чат…';
-    }
+  const bodyEl = wrap.querySelector('.modal-body');
+
+  const applyGarland = async (gid) => {
     try {
-      const { data: chatId, error } = await sb.rpc('create_direct_chat', { p_peer: userId });
-      if (error || !chatId) throw error || new Error('Не удалось открыть чат');
-      closeModal();
-      await reloadChats();
+      const { error } = await sb.rpc('set_my_garland', { p_garland: gid || '' });
+      if (error) throw error;
+      pr.garland = gid || null;
+      if (state.profile && state.profile.id === userId) state.profile.garland = gid || null;
+      toast(gid ? `Гирлянда: ${garlandById(gid)?.name || gid}` : 'Гирлянда убрана');
+      renderTopbar();
       renderChatsList();
-      await openChat(chatId, true);
+      await render();
     } catch (e) {
-      toast(e?.message || 'Не удалось открыть чат', 'error');
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = 'Написать';
-      }
+      toast(e?.message || 'Не удалось сохранить гирлянду', 'error');
     }
-  });
+  };
+  const applyWallpaper = async (url) => {
+    try {
+      const { error } = await sb.rpc('set_profile_wallpaper', { p_url: url || '' });
+      if (error) throw error;
+      pr.profile_wallpaper = url || null;
+      if (state.profile && state.profile.id === userId) state.profile.profile_wallpaper = url || null;
+      toast(url ? 'Обои профиля обновлены' : 'Обои профиля убраны');
+      await render();
+    } catch (e) {
+      toast(e?.message || 'Не удалось сохранить обои', 'error');
+    }
+  };
+
+  const render = async () => {
+    let nfts = [];
+    try {
+      nfts = await fetchProfileNfts(userId);
+    } catch {
+      nfts = [];
+    }
+    const wallpaper = pr.profile_wallpaper || '';
+    const wallpaperUrl = wallpaper ? resolveMediaUrl(wallpaper) || wallpaper : '';
+    bodyEl.innerHTML = `<div class="profile-modal${wallpaperUrl ? ' has-wallpaper' : ''}">
+      ${wallpaperUrl ? `<div class="profile-modal-wall"><img src="${esc(wallpaperUrl)}" alt="" /></div>` : ''}
+      <div class="profile-modal-head">
+        ${avatarHtml(pr, 84, true)}
+        <div class="profile-modal-name">${esc(pr.name || '@' + (pr.handle || ''))}${pr.verified ? `<span class="verified" title="Подтверждён">${ic('check', 12)}</span>` : ''}${isPlus ? ' <span class="plus-pill">Unit Plus</span>' : ''}</div>
+        <div class="handle">@${esc(pr.handle || '')}</div>
+        ${pr.online ? '<div class="status"><span class="online-dot"></span> в сети</div>' : pr.last_seen ? `<div class="status">был(а) ${esc(fmtLastSeen(pr.last_seen))}</div>` : ''}
+        ${pr.bio ? `<p class="bio">${esc(pr.bio)}</p>` : ''}
+      </div>
+      ${profileNftsHtml(nfts, isPlus)}
+      ${
+        isMe && isPlus
+          ? `<div class="plus-panel">
+              <div class="plus-panel-title">Гирлянда вокруг аватара</div>
+              <div class="garland-grid">
+                <button class="garland-tile${!pr.garland ? ' active' : ''}" data-garland="" type="button"><span class="garland-preview">—</span><span class="gl-name">Без гирлянды</span></button>
+                ${GARLANDS.map((g) => garlandTileHtml(g, pr.garland)).join('')}
+              </div>
+            </div>
+            <div class="plus-panel">
+              <div class="plus-panel-title">Обои профиля</div>
+              <div class="wallpaper-grid">
+                <button class="wp-tile mini${!wallpaper ? ' active' : ''}" data-profile-wall="" type="button"><span style="display:grid;place-items:center;height:64px;font-size:11px;color:var(--muted)">Без обоев</span><span>Без обоев</span></button>
+                ${PROFILE_WALLPAPERS.map((wp) => `<button class="wp-tile mini${wallpaper === wp.url ? ' active' : ''}" data-profile-wall="${esc(wp.url)}" type="button"><img src="${esc(wp.url)}" alt="" loading="lazy" onerror="this.remove()" /><span>${esc(wp.name)}</span></button>`).join('')}
+              </div>
+            </div>`
+          : ''
+      }
+      ${
+        isMe
+          ? ''
+          : `<div class="card-actions"><button class="btn btn-primary btn-block" id="profileWriteBtn" type="button">Написать</button></div>`
+      }
+    </div>`;
+    bindProfileNftStrip(nfts);
+    $$('[data-garland]', bodyEl).forEach((btn) => btn.addEventListener('click', () => void applyGarland(btn.getAttribute('data-garland'))));
+    $$('[data-profile-wall]', bodyEl).forEach((btn) => btn.addEventListener('click', () => void applyWallpaper(btn.getAttribute('data-profile-wall'))));
+    $('#profileWriteBtn', wrap)?.addEventListener('click', async () => {
+      const btn = $('#profileWriteBtn', wrap);
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Открываем чат…';
+      }
+      try {
+        const { data: chatId, error } = await sb.rpc('create_direct_chat', { p_peer: userId });
+        if (error || !chatId) throw error || new Error('Не удалось открыть чат');
+        closeModal();
+        await reloadChats();
+        renderChatsList();
+        await openChat(chatId, true);
+      } catch (e) {
+        toast(e?.message || 'Не удалось открыть чат', 'error');
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Написать';
+        }
+      }
+    });
+  };
+
+  await render();
 }
 
 async function openGroupMembersModal() {
@@ -3673,7 +4013,7 @@ async function openGroupMembersModal() {
   try {
     const { data: members, error } = await sb
       .from('chat_members')
-      .select('profile_id, role, profiles:profile_id(id,name,handle,initials,tone,avatar_url,tier,verified,online)')
+      .select('profile_id, role, profiles:profile_id(id,name,handle,initials,tone,avatar_url,tier,garland,verified,online)')
       .eq('chat_id', chat.id);
     if (error) throw error;
     const rows = members || [];
@@ -3919,6 +4259,92 @@ async function reloadMessages() {
   scrollMessagesBottom();
 }
 
+/* ---------- Новогодний Санта (как в мобильном Voxly) ---------- */
+
+function isSantaChat(chat) {
+  if (!chat || chat.isGroup || chat.isCommunity || chat.isChannel) return false;
+  const myId = state.session?.user?.id;
+  const peer = chat.participantId || [...state.chatMembers.keys()].find((id) => id !== myId);
+  return peer === SANTA_PROFILE_ID || String(chat.handle || '').toLowerCase() === SANTA_HANDLE;
+}
+
+let santaBusy = false;
+async function replyAsSanta(outgoing) {
+  if (santaBusy) return;
+  const chat = state.activeChat;
+  if (!chat || !state.session) return;
+  santaBusy = true;
+  try {
+    const { data: stData } = await sb.rpc('santa_state');
+    const st = stData || {};
+    let botId = st.bot_id || '';
+    if (!botId) {
+      try {
+        const { data: bp } = await sb.rpc('bot_page', { p_handle: SANTA_HANDLE });
+        botId = bp?.id || '';
+      } catch {
+        /* ignore */
+      }
+    }
+    if (!botId) return;
+    const uid = state.session.user.id;
+    const history = [];
+    for (const m of state.messages) {
+      const d = messageDisplayText(m);
+      if (d.state !== 'ok') continue;
+      const t = String(d.text || '').trim();
+      if (!t || m.attachment_type === 'sticker') continue;
+      history.push({ role: m.sender_id === uid ? 'user' : 'assistant', content: t.slice(0, 800) });
+    }
+    while (history.length && history[history.length - 1].role === 'user' && history[history.length - 1].content === String(outgoing).trim()) history.pop();
+    const say = async (t) => {
+      try {
+        await sb.rpc('bot_say', { p_chat: chat.id, p_bot: botId, p_text: t });
+      } catch {
+        /* ответ бота не критичен */
+      }
+    };
+    let reply = null;
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/voxly-santa`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY },
+        body: JSON.stringify({ text: outgoing, history: history.slice(-12), gotGift: st.got_gift === true }),
+      });
+      reply = await res.json();
+    } catch {
+      return;
+    }
+    if (!reply || !reply.ok || !reply.text) return;
+    await say(reply.text);
+    if (reply.gift && st.got_gift !== true && !reply.asleep) {
+      try {
+        const { data: claim } = await sb.rpc('santa_claim_gift');
+        if (claim && claim.ok) {
+          await say(`🎁 Твой подарок: «${claim.asset_name}» #${claim.serial} — уже в профиле! А ещё +${claim.units} ⚡ юнитов на балансе. С Новым годом! 🎄`);
+          fireConfetti();
+          try {
+            const fresh = await fetchMyProfile(uid);
+            if (fresh) state.profile = fresh;
+            renderTopbar();
+          } catch {
+            /* ignore */
+          }
+        } else if (claim && claim.error === 'sold_out') {
+          await say('Ой, все подарки из новогодней коллекции уже разобрали! Но стишок всё равно чудесный 🎄');
+        }
+      } catch {
+        /* подарок не критичен для ответа */
+      }
+    }
+    if (state.activeChat && state.activeChat.id === chat.id) await refreshActiveChat();
+  } catch {
+    /* Санта недоступен — сообщение пользователя уже отправлено */
+  } finally {
+    santaBusy = false;
+  }
+}
+
 async function sendFiles(files) {
   const chat = state.activeChat;
   if (!chat || !files?.length || state.sendingFiles) return;
@@ -3985,6 +4411,7 @@ async function onSendMessage(e) {
       c.lastMessageAt = new Date().toISOString();
       renderChatsList();
     }
+    if (isSantaChat(chat)) void replyAsSanta(text);
   } catch (err) {
     toast(translateSendError(err?.message || String(err)), 'error');
   } finally {

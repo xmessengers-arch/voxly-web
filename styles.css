@@ -936,3 +936,60 @@ code {
 .theme-dot { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--line); background: transparent; padding: 3px; cursor: pointer; display: grid; place-items: center; }
 .theme-dot span { width: 100%; height: 100%; border-radius: 50%; background: rgba(255, 255, 255, .08); }
 .theme-dot.active { border-color: var(--violet2); box-shadow: 0 0 0 2px rgba(167, 139, 250, .35); }
+
+/* ---------- 26.12.2026: новогодние фичи веба ---------- */
+.fx-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999; display: none; }
+
+/* гирлянды вокруг аватара (Unit Plus) */
+.avatar-garland-wrap { position: relative; display: inline-flex; flex: 0 0 auto; vertical-align: middle; }
+.avatar-garland { position: absolute; left: 50%; top: 50%; pointer-events: none; z-index: 3; }
+.avatar-garland.art { animation: garlandSpin 24s linear infinite; }
+@keyframes garlandSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.garland-ring { border-radius: 50%; border: 2px solid #E7C75F; box-shadow: 0 0 12px rgba(231, 199, 95, .8), inset 0 0 8px rgba(231, 199, 95, .35); }
+.garland-ring::before { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px dashed rgba(255, 255, 255, .55); animation: garlandSpin 14s linear infinite; }
+.garland-ring.neon { border-color: #22D3EE; box-shadow: 0 0 10px #22D3EE, 0 0 22px rgba(232, 121, 249, .65); animation: garlandPulse 1.5s ease-in-out infinite; }
+.garland-ring.sakura { border-color: #FF8FBF; border-style: dashed; box-shadow: 0 0 10px rgba(255, 143, 191, .75); animation: garlandSpin 7s linear infinite; }
+.garland-ring.cosmos { border-color: #A78BFA; box-shadow: 0 0 12px rgba(167, 139, 250, .85); }
+.garland-ring.cosmos::before { border-color: rgba(103, 232, 249, .8); inset: -5px; }
+.garland-ring.ice { border-color: #7DD3FC; box-shadow: 0 0 12px rgba(125, 211, 252, .9); }
+.garland-ring.ice::before { border-color: rgba(224, 242, 254, .8); }
+@keyframes garlandPulse { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+
+/* обои профиля */
+.profile-modal.has-wallpaper { position: relative; margin: -16px -18px -18px; padding: 16px 18px 18px; border-radius: 14px; }
+.profile-modal-wall { position: absolute; inset: 0; border-radius: 14px; overflow: hidden; z-index: 0; }
+.profile-modal-wall img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.profile-modal-wall::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6, 9, 16, .35) 0%, rgba(6, 9, 16, .15) 35%, rgba(6, 9, 16, .78) 100%); }
+.profile-modal.has-wallpaper > *:not(.profile-modal-wall) { position: relative; z-index: 1; }
+.profile-modal.has-wallpaper .profile-modal-name { color: #F5F0E0; }
+.profile-modal.has-wallpaper .handle { color: #E7C75F; }
+.profile-modal.has-wallpaper .bio, .profile-modal.has-wallpaper .status { color: #F1ECE0; }
+.plus-panel { width: 100%; margin-top: 14px; text-align: left; border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: rgba(255, 255, 255, .03); }
+.plus-panel-title { font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #E7C75F; margin-bottom: 8px; }
+.garland-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+.garland-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; font: inherit; font-size: 11px; color: var(--text); background: var(--card2); border: 1.5px solid var(--line); border-radius: 12px; cursor: pointer; }
+.garland-tile:hover { border-color: rgba(167, 139, 250, .6); }
+.garland-tile.active { border-color: #E7C75F; box-shadow: 0 0 0 2px rgba(231, 199, 95, .3); }
+.garland-tile span.gl-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.garland-preview { position: relative; width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, .06); display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--muted); }
+.garland-preview img { width: 100%; height: 100%; object-fit: contain; animation: garlandSpin 24s linear infinite; }
+.garland-preview.ring { border: 2px solid #E7C75F; box-shadow: 0 0 8px rgba(231, 199, 95, .7); }
+.wp-tile.mini img { height: 64px; }
+
+/* коллекции в окне подарков */
+.gift-collections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.gift-collection-card { display: flex; flex-direction: column; text-align: left; font: inherit; color: var(--text); background: var(--card2); border: 1.5px solid var(--line); border-radius: 18px; overflow: hidden; cursor: pointer; padding: 0; transition: transform .1s ease; }
+.gift-collection-card:hover { transform: translateY(-2px); border-color: rgba(167, 139, 250, .6); }
+.gift-collection-cover { position: relative; width: 100%; aspect-ratio: 1 / 1; background: rgba(255, 255, 255, .04); overflow: hidden; }
+.gift-collection-cover .nft-art { width: 100%; height: 100%; border-radius: 0; }
+.gift-collection-cover > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gift-collection-count { position: absolute; right: 8px; bottom: 8px; font-size: 11px; font-weight: 800; color: #fff; background: rgba(0, 0, 0, .55); border-radius: 999px; padding: 3px 9px; }
+.gift-collection-title { font-size: 14px; font-weight: 800; padding: 9px 11px 0; }
+.gift-collection-sub { font-size: 11px; color: var(--muted); padding: 2px 11px 10px; }
+.gift-collection-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.gift-collection-head h4 { margin: 0; font-size: 15px; font-weight: 800; }
+.gift-collection-head .muted { font-size: 11.5px; }
+.gift-back-btn { width: 34px; height: 34px; border-radius: 12px; border: 0; background: rgba(255, 255, 255, .08); color: var(--text); display: grid; place-items: center; cursor: pointer; flex: 0 0 auto; }
+.card-profile.has-profile-wallpaper { background-size: cover; background-position: center; }
+.card-profile.has-profile-wallpaper h1 { color: #F5F0E0; }
+.card-profile.has-profile-wallpaper .bio, .card-profile.has-profile-wallpaper .hint { color: #EDE7D6; }
