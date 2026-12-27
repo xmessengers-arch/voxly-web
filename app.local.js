@@ -6133,6 +6133,8 @@ function achievementBadgesHtml(p, size = 18) {
 
 const SETTINGS_SECTIONS = [
   { id: 'profile', label: 'Профиль', icon: 'user' },
+  { id: 'streammode', label: 'Стримовый режим', icon: 'video' },
+  { id: 'gamemode', label: 'Игровой режим', icon: 'gamepad' },
   { id: 'appearance', label: 'Оформление', icon: 'palette' },
   { id: 'ux', label: 'Удобство', icon: 'settings' },
   { id: 'notifications', label: 'Уведомления', icon: 'bell' },
@@ -6527,6 +6529,34 @@ function settingsAboutHtml(isPlus) {
   </section>`;
 }
 
+function settingsStreamModeHtml(p, isPlus) {
+  if (!isPlus) return '<section class="set-card"><div class="set-card-title">Стримовый режим</div><p class="muted small">Доступно только с подпиской Voxly Plus.</p></section>';
+  const st = (window.__streamSettings = window.__streamSettings || { tomatoes: true, chatFilter: true, background: 'none', reminder: true });
+  return `<section class="set-card">
+    <div class="set-card-title">Стримовый режим <span class="plus-pill">Plus</span></div>
+    <div class="set-rows">
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Помидоры</span><span class="set-row-sub">Зрители могут закидать стрим помидорами</span></span><span class="switch"><input type="checkbox" data-stream="tomatoes"${st.tomatoes ? ' checked' : ''} /><span class="switch-ui"></span></span></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">ИИ-фильтр чата</span><span class="set-row-sub">Следит за матами в чате стрима</span></span><span class="switch"><input type="checkbox" data-stream="chatFilter"${st.chatFilter ? ' checked' : ''} /><span class="switch-ui"></span></span></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Тихий стрим</span><span class="set-row-sub">Анти-крик: громкие вопли приглушаются (всегда включён)</span></span><span class="switch"><input type="checkbox" checked disabled /><span class="switch-ui"></span></span></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Напоминание об отдыхе</span><span class="set-row-sub">Каждые 40 минут — пора отдохнуть</span></span><span class="switch"><input type="checkbox" data-stream="reminder"${st.reminder ? ' checked' : ''} /><span class="switch-ui"></span></span></div>
+    </div>
+    <p class="muted small">Работает только в голосовых комнатах серверов. Задний фон веб-камеры заменяет фон, когда демка выключена.</p>
+  </section>`;
+}
+function settingsGameModeHtml(p) {
+  const g = (window.__gameSettings = window.__gameSettings || { enabled: false, autostatus: true, autoreply: false, reminder: true });
+  return `<section class="set-card">
+    <div class="set-card-title">Игровой режим</div>
+    <div class="set-rows">
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Игровой режим</span><span class="set-row-sub">Сцена сервера и виджеты</span></span><span class="switch"><input type="checkbox" data-game="enabled"${g.enabled ? ' checked' : ''} /><span class="switch-ui"></span></span></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Статус «играет в …»</span><span class="set-row-sub">Показывать в профиле, во что играешь</span></span><span class="switch"><input type="checkbox" data-game="autostatus"${g.autostatus ? ' checked' : ''} /><span class="switch-ui"></span></span></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Автоответчик</span><span class="set-row-sub">Отвечать за тебя, пока играешь</span></span><span class="switch"><input type="checkbox" data-game="autoreply"${g.autoreply ? ' checked' : ''} /><span class="switch-ui"></span></span></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Напоминание об отдыхе</span><span class="set-row-sub">Каждые 40 минут — пора отдохнуть</span></span><span class="switch"><input type="checkbox" data-game="reminder"${g.reminder ? ' checked' : ''} /><span class="switch-ui"></span></span></div>
+    </div>
+    <p class="muted small">Доступно всем. Работает в голосовых комнатах серверов.</p>
+  </section>`;
+}
+
 function renderSettings() {
   const host = document.getElementById('settingsPage');
   if (!host) return;
@@ -6537,6 +6567,8 @@ function renderSettings() {
   const activeMeta = SETTINGS_SECTIONS.find((s) => s.id === sec) || SETTINGS_SECTIONS[0];
   let content = '';
   if (sec === 'profile') content = settingsProfileHtml(p, isPlus);
+  else if (sec === 'streammode') content = settingsStreamModeHtml(p, isPlus);
+  else if (sec === 'gamemode') content = settingsGameModeHtml(p);
   else if (sec === 'appearance') content = settingsAppearanceHtml(p, prefs, isPlus);
   else if (sec === 'ux') content = settingsUxHtml(prefs);
   else if (sec === 'notifications') content = settingsNotificationsHtml(prefs);
@@ -6609,6 +6641,8 @@ function bindSettings() {
   $('#setProfileSave', host)?.addEventListener('click', () => void saveProfileFromSettings());
   $('#setAvatarInput', host)?.addEventListener('change', (e) => void uploadAvatarFromSettings(e.target.files?.[0]));
   host.querySelectorAll('[data-badge]').forEach((b) => b.addEventListener('click', () => void toggleBadgeFromSettings(b.getAttribute('data-badge'))));
+  host.querySelectorAll('[data-stream]').forEach((c) => c.addEventListener('change', () => { const k = c.getAttribute('data-stream'); window.__streamSettings = window.__streamSettings || {}; window.__streamSettings[k] = c.checked; try { localStorage.setItem('voxly_stream_' + k, c.checked ? '1' : '0'); } catch {} }));
+  host.querySelectorAll('[data-game]').forEach((c) => c.addEventListener('change', () => { const k = c.getAttribute('data-game'); window.__gameSettings = window.__gameSettings || {}; window.__gameSettings[k] = c.checked; try { localStorage.setItem('voxly_game_' + k, c.checked ? '1' : '0'); } catch {} }));
   host.querySelectorAll('[data-theme-choice]').forEach((b) =>
     b.addEventListener('click', () => {
       setWebPrefs({ theme: b.getAttribute('data-theme-choice') });

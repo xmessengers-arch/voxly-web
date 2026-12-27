@@ -66,6 +66,7 @@ const ICON_PATHS = {
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
   link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
   phone: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 18h.01"/>',
+  video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8z"/>',
   bot: '<path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
@@ -2500,6 +2501,7 @@ async function renderApp() {
   renderChatPlaceholder();
   void reloadStories();
   startChatsRefresh();
+  window.__vxCall?.subscribeIncoming?.();
   askNotifyPermission();
   updateTitle();
 
@@ -3536,7 +3538,7 @@ function renderChatPane() {
         <div class="chat-title-name">${esc(chat.name || 'Чат')}${chat.starred ? ` <span class="star-mark" title="В избранном">${ic('starFill', 12)}</span>` : ''}</div>
         <div class="chat-title-sub" id="chatSubtitle">${esc(chatSubtitle(chat))}</div>
       </div>
-      ${chat.participantId && !isChannel ? `<button class="icon-btn gold" id="giftBtn" type="button" title="Подарить NFT">${ic('gift', 17)}</button>` : ''}
+      ${chat.participantId && !isChannel ? `<button class="icon-btn" id="callAudioBtn" type="button" title="Аудиозвонок">${ic('phone', 17)}</button><button class="icon-btn" id="callVideoBtn" type="button" title="Видеозвонок">${ic('video', 17)}</button><button class="icon-btn gold" id="giftBtn" type="button" title="Подарить NFT">${ic('gift', 17)}</button>` : ''}
       <button class="icon-btn" id="chatMenuBtn" type="button" title="Действия чата">${ic('more', 18)}</button>
     </header>
     ${
@@ -3570,6 +3572,8 @@ function renderChatPane() {
     renderChatsList();
     updateTitle();
   });
+  $('#callAudioBtn')?.addEventListener('click', () => { if (chat.participantId) window.__vxCall?.start(chat.participantId, false); });
+  $('#callVideoBtn')?.addEventListener('click', () => { if (chat.participantId) window.__vxCall?.start(chat.participantId, true); });
   $('#giftBtn')?.addEventListener('click', () => void openGiftShop());
   $('#chatMenuBtn')?.addEventListener('click', openChatMenu);
   $$('[data-profile-id]', pane).forEach((el) => {
@@ -6523,6 +6527,7 @@ function settingsStreamModeHtml(p, isPlus) {
       <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Помидоры</span><span class="set-row-sub">Зрители могут закидать стрим помидорами</span></span><span class="switch"><input type="checkbox" data-stream="tomatoes"${st.tomatoes ? ' checked' : ''} /><span class="switch-ui"></span></span></div>
       <div class="set-row"><span class="set-row-copy"><span class="set-row-title">ИИ-фильтр чата</span><span class="set-row-sub">Следит за матами в чате стрима</span></span><span class="switch"><input type="checkbox" data-stream="chatFilter"${st.chatFilter ? ' checked' : ''} /><span class="switch-ui"></span></span></div>
       <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Тихий стрим</span><span class="set-row-sub">Анти-крик: громкие вопли приглушаются (всегда включён)</span></span><span class="switch"><input type="checkbox" checked disabled /><span class="switch-ui"></span></span></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Задний фон веб-камеры</span><span class="set-row-sub">Заменяет фон, когда демка выключена</span></span><select id="setStreamBg" style="padding:4px 8px;border-radius:8px;background:var(--surface2,#1a1a2a);color:inherit"><option value="none">Нет</option><option value="blur">Размытие</option><option value="gradient">Градиент</option></select></div>
       <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Напоминание об отдыхе</span><span class="set-row-sub">Каждые 40 минут — пора отдохнуть</span></span><span class="switch"><input type="checkbox" data-stream="reminder"${st.reminder ? ' checked' : ''} /><span class="switch-ui"></span></span></div>
     </div>
     <p class="muted small">Работает только в голосовых комнатах серверов. Задний фон веб-камеры заменяет фон, когда демка выключена.</p>
@@ -6626,6 +6631,7 @@ function bindSettings() {
   $('#setProfileSave', host)?.addEventListener('click', () => void saveProfileFromSettings());
   $('#setAvatarInput', host)?.addEventListener('change', (e) => void uploadAvatarFromSettings(e.target.files?.[0]));
   host.querySelectorAll('[data-badge]').forEach((b) => b.addEventListener('click', () => void toggleBadgeFromSettings(b.getAttribute('data-badge'))));
+  const bgSel = host.querySelector('#setStreamBg'); if (bgSel) { try { bgSel.value = localStorage.getItem('voxly_stream_bg') || 'none'; } catch {} bgSel.addEventListener('change', () => { try { localStorage.setItem('voxly_stream_bg', bgSel.value); } catch {} }); }
   host.querySelectorAll('[data-stream]').forEach((c) => c.addEventListener('change', () => { const k = c.getAttribute('data-stream'); window.__streamSettings = window.__streamSettings || {}; window.__streamSettings[k] = c.checked; try { localStorage.setItem('voxly_stream_' + k, c.checked ? '1' : '0'); } catch {} }));
   host.querySelectorAll('[data-game]').forEach((c) => c.addEventListener('change', () => { const k = c.getAttribute('data-game'); window.__gameSettings = window.__gameSettings || {}; window.__gameSettings[k] = c.checked; try { localStorage.setItem('voxly_game_' + k, c.checked ? '1' : '0'); } catch {} }));
   host.querySelectorAll('[data-theme-choice]').forEach((b) =>
@@ -6875,6 +6881,325 @@ async function boot() {
   });
   await route();
 }
+
+/* ================= WebRTC звонки и демка (веб + десктоп) ================= */
+const wc = { call: null, pc: null, local: null, remote: null, screen: null, outgoingVideo: null, screenCanvas: null, room: null, to: null, isCaller: false, muted: false, camOn: true, sharing: false, seq: 0, poll: null, ringPoll: null, channel: null, iceQ: [], remoteSet: false, bgCleanup: null };
+
+function wcEl() { return document.getElementById('wcOverlay'); }
+function wcGetBg() { try { return localStorage.getItem('voxly_stream_bg') || 'none'; } catch { return 'none'; } }
+
+function wcRender(stateText) {
+  let el = wcEl();
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'wcOverlay';
+    el.className = 'wc-overlay';
+    el.innerHTML = '<div class="wc-box">' +
+      '<div class="wc-title" id="wcTitle">Звонок</div>' +
+      '<div class="wc-videos"><video id="wcRemote" autoplay playsinline></video><video id="wcLocal" autoplay playsinline muted></video></div>' +
+      '<div class="wc-status" id="wcStatus"></div>' +
+      '<div class="wc-controls" id="wcControls"></div>' +
+      '</div>';
+    document.body.appendChild(el);
+  }
+  const st = document.getElementById('wcStatus');
+  if (st && stateText) st.textContent = stateText;
+  const ctr = document.getElementById('wcControls');
+  if (!ctr) return;
+  const b = (id, txt, cls) => '<button type="button" class="wc-btn ' + (cls || '') + '" data-wc="' + id + '">' + txt + '</button>';
+  if (wc.call && wc.call.status === 'ringing' && !wc.isCaller) {
+    ctr.innerHTML = b('accept', 'Ответить', 'ok') + b('decline', 'Отклонить', 'bad');
+  } else if (wc.call && wc.call.status === 'ringing' && wc.isCaller) {
+    ctr.innerHTML = b('end', 'Отмена', 'bad');
+  } else if (wc.room) {
+    ctr.innerHTML = b('mute', wc.muted ? 'Вкл. микрофон' : 'Выкл. микрофон') + b('cam', wc.camOn ? 'Выкл. камеру' : 'Вкл. камеру') + b('screen', wc.sharing ? 'Стоп демку' : 'Демка') + b('end', 'Завершить', 'bad');
+  } else {
+    ctr.innerHTML = '';
+  }
+  ctr.querySelectorAll('[data-wc]').forEach((btn) => btn.addEventListener('click', () => {
+    const a = btn.getAttribute('data-wc');
+    if (a === 'accept') void wcAccept();
+    else if (a === 'decline') void wcDecline();
+    else if (a === 'end') void wcEnd();
+    else if (a === 'mute') wcToggleMute();
+    else if (a === 'cam') wcToggleCam();
+    else if (a === 'screen') void wcToggleScreen();
+  }));
+}
+
+async function wcSend(to, kind, payload) {
+  if (!wc.room) return;
+  try { await sb.rpc('call_signal_send', { p_room: wc.room, p_to: to ?? null, p_kind: kind, p_payload: payload || {} }); } catch (e) { /* ignore */ }
+}
+
+function wcAttachVideo() {
+  const rem = document.getElementById('wcRemote');
+  const loc = document.getElementById('wcLocal');
+  if (rem && wc.remote) { rem.srcObject = wc.remote; void rem.play().catch(() => {}); }
+  if (loc && wc.local) loc.srcObject = wc.local;
+}
+
+async function wcStartMedia(callId, video) {
+  wc.room = callId;
+  wc.remoteSet = false;
+  wc.iceQ = [];
+  try { await sb.rpc('call_join', { p_room: callId, p_kind: 'dm', p_chat: null, p_channel: null, p_host: !!wc.isCaller }); } catch (e) { /* ignore */ }
+  try {
+    wc.local = await navigator.mediaDevices.getUserMedia({ audio: true, video: video ? { facingMode: 'user' } : false });
+  } catch (e) {
+    if (video) {
+      try { wc.local = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); } catch (e2) { toast('Нет доступа к микрофону', 'error'); await wcEnd(); return; }
+    } else { toast('Нет доступа к микрофону', 'error'); await wcEnd(); return; }
+  }
+  wc.pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  wc.pc.onicecandidate = (ev) => { if (ev.candidate) void wcSend(wc.to, 'ice', { candidate: ev.candidate.candidate, sdpMid: ev.candidate.sdpMid, sdpMLineIndex: ev.candidate.sdpMLineIndex }); };
+  wc.pc.ontrack = (ev) => {
+    if (ev.streams && ev.streams[0]) wc.remote = ev.streams[0];
+    else { if (!wc.remote) wc.remote = new MediaStream(); wc.remote.addTrack(ev.track); }
+    wcAttachVideo();
+  };
+  wc.pc.onconnectionstatechange = () => {
+    const st = wc.pc && wc.pc.connectionState;
+    if (st === 'connected') wcRender('Соединение установлено');
+    if (st === 'disconnected' || st === 'failed' || st === 'closed') { if (wc.room) void wcEnd(true); }
+  };
+  wc.local.getTracks().forEach((t) => wc.pc.addTrack(t, wc.local));
+  wc.muted = false; wc.camOn = true; wc.sharing = false;
+  wcRender('Подключение…');
+  wcAttachVideo();
+  // подаём свой cameras-поток: если выбран фон веб-камеры — обрабатываем через canvas
+  const camTrack = wc.local.getVideoTracks()[0];
+  if (camTrack) { try { wcApplyBg(camTrack); } catch (e) { /* ignore */ } }
+  if (!wc.poll) wc.poll = setInterval(() => { void wcPollSignals(); }, 450);
+  if (wc.isCaller) {
+    setTimeout(() => { void wcMakeOffer(); }, 400);
+  }
+}
+
+async function wcMakeOffer() {
+  if (!wc.pc) return;
+  try {
+    const offer = await wc.pc.createOffer();
+    await wc.pc.setLocalDescription(offer);
+    await wcSend(wc.to, 'offer', { sdp: offer.sdp });
+    wcRender('Ожидание ответа…');
+  } catch (e) { /* ignore */ }
+}
+
+async function wcPollSignals() {
+  if (!wc.room) return;
+  let rows = [];
+  try { const { data } = await sb.rpc('call_signals_since', { p_room: wc.room, p_after: wc.seq }); rows = Array.isArray(data) ? data : []; } catch (e) { return; }
+  const me = state.session && state.session.user && state.session.user.id;
+  for (const r of rows) {
+    const id = Number(r.id);
+    if (id > wc.seq) wc.seq = id;
+    if (!r || r.from === me) continue;
+    const p = r.payload || {};
+    if (r.kind === 'offer' && wc.pc) {
+      try {
+        await wc.pc.setRemoteDescription({ type: 'offer', sdp: p.sdp });
+        wc.remoteSet = true;
+        const ans = await wc.pc.createAnswer();
+        await wc.pc.setLocalDescription(ans);
+        await wcSend(wc.to, 'answer', { sdp: ans.sdp });
+        await wcFlushIce();
+      } catch (e) { /* ignore */ }
+    } else if (r.kind === 'answer' && wc.pc) {
+      try { await wc.pc.setRemoteDescription({ type: 'answer', sdp: p.sdp }); wc.remoteSet = true; await wcFlushIce(); } catch (e) { /* ignore */ }
+    } else if (r.kind === 'ice' && wc.pc) {
+      const cand = { candidate: p.candidate, sdpMid: p.sdpMid ?? null, sdpMLineIndex: p.sdpMLineIndex ?? null };
+      if (wc.remoteSet) { try { await wc.pc.addIceCandidate(cand); } catch (e) { /* ignore */ } }
+      else wc.iceQ.push(cand);
+    } else if (r.kind === 'end' || r.kind === 'decline') {
+      await wcEnd(true);
+    }
+  }
+}
+
+async function wcFlushIce() {
+  if (!wc.pc) return;
+  const q = wc.iceQ.splice(0);
+  for (const c of q) { try { await wc.pc.addIceCandidate(c); } catch (e) { /* ignore */ } }
+}
+
+function wcSubscribeIncoming() {
+  const uid = state.session && state.session.user && state.session.user.id;
+  if (!uid || wc.channel) return;
+  wc.channel = sb.channel('wc-calls-' + uid)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'calls', filter: 'callee_id=eq.' + uid }, (payload) => {
+      const c = payload && payload.new;
+      if (c && c.status === 'ringing') wcIncoming(c);
+    })
+    .subscribe();
+}
+
+const wcPeerNames = {};
+async function wcLoadPeerName(uid) {
+  if (!uid || wcPeerNames[uid]) return wcPeerNames[uid];
+  try { const { data } = await sb.from('profiles').select('name,handle').eq('id', uid).maybeSingle(); if (data) wcPeerNames[uid] = data.name || ('@' + (data.handle || '')); } catch (e) { /* ignore */ }
+  return wcPeerNames[uid] || 'Собеседник';
+}
+
+async function wcIncoming(call) {
+  if (wc.call || wc.room) return;
+  wc.call = call; wc.isCaller = false; wc.to = call.caller_id; wc.room = null; wc.seq = 0;
+  const nm = await wcLoadPeerName(call.caller_id);
+  wcRender((call.type === 'video' ? 'Видеозвонок' : 'Звонок') + ' от ' + nm);
+  const t = document.getElementById('wcTitle'); if (t) t.textContent = (call.type === 'video' ? 'Видеозвонок' : 'Звонок') + ' от ' + nm;
+}
+
+async function wcStartCall(peerId, video) {
+  if (!state.session || wc.call || wc.room) return;
+  try {
+    const uid = state.session.user.id;
+    const { data: created, error } = await sb.from('calls').insert({ caller_id: uid, callee_id: peerId, type: video ? 'video' : 'audio' }).select('*').single();
+    if (error || !created) throw error || new Error('Не удалось создать звонок');
+    wc.call = created; wc.isCaller = true; wc.to = peerId; wc.room = null; wc.seq = 0;
+    const nm = await wcLoadPeerName(peerId);
+    const t = document.getElementById('wcTitle'); wcRender('Вызов: ' + nm); if (t) t.textContent = 'Звонок: ' + nm;
+    if (wc.ringPoll) clearInterval(wc.ringPoll);
+    wc.ringPoll = setInterval(async () => {
+      try {
+        const { data: row } = await sb.from('calls').select('*').eq('id', created.id).maybeSingle();
+        if (!row) return;
+        if (row.status === 'active') {
+          clearInterval(wc.ringPoll); wc.ringPoll = null; wc.call = row;
+          await wcStartMedia(created.id, created.type === 'video');
+        } else if (row.status === 'rejected' || row.status === 'ended') {
+          clearInterval(wc.ringPoll); wc.ringPoll = null;
+          await wcEnd(true);
+        }
+      } catch (e) { /* ignore */ }
+    }, 700);
+  } catch (e) { toast(e && e.message ? e.message : 'Не удалось позвонить', 'error'); }
+}
+
+async function wcAccept() {
+  if (!wc.call) return;
+  try {
+    await sb.from('calls').update({ status: 'active', updated_at: new Date().toISOString() }).eq('id', wc.call.id);
+    const video = wc.call.type === 'video';
+    wc.call = { ...wc.call, status: 'active' };
+    wc.seq = 0;
+    await wcStartMedia(wc.call.id, video);
+  } catch (e) { /* ignore */ }
+}
+
+async function wcDecline() {
+  if (!wc.call) return;
+  try { await sb.from('calls').update({ status: 'rejected', updated_at: new Date().toISOString() }).eq('id', wc.call.id); } catch (e) { /* ignore */ }
+  await wcEnd(true);
+}
+
+function wcToggleMute() {
+  wc.muted = !wc.muted;
+  if (wc.local) wc.local.getAudioTracks().forEach((t) => { t.enabled = !wc.muted; });
+  if (wc.room) void wcSend(wc.to, 'mute', { muted: wc.muted });
+  wcRender();
+}
+
+function wcToggleCam() {
+  wc.camOn = !wc.camOn;
+  if (wc.local) wc.local.getVideoTracks().forEach((t) => { t.enabled = wc.camOn; });
+  wcRender();
+}
+
+/* Виртуальный фон веб-камеры (когда демка выключена): canvas-обработка локального кадра */
+function wcApplyBg(camTrack) {
+  if (wc.bgCleanup) { try { wc.bgCleanup(); } catch (e) { /* ignore */ } wc.bgCleanup = null; }
+  const bg = wcGetBg();
+  if (!bg || bg === 'none') return;
+  const input = document.createElement('video');
+  input.muted = true; input.playsInline = true; input.autoplay = true;
+  input.srcObject = new MediaStream([camTrack]);
+  const canvas = document.createElement('canvas');
+  canvas.width = 640; canvas.height = 360;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  let stopped = false;
+  const draw = () => {
+    if (stopped) return;
+    try {
+      if (bg === 'blur') {
+        ctx.filter = 'blur(12px)';
+        if (input.videoWidth) { ctx.drawImage(input, -20, -12, 680, 384); ctx.drawImage(input, -20, -12, 680, 384); }
+        ctx.filter = 'none';
+        ctx.drawImage(input, 0, 0, 640, 360);
+      } else {
+        const g = ctx.createLinearGradient(0, 0, 640, 360);
+        g.addColorStop(0, '#2b1a5e'); g.addColorStop(1, '#0e4f7a');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 640, 360);
+        if (bg === 'gradient' || bg === 'none') {
+          ctx.drawImage(input, 0, 0, 640, 360);
+        } else {
+          // пользовательская картинка-фон
+          const img = new Image(); img.crossOrigin = 'anonymous';
+          img.onload = () => { if (!stopped) { ctx.drawImage(img, 0, 0, 640, 360); ctx.drawImage(input, 0, 0, 640, 360); } };
+          img.src = bg;
+        }
+      }
+    } catch (e) { /* ignore */ }
+    requestAnimationFrame(draw);
+  };
+  void input.play().catch(() => {});
+  const loop = setInterval(() => { try { if (input.readyState >= 2) draw(); } catch (e) { /* ignore */ } }, 40);
+  let out;
+  try { out = canvas.captureStream(25); } catch (e) { clearInterval(loop); return; }
+  const outTrack = out.getVideoTracks()[0];
+  if (!outTrack) { clearInterval(loop); return; }
+  const sender = wc.pc && wc.pc.getSenders ? wc.pc.getSenders().find((s) => s.track && s.track.kind === 'video') : null;
+  if (sender) { void sender.replaceTrack(outTrack).catch(() => {}); }
+  wc.bgCleanup = () => { stopped = true; clearInterval(loop); try { outTrack.stop(); } catch (e) { /* ignore */ } try { if (sender && camTrack) void sender.replaceTrack(camTrack); } catch (e) { /* ignore */ } };
+}
+
+async function wcToggleScreen() {
+  if (!wc.pc) return;
+  if (wc.sharing) {
+    try {
+      if (wc.screen) wc.screen.getTracks().forEach((t) => t.stop());
+      const senders = wc.pc.getSenders().filter((s) => s.track && s.track.kind === 'video');
+      for (const s of senders) { try { wc.pc.removeTrack(s); } catch (e) { /* ignore */ } }
+    } catch (e) { /* ignore */ }
+    wc.screen = null; wc.sharing = false;
+    if (wc.camOn && wc.local) { const camTrack = wc.local.getVideoTracks()[0]; if (camTrack) { try { wc.pc.addTrack(camTrack, wc.local); } catch (e) { /* ignore */ } } }
+    wcRender('Демка остановлена');
+    await wcMakeOffer();
+    return;
+  }
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { toast('Демонстрация экрана не поддерживается', 'error'); return; }
+    const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+    wc.screen = stream; wc.sharing = true;
+    const track = stream.getVideoTracks()[0];
+    if (wc.bgCleanup) { try { wc.bgCleanup(); } catch (e) { /* ignore */ } wc.bgCleanup = null; }
+    if (track) { wc.pc.addTrack(track, stream); track.onended = () => { if (wc.sharing) void wcToggleScreen(); }; }
+    wcRender('Демонстрация экрана включена');
+    await wcMakeOffer();
+  } catch (e) { toast('Демка не запущена', 'error'); }
+}
+
+async function wcEnd(silent) {
+  if (wc.ringPoll) { clearInterval(wc.ringPoll); wc.ringPoll = null; }
+  if (wc.call && !silent) { try { await sb.from('calls').update({ status: 'ended', updated_at: new Date().toISOString() }).eq('id', wc.call.id); } catch (e) { /* ignore */ } if (wc.room) await wcSend(wc.to, 'end', {}); }
+  else if (wc.room) { await wcSend(wc.to, 'end', {}); }
+  if (wc.poll) { clearInterval(wc.poll); wc.poll = null; }
+  if (wc.bgCleanup) { try { wc.bgCleanup(); } catch (e) { /* ignore */ } wc.bgCleanup = null; }
+  try { if (wc.screen) wc.screen.getTracks().forEach((t) => t.stop()); } catch (e) { /* ignore */ }
+  try { if (wc.local) wc.local.getTracks().forEach((t) => t.stop()); } catch (e) { /* ignore */ }
+  try { if (wc.pc) wc.pc.close(); } catch (e) { /* ignore */ }
+  if (wc.room) { try { await sb.rpc('call_leave', { p_room: wc.room }); } catch (e) { /* ignore */ } }
+  const room = wc.room;
+  wc.call = null; wc.pc = null; wc.local = null; wc.remote = null; wc.screen = null; wc.room = null; wc.to = null; wc.isCaller = false; wc.muted = false; wc.camOn = true; wc.sharing = false; wc.seq = 0;
+  const el = wcEl(); if (el) el.remove();
+}
+
+window.__vxCall = {
+  start: (peerId, video) => void wcStartCall(peerId, video),
+  subscribeIncoming: wcSubscribeIncoming,
+  end: () => void wcEnd(),
+};
+
 
 window.__vx = {
   sb,
