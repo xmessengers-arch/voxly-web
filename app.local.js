@@ -1935,7 +1935,7 @@ function copyCurrentLink() {
 
 function topbarHtml(actions = '') {
   return `<header class="topbar">
-    <a class="brand" href="${url('/')}"><img src="assets/icon.png" alt="" /> Voxly <span>Web</span></a>
+    <a class="brand" href="${url('/')}"><img src="assets/icon.png" alt="" /> Voxly <span class="brand-sfx">ПК</span></a>
     <nav>${actions}</nav>
   </header>`;
 }
@@ -1950,19 +1950,19 @@ function renderLanding() {
     `)}
     <main class="landing">
       <section class="hero">
-        <div class="badge">Веб-версия · работает прямо в браузере</div>
+        <div class="badge">Настольное приложение · для Windows</div>
         <h1>Voxly — мессенджер,<br /><em>в котором есть всё</em></h1>
-        <p class="lead">Личные чаты, группы, каналы и сообщества. Открывай Voxly в браузере или делись ссылкой-визиткой, которая сразу открывает контакт, группу или канал в приложении.</p>
+        <p class="lead">Личные чаты, группы, каналы и сообщества. Открывай Voxly в приложении или делись ссылкой-визиткой, которая сразу открывает контакт, группу или канал.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" href="${url('/login')}">Войти в веб-версию</a>
+          <a class="btn btn-primary btn-lg" href="${url('/login')}">Войти в Voxly</a>
           <a class="btn btn-ghost btn-lg" href="${APP_DOWNLOAD_URL}" target="_blank" rel="noopener">Скачать приложение</a>
         </div>
       </section>
       <section class="feature-grid">
         <div class="card">
           <div class="feat-ico">${ic('message', 20)}</div>
-          <h3>Веб-версия мессенджера</h3>
-          <p>Твои чаты из Voxly прямо в браузере: читай сообщения, пиши, отвечай — без установки приложения.</p>
+          <h3>Мессенджер Voxly</h3>
+          <p>Твои чаты из Voxly в одном приложении: читай сообщения, пиши, отвечай.</p>
         </div>
         <div class="card">
           <div class="feat-ico">${ic('link', 20)}</div>
@@ -1973,7 +1973,7 @@ function renderLanding() {
         <div class="card">
           <div class="feat-ico">${ic('users', 20)}</div>
           <h3>Группы и каналы</h3>
-          <p>Создавай группы и каналы прямо в браузере, публикуй посты и делись ссылками-визитками.</p>
+          <p>Создавай группы и каналы прямо в приложении, публикуй посты и делись ссылками-визитками.</p>
           <code>${esc(location.origin + url('/group/@channel'))}</code>
         </div>
         <div class="card">
@@ -1985,7 +1985,7 @@ function renderLanding() {
         <div class="card">
           <div class="feat-ico">${ic('shield', 20)}</div>
           <h3>Расшифровка E2E</h3>
-          <p>Зашифрованные сообщения из приложения читаются в веб-версии — расшифровка идёт через ECSR с теми же ключами, что и в мобильном Voxly.</p>
+          <p>Зашифрованные сообщения из мобильного Voxly читаются в приложении — расшифровка идёт через ECSR с теми же ключами.</p>
         </div>
       </section>
     </main>
@@ -2004,7 +2004,7 @@ function renderAuth(mode) {
     <main class="auth-wrap">
       <form class="card auth-card" id="authForm" novalidate>
         <h1>${isLogin ? 'Вход в Voxly' : 'Регистрация в Voxly'}</h1>
-        <p class="muted">${isLogin ? 'Войди по @юзернейму или e-mail и паролю своего аккаунта Voxly.' : 'Создай аккаунт Voxly — и он сразу откроется в веб-версии и приложении.'}</p>
+        <p class="muted">${isLogin ? 'Войди по @юзернейму или e-mail и паролю своего аккаунта Voxly.' : 'Создай аккаунт Voxly — и он сразу откроется в приложении.'}</p>
         ${
           isLogin
             ? ''
@@ -2061,7 +2061,7 @@ function renderDownload() {
         <p class="muted">Мобильное приложение Voxly для Android и другие продукты Voxly Team — на официальном сайте.</p>
         <div class="card-actions">
           <a class="btn btn-primary btn-block" href="${APP_DOWNLOAD_URL}" target="_blank" rel="noopener">Открыть страницу загрузки</a>
-          <a class="btn btn-ghost btn-block" href="${url('/login')}">Открыть веб-версию</a>
+          <a class="btn btn-ghost btn-block" href="${url('/login')}">Открыть Voxly</a>
         </div>
       </section>
     </main>
@@ -2164,10 +2164,10 @@ async function renderUserCard(handle) {
       ${profileNftsHtml(nfts, String(profile.tier || '') === 'unit_plus' || String(profile.tier || '') === 'plus')}
       <div class="card-actions">
         <a class="btn btn-primary btn-block" href="${esc(deep)}">Открыть в Voxly</a>
-        <button class="btn btn-secondary btn-block" id="webChatBtn" type="button">Написать в веб-версии</button>
+        <button class="btn btn-secondary btn-block" id="webChatBtn" type="button">Написать в Voxly</button>
         <button class="btn btn-ghost btn-block" id="copyLinkBtn" type="button">Скопировать ссылку</button>
       </div>
-      <p class="hint">На телефоне ссылка сама попытается открыть приложение Voxly. Если оно не установлено — нажми «Написать в веб-версии» и общайся прямо в браузере.</p>
+      <p class="hint">Если приложение Voxly установлено — ссылка сразу откроет его. Иначе нажми «Написать в Voxly».</p>
     `),
   );
   bindCopyLink();
@@ -2195,7 +2195,7 @@ async function renderUserCard(handle) {
       } catch (e) {
         toast(e?.message || 'Не удалось открыть чат', 'error');
         webBtn.disabled = false;
-        webBtn.textContent = 'Написать в веб-версии';
+        webBtn.textContent = 'Написать в Voxly';
       }
     });
   }
@@ -2239,10 +2239,10 @@ async function renderGroupCard(value) {
         ${subsLabel ? `<div class="channel-meta">Канал · ${esc(subsLabel)}</div>` : '<div class="channel-meta">Канал Voxly</div>'}
         <div class="card-actions">
           <a class="btn btn-primary btn-block" href="${esc(deep)}">Открыть в Voxly</a>
-          <button class="btn btn-secondary btn-block" id="webOpenBtn" type="button">Открыть в веб-версии</button>
+          <button class="btn btn-secondary btn-block" id="webOpenBtn" type="button">Открыть в Voxly</button>
           <button class="btn btn-ghost btn-block" id="copyLinkBtn" type="button">Скопировать ссылку</button>
         </div>
-        <p class="hint">В приложении канал откроется сразу. В веб-версии будет доступен, если ты уже подписан.</p>
+        <p class="hint">Канал откроется сразу, если ты уже подписан.</p>
       `),
     );
     bindCopyLink();
@@ -2326,7 +2326,7 @@ async function renderBotCard(handle) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Веб-версия мессенджера                                             */
+/*  Мессенджер Voxly                                             */
 /* ------------------------------------------------------------------ */
 
 /* ------------------------------------------------------------------ */
@@ -2362,7 +2362,7 @@ async function renderServerCard(username) {
         <div class="card-actions">
           ${
             srv.is_member
-              ? `<button class="btn btn-primary btn-block" id="openServerBtn" type="button">Открыть в веб-версии</button>`
+              ? `<button class="btn btn-primary btn-block" id="openServerBtn" type="button">Открыть в Voxly</button>`
               : `<button class="btn btn-primary btn-block" id="joinServerBtn" type="button">Присоединиться</button>`
           }
           <button class="btn btn-ghost btn-block" id="copyLinkBtn" type="button">Скопировать ссылку</button>
@@ -2389,7 +2389,7 @@ async function renderServerCard(username) {
       <h1>${username ? '@!' + esc(username) : 'Сервер Voxly'}</h1>
       <p class="muted">Сервер по этой ссылке не найден — возможно, ссылка устарела или сервер удалён.</p>
       <div class="card-actions">
-        <a class="btn btn-primary btn-block" href="${state.session ? url('/app') : url('/login')}">${state.session ? 'Открыть веб-версию' : 'Войти'}</a>
+        <a class="btn btn-primary btn-block" href="${state.session ? url('/app') : url('/login')}">${state.session ? 'Открыть Voxly' : 'Войти'}</a>
         <a class="btn btn-ghost btn-block" href="${url('/')}">На главную</a>
       </div>
     `),
@@ -2422,13 +2422,13 @@ async function joinServerFromCard() {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Веб-версия мессенджера                                             */
+/*  Мессенджер Voxly                                             */
 /* ------------------------------------------------------------------ */
 
 function appTopbarHtml() {
   const p = state.profile || { name: state.session.user.email || 'Профиль', initials: 'V', tone: 'violet' };
   return `<header class="topbar topbar-app">
-    <a class="brand" href="${url('/app')}"><img src="assets/icon.png" alt="" /> Voxly <span>Web</span></a>
+    <a class="brand" href="${url('/app')}"><img src="assets/icon.png" alt="" /> Voxly <span class="brand-sfx">ПК</span></a>
     <nav class="topbar-right">
       <button class="proxy-btn${__PROXY_MODE ? ' proxy-on' : ''}" id="proxyToggleBtn" type="button" title="${__PROXY_MODE ? 'Мост включён — трафик через onreza' : 'Прямой трафик на supabase.co'}" aria-label="Переключить режим моста"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.2" fill="none"><circle cx="12" cy="12" r="9"/>${__PROXY_MODE ? '<line x1="7" y1="7" x2="17" y2="17"/>' : ''}</svg></button>
       <button class="me-chip me-chip-btn" data-open-settings type="button" title="Личный кабинет">${avatarHtml(p, 28)}<span class="me-name">${esc(p.name || p.handle || 'Профиль')}</span></button>
@@ -2981,7 +2981,7 @@ function renderChatPlaceholder() {
     pane.innerHTML = `<div class="chat-empty">
       <div class="chat-empty-ico">${ic('message', 40)}</div>
       <h3>Выбери чат</h3>
-      <p class="muted">Слева — твои чаты из Voxly. Открывай и общайся прямо из браузера.</p>
+      <p class="muted">Слева — твои чаты из Voxly. Открывай и общайся в приложении.</p>
     </div>`;
   }
   document.getElementById('messenger')?.classList.remove('chat-open');
@@ -4419,7 +4419,7 @@ async function openProfileModal(userId) {
   const wrap = openModal('Профиль', `<div class="empty-hint">Загружаем профиль…</div>`);
   let pr = state.chatMembers.get(userId) || null;
   try {
-    const { data } = await sb.from('profiles').select('id,name,handle,initials,tone,avatar_url,bio,verified,online,last_seen,tier,garland,profile_wallpaper').eq('id', userId).maybeSingle();
+    const { data } = await sb.from('profiles').select('id,name,handle,initials,tone,avatar_url,bio,verified,online,last_seen,tier,garland,profile_wallpaper,game_status').eq('id', userId).maybeSingle();
     if (data) pr = data;
   } catch {
     /* ignore */
@@ -4475,7 +4475,8 @@ async function openProfileModal(userId) {
         <div class="profile-modal-name">${esc(pr.name || '@' + (pr.handle || ''))}${pr.verified ? `<span class="verified" title="Подтверждён">${ic('check', 12)}</span>` : ''}${isPlus ? ' <span class="plus-pill">Unit Plus</span>' : ''}</div>
         <div class="handle">@${esc(pr.handle || '')}</div>
         ${pr.online ? '<div class="status"><span class="online-dot"></span> в сети</div>' : pr.last_seen ? `<div class="status">был(а) ${esc(fmtLastSeen(pr.last_seen))}</div>` : ''}
-        ${pr.bio ? `<p class="bio">${esc(pr.bio)}</p>` : ''}
+        ${pr.game_status && pr.game_status.game ? `<div class="status" style="margin-top:4px">🎮 Играет в ${esc(pr.game_status.game)}</div>` : ''}
+${pr.bio ? `<p class="bio">${esc(pr.bio)}</p>` : ''}
       </div>
       ${profileNftsHtml(nfts, isPlus)}
       ${
@@ -6060,7 +6061,7 @@ function openCreateChannelModal() {
 /* ------------------------------------------------------------------ */
 
 /* ================================================================== */
-/*  ЛИЧНЫЙ КАБИНЕТ (настройки веб-версии)                             */
+/*  ЛИЧНЫЙ КАБИНЕТ (настройки приложения)                             */
 /* ================================================================== */
 
 const WEB_ACCENTS = [
@@ -6430,7 +6431,7 @@ function settingsUxHtml(prefs) {
     <div class="set-card-title">Новогоднее и режим</div>
     <div class="set-rows">
       ${toggleRowHtml('snowfall', 'Снегопад', 'Снежинки падают поверх интерфейса', prefs.snowfall)}
-      ${toggleRowHtml('dnd', 'Не беспокоить', 'Не показывать уведомления браузера', prefs.dnd)}
+      ${toggleRowHtml('dnd', 'Не беспокоить', 'Не показывать уведомления', prefs.dnd)}
       ${toggleRowHtml('autoHideBar', 'Автоскрытие панели чатов', 'Компьютер: при открытом чате список чатов скрывается, вернуть — стрелка «назад» в чате', prefs.autoHideBar)}
     </div>
   </section>`;
@@ -6438,17 +6439,17 @@ function settingsUxHtml(prefs) {
 
 function settingsNotificationsHtml(prefs) {
   const perm = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
-  const permText = perm === 'granted' ? 'Разрешены' : perm === 'denied' ? 'Запрещены в браузере' : perm === 'default' ? 'Ещё не запрошены' : 'Браузер не поддерживает';
+  const permText = perm === 'granted' ? 'Разрешены' : perm === 'denied' ? 'Запрещены в системе' : perm === 'default' ? 'Ещё не запрошены' : 'Не поддерживается';
   return `
   <section class="set-card">
-    <div class="set-card-title">Уведомления браузера</div>
+    <div class="set-card-title">Уведомления</div>
     <div class="set-rows">
       ${toggleRowHtml('notifications', 'Уведомления о новых сообщениях', 'Показывать пуш, когда вкладка Voxly не активна', prefs.notifications)}
     </div>
     <div class="set-inline-row">
-      <span class="set-row-sub">Разрешение браузера: <b>${esc(permText)}</b></span>
+      <span class="set-row-sub">Разрешение: <b>${esc(permText)}</b></span>
       ${perm === 'default' ? `<button class="btn btn-secondary btn-sm" id="setAskNotifyBtn" type="button">${ic('bell', 14)} Разрешить</button>` : ''}
-      ${perm === 'denied' ? `<span class="muted small">Включи уведомления для сайта в настройках браузера (значок замка слева от адреса).</span>` : ''}
+      ${perm === 'denied' ? `<span class="muted small">Включи уведомления в системных настройках Windows.</span>` : ''}
     </div>
     <p class="muted small">Уведомления работают, пока вкладка с Voxly открыта (можно в фоне). Режим «Не беспокоить» в разделе «Удобство» их выключает.</p>
   </section>`;
@@ -6499,7 +6500,7 @@ function settingsDataHtml() {
   }
   return `
   <section class="set-card">
-    <div class="set-card-title">Локальные данные браузера</div>
+    <div class="set-card-title">Локальные данные</div>
     <div class="set-stats">
       <div class="set-stat"><b>${(bytes / 1024).toFixed(1)} КБ</b><span>занято в localStorage</span></div>
       <div class="set-stat"><b>${keys}</b><span>ключей настроек и кэша</span></div>
@@ -6509,7 +6510,7 @@ function settingsDataHtml() {
       <button class="btn btn-ghost btn-sm" id="setClearDrafts" type="button">${ic('trash', 14)} Очистить черновики</button>
       <button class="btn btn-ghost btn-sm" id="setResetPrefs" type="button">${ic('settings', 14)} Сбросить настройки вида</button>
     </div>
-    <p class="muted small">Переписка хранится на сервере Voxly и подгружается при открытии чата. В браузере — только черновики, настройки вида и лёгкий кэш.</p>
+    <p class="muted small">Переписка хранится на сервере Voxly и подгружается при открытии чата. Локально — только черновики, настройки вида и лёгкий кэш.</p>
   </section>
   <section class="set-card">
     <div class="set-card-title">Хранилище</div>
@@ -6523,8 +6524,8 @@ function settingsAboutHtml(isPlus) {
   const p = state.profile || {};
   return `
   <section class="set-card">
-    <div class="set-card-title">О Voxly Web</div>
-    <div class="about-brand"><img src="assets/icon.png" alt="" /><div><b>Voxly Web</b><div class="muted small">Веб-версия мессенджера Voxly</div></div></div>
+    <div class="set-card-title">О Voxly</div>
+    <div class="about-brand"><img src="assets/icon.png" alt="" /><div><b>Voxly</b><div class="muted small">Настольное приложение Voxly</div></div></div>
     <div class="set-rows">
       <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Аккаунт</span><span class="set-row-sub">@${esc(p.handle || '')} · ${isPlus ? 'Unit Plus активен' : 'бесплатный тариф'}${p.balance !== undefined ? ' · ' + Number(p.balance || 0) + ' ⚡' : ''}</span></span></div>
       <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Ссылка на профиль</span><span class="set-row-sub">localhost/user/@${esc(p.handle || '')}</span></span><button class="btn btn-ghost btn-sm" id="setCopyProfileLink" type="button">${ic('copy', 14)} Копировать</button></div>
@@ -6533,7 +6534,7 @@ function settingsAboutHtml(isPlus) {
   </section>
   <section class="set-card">
     <div class="set-card-title">Поддержка</div>
-    <p class="muted small">Напиши боту Voxly Messenger в приложении — ответим в чате. Ошибки и пожелания по веб-версии тоже можно отправить туда.</p>
+    <p class="muted small">Напиши боту Voxly Messenger в приложении — ответим в чате. Ошибки и пожелания по приложению тоже можно отправить туда.</p>
   </section>`;
 }
 
@@ -6642,7 +6643,7 @@ function settingsGameModeHtml(p) {
     wcSelectRow('Подсветка сцены', 'Цвет игровой сцены', 'data-game-select', 'accent', g.accent, WC_GAME_ACCENTS) +
     wcToggleRow('Входить с выключенным микрофоном', 'Автоматически мьютиться при входе в комнату', 'data-game', 'startMuted', g.startMuted) +
     wcToggleRow('Игровые хоткеи', 'Shift+2/A/1/0+T/3 — виджеты, Ctrl+0+Z+O — отдых', 'data-game', 'hotkeys', g.hotkeys) +
-    wcToggleRow('Статус «играет в …»', 'Показывать в профиле, во что играешь', 'data-game', 'autostatus', g.autostatus) +
+    wcToggleRow('Статус «играет в …»', 'Показывать в профиле, во что играешь (определяется автоматически в приложении)', 'data-game', 'autostatus', g.autostatus) +
     wcTextRow('Любимая игра', 'Для быстрого статуса «играет в …»', 'data-game-text', 'favoriteGame', g.favoriteGame, 'Например: Dota 2') +
     wcToggleRow('Не беспокоить в игре', 'Без звука и вибрации от сообщений и звонков', 'data-game', 'dnd', g.dnd) +
     wcToggleRow('Автоответчик', 'Отвечать за тебя, пока играешь', 'data-game', 'autoreply', g.autoreply) +
@@ -6693,7 +6694,7 @@ function renderSettings() {
           ${SETTINGS_SECTIONS.map((s) => `<button class="settings-menu-item${s.id === sec ? ' active' : ''}" data-settings-section="${s.id}" type="button"><span class="settings-menu-ico">${ic(s.icon, 17)}</span><span>${s.label}</span></button>`).join('')}
         </nav>
         <button class="settings-menu-item danger settings-logout" id="settingsLogoutBtn" type="button"><span class="settings-menu-ico">${ic('leave', 17)}</span><span>Выйти из аккаунта</span></button>
-        <div class="settings-nav-foot">Voxly Web · 2026</div>
+        <div class="settings-nav-foot">Voxly · 2026</div>
       </aside>
       <main class="settings-content" id="settingsContent">
         <div class="settings-content-head"><h2>${esc(activeMeta.label)}</h2></div>

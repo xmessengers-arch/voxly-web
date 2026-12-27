@@ -1922,7 +1922,7 @@ function copyCurrentLink() {
 
 function topbarHtml(actions = '') {
   return `<header class="topbar">
-    <a class="brand" href="${url('/')}"><img src="assets/icon.png" alt="" /> Voxly <span>Web</span></a>
+    <a class="brand" href="${url('/')}"><img src="assets/icon.png" alt="" /> Voxly <span class="brand-sfx">Web</span></a>
     <nav>${actions}</nav>
   </header>`;
 }
@@ -2415,7 +2415,7 @@ async function joinServerFromCard() {
 function appTopbarHtml() {
   const p = state.profile || { name: state.session.user.email || 'Профиль', initials: 'V', tone: 'violet' };
   return `<header class="topbar topbar-app">
-    <a class="brand" href="${url('/app')}"><img src="assets/icon.png" alt="" /> Voxly <span>Web</span></a>
+    <a class="brand" href="${url('/app')}"><img src="assets/icon.png" alt="" /> Voxly <span class="brand-sfx">Web</span></a>
     <nav class="topbar-right">
       <button class="me-chip me-chip-btn" data-open-settings type="button" title="Личный кабинет">${avatarHtml(p, 28)}<span class="me-name">${esc(p.name || p.handle || 'Профиль')}</span></button>
       <span class="balance-chip" title="Баланс Unit">${ic('bolt', 13)} ${Number(p.balance || 0)}</span>

@@ -62,6 +62,7 @@ code {
 .topbar .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--text); }
 .topbar .brand img { width: 30px; height: 30px; border-radius: 9px; }
 .topbar .brand span { background: linear-gradient(90deg, var(--violet2), var(--cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.brand .brand-sfx { background: linear-gradient(90deg, var(--violet2), var(--cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .topbar nav { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
 /* ---------- buttons ---------- */
