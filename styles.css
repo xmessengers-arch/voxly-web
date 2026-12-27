@@ -1104,6 +1104,11 @@ code {
 .set-row-select { cursor: default; }
 .set-select { font: inherit; font-size: 13px; font-weight: 600; color: var(--text); background: rgba(255, 255, 255, .06); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; outline: none; cursor: pointer; min-width: 120px; }
 .set-select:focus { border-color: rgba(139, 92, 246, .65); }
+.set-input { font: inherit; font-size: 14px; color: var(--text); background: rgba(255, 255, 255, .06); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; outline: none; min-width: 0; }
+.set-input:focus { border-color: rgba(139, 92, 246, .65); }
+.set-error { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(239, 68, 68, .12); border: 1px solid rgba(239, 68, 68, .35); color: #FCA5A5; font-size: 13px; font-weight: 600; }
+body[data-theme="light"] .set-input { background: rgba(22, 22, 50, .04); }
+body[data-theme="light"] .set-error { color: #B91C1C; }
 .set-inline-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 4px 4px; }
 .set-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
 .set-stat { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); }

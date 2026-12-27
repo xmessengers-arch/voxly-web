@@ -6331,6 +6331,7 @@ const SETTINGS_SECTIONS = [
   { id: 'ux', label: 'Удобство', icon: 'settings' },
   { id: 'notifications', label: 'Уведомления', icon: 'bell' },
   { id: 'privacy', label: 'Конфиденциальность', icon: 'shield' },
+  { id: 'promo', label: 'Промокоды', icon: 'gift' },
   { id: 'apps', label: 'Приложения', icon: 'grid' },
   { id: 'dev', label: 'Режим разработчика', icon: 'code' },
   { id: 'data', label: 'Данные и память', icon: 'scroll' },
@@ -6638,6 +6639,95 @@ function settingsNotificationsHtml(prefs) {
   </section>`;
 }
 
+function settingsPromoHtml() {
+  return `
+  <section class="set-card">
+    <div class="set-card-title">Активировать промокод</div>
+    <div class="set-rows">
+      <div class="set-row" style="gap:8px">
+        <input class="set-input" id="promoCodeInput" type="text" placeholder="ВВЕДИ ПРОМОКОД" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex:1;text-transform:uppercase;letter-spacing:1.5px;font-weight:700" />
+        <button class="btn btn-primary btn-sm" id="promoActivateBtn" type="button">Активировать</button>
+      </div>
+    </div>
+    <div class="set-error" id="promoError" hidden></div>
+    <div id="promoResult" hidden></div>
+    <p class="muted small">Код даёт юниты, Unit Plus на срок и/или NFT. Один код — одна активация на аккаунт; количество активаций задаёт администратор.</p>
+  </section>
+  <section class="set-card">
+    <div class="set-card-title">Мои активации</div>
+    <div class="set-rows" id="promoHistory"><div class="empty-hint">Загружаем…</div></div>
+  </section>`;
+}
+
+async function loadPromoHistory() {
+  const host = document.getElementById('promoHistory');
+  if (!host) return;
+  try {
+    const { data, error } = await sb.rpc('my_promo_activations');
+    if (error) throw error;
+    const rows = data || [];
+    if (!rows.length) { host.innerHTML = '<div class="empty-hint">Ты пока не активировал(а) ни одного промокода.</div>'; return; }
+    host.innerHTML = rows.map((r) => {
+      const parts = [];
+      if (Number(r.units) > 0) parts.push('+' + Number(r.units) + ' ⚡');
+      if (Number(r.plus_days) > 0) parts.push('Plus на ' + Number(r.plus_days) + ' дн.');
+      if (r.nft_serial != null) parts.push('NFT #' + r.nft_serial);
+      const when = r.created_at ? new Date(r.created_at).toLocaleDateString('ru-RU') : '';
+      return `<div class="set-row"><span class="set-row-copy"><span class="set-row-title" style="font-weight:800;letter-spacing:1px">${esc(r.code)}</span><span class="set-row-sub">${esc(parts.join(' · ') || '—')}</span></span><span class="muted small">${esc(when)}</span></div>`;
+    }).join('');
+  } catch (e) {
+    host.innerHTML = '<div class="empty-hint">Не удалось загрузить историю.</div>';
+  }
+}
+
+async function activatePromoWeb() {
+  const input = document.getElementById('promoCodeInput');
+  const errEl = document.getElementById('promoError');
+  const resEl = document.getElementById('promoResult');
+  const btn = document.getElementById('promoActivateBtn');
+  if (!input || !btn) return;
+  const code = String(input.value || '').trim();
+  if (!code) { if (errEl) { errEl.textContent = 'Введи промокод'; errEl.hidden = false; } return; }
+  if (errEl) errEl.hidden = true;
+  if (resEl) resEl.hidden = true;
+  btn.disabled = true;
+  try {
+    const { data, error } = await sb.rpc('activate_promo', { p_code: code });
+    if (error) {
+      const map = {
+        promo_not_found: 'Такого промокода нет',
+        promo_inactive: 'Промокод отключён',
+        promo_exhausted: 'Промокод уже активирован максимальное число раз',
+        promo_already_used: 'Ты уже активировал этот промокод',
+        promo_empty: 'Введи промокод',
+        promo_nft_missing: 'NFT из промокода недоступна',
+        promo_nft_sold_out: 'NFT из промокода закончилась',
+      };
+      throw new Error(map[error.message] || error.message || 'Не удалось активировать');
+    }
+    const r = data || {};
+    input.value = '';
+    try { const { data: prof } = await sb.from('profiles').select('balance,tier,tier_until').eq('id', state.session.user.id).maybeSingle(); if (prof && state.profile) { state.profile.balance = prof.balance; state.profile.tier = prof.tier; state.profile.tier_until = prof.tier_until; } } catch (e) { /* ignore */ }
+    const parts = [];
+    if (Number(r.units) > 0) parts.push('+' + Number(r.units) + ' ⚡');
+    if (Number(r.plus_days) > 0) parts.push('Unit Plus на ' + Number(r.plus_days) + ' дн.' + (r.plus_until ? ' (до ' + new Date(r.plus_until).toLocaleDateString('ru-RU') + ')' : ''));
+    if (r.nft_token_id) parts.push('NFT «' + (r.nft_name || '') + '» #' + (r.nft_serial ?? ''));
+    if (resEl) {
+      resEl.hidden = false;
+      resEl.innerHTML = `<div class="set-card" style="border-color:#22C55E66;margin-top:8px"><div class="set-card-title" style="color:#22C55E">Промокод ${esc(r.code || code.toUpperCase())} активирован</div><div class="set-rows">${parts.map((p) => `<div class="set-row"><span class="set-row-copy"><span class="set-row-title">${esc(p)}</span></span></div>`).join('')}</div><p class="muted small">Осталось активаций: ${Number(r.left || 0)}</p></div>`;
+    }
+    toast('Промокод активирован');
+    void loadPromoHistory();
+    const menuItem = document.querySelector('.settings-menu .settings-menu-item[data-settings-section="promo"]');
+    if (menuItem) { const badge = document.createElement('span'); badge.className = 'muted small'; badge.textContent = '✓'; menuItem.appendChild(badge); }
+  } catch (e) {
+    if (errEl) { errEl.textContent = e?.message || 'Не удалось активировать'; errEl.hidden = false; }
+    else toast(e?.message || 'Не удалось активировать');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 function settingsPrivacyHtml() {
   const pv = settingsState.privacy;
   if (!pv) return `<section class="set-card"><div class="set-card-title">Конфиденциальность</div><div class="empty-hint">Загружаем настройки…</div></section>`;
@@ -6853,6 +6943,7 @@ function renderSettings() {
   else if (sec === 'ux') content = settingsUxHtml(prefs);
   else if (sec === 'notifications') content = settingsNotificationsHtml(prefs);
   else if (sec === 'privacy') content = settingsPrivacyHtml();
+  else if (sec === 'promo') content = settingsPromoHtml();
   else if (sec === 'apps') content = window.__vxApps?.settingsHtml('apps') || '';
   else if (sec === 'dev') content = window.__vxApps?.settingsHtml('dev') || '';
   else if (sec === 'data') content = settingsDataHtml();
@@ -6914,6 +7005,11 @@ function bindSettings() {
     closeSettings();
     void openProfileModal(state.session.user.id);
   });
+  if (sec === 'promo') {
+    loadPromoHistory();
+    $('#promoActivateBtn', host)?.addEventListener('click', () => void activatePromoWeb());
+    $('#promoCodeInput', host)?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); void activatePromoWeb(); } });
+  }
   $('#setOpenMyNfts', host)?.addEventListener('click', () => {
     closeSettings();
     void openProfileModal(state.session.user.id);

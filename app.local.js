@@ -89,6 +89,7 @@ const ICON_PATHS = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   checkCheck: '<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>',
   palette: '<circle cx="13.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12.5" r="1.2" fill="currentColor" stroke="none"/><path d="M12 2a10 10 0 1 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.2 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 22 10.9C22 6 17.5 2 12 2z"/>',
+  diamond: '<path d="M6 3h12l4 6-10 13L2 9l4-6z"/><path d="M2 9h20M9 3l3 18M15 3l-3 18"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
   code: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
 };
@@ -932,8 +933,11 @@ async function fetchMarketCatalog(force = false) {
     animationKind: nftAnimKind(row.animation),
     rarity: row.rarity || 'common',
     price: Number(row.price || 0),
-    maxSupply: Number(row.max_supply || 0),
+    maxSupply: row.max_supply == null ? null : Number(row.max_supply),
     minted: Number(row.minted || 0),
+    available: row.available == null ? null : Number(row.available),
+    supplyReset: Number(row.supply_reset || 0),
+    unlimited: !!row.unlimited,
     soldOut: !!row.sold_out,
     keynote: row.keynote || '',
     bonus: row.bonus || '',
@@ -977,7 +981,25 @@ async function fetchOwnedNfts() {
     serial: Number(row.serial || 0),
     signedAt: row.signed_at || null,
     listedPrice: row.listed_price ?? null,
+    assetPrice: Number(row.asset_price || 0),
     saleTag: tags[row.id] || null,
+  }));
+}
+
+async function fetchMyListings() {
+  const { data, error } = await sb.rpc('nft_my_listings');
+  if (error) throw error;
+  return (data || []).map((row) => ({
+    id: row.id,
+    assetId: row.asset_id,
+    name: row.name || '',
+    image: nftImageUrl(row.image, row.asset_id || row.id),
+    animation: nftAnimUrl(row.animation),
+    animationKind: nftAnimKind(row.animation),
+    rarity: row.rarity || 'common',
+    serial: Number(row.serial || 0),
+    price: Number(row.price || 0),
+    collection: row.collection || '',
   }));
 }
 
@@ -1539,6 +1561,181 @@ function openGiftDetail(m) {
   wrap.querySelector('#modalCloseBtn').addEventListener('click', closeModal);
 }
 
+/* ---------- Unix Market: покупка, перепродажа, передача, лоты ---------- */
+async function openMarket(initialTab) {
+  const wrap = openModal('Unix Market', `<div class="gift-tabs">
+      <button class="gift-tab active" data-market-tab="all" type="button">Витрина</button>
+      <button class="gift-tab" data-market-tab="mine" type="button">Мои NFT</button>
+      <button class="gift-tab" data-market-tab="lots" type="button">Рынок</button>
+    </div>
+    <div class="form-error" id="marketError" hidden></div>
+    <div id="marketBody"><div class="empty-hint">Загружаем…</div></div>`, { wide: true });
+  const body = $('#marketBody', wrap);
+  const errBox = $('#marketError', wrap);
+  const tabs = $$('[data-market-tab]', wrap);
+  let tab = initialTab || 'all';
+  let activeCollection = null;
+  let ownedCache = [];
+  const myBal = () => Number((state.profile && state.profile.balance) || 0);
+  function showErr(msg) { errBox.textContent = msg; errBox.hidden = false; }
+  async function refreshProfile() {
+    try { const { data } = await sb.from('profiles').select('balance').eq('id', state.session.user.id).maybeSingle(); if (data && state.profile) state.profile.balance = data.balance; } catch (e) { /* ignore */ }
+  }
+  function groupList(list) {
+    const names = Array.from(new Set(list.map((x) => x.collection || 'Серии Unix')));
+    return names.map((name) => ({ name, title: marketCollectionTitle(name), items: list.filter((x) => (x.collection || 'Серии Unix') === name) }));
+  }
+  function cardHtml(a) {
+    const left = a.unlimited ? '∞' : a.soldOut ? '0' : (a.available ?? Math.max(0, (a.maxSupply || 0) - a.minted));
+    return `<button class="gift-tile${a.soldOut ? ' sold' : ''}" data-buy-id="${esc(a.id)}" type="button" ${a.soldOut ? 'disabled' : ''} style="border-color:${rarityColor(a.rarity)}55">
+      <div class="gift-tile-art">${nftArtHtml(a, { style: 'width:100%;height:118px' })}<span class="rarity-pill small" style="background:${rarityColor(a.rarity)}">${esc(String(a.rarity || '').toUpperCase())}</span></div>
+      <div class="gift-tile-name">${esc(a.name)}</div>
+      <div class="gift-tile-foot"><span class="gift-tile-price">${ic('bolt', 13)} ${esc(a.price)}</span><span class="gift-tile-stock">${a.soldOut ? 'Sold out' : 'осталось ' + esc(left)}</span></div>
+    </button>`;
+  }
+  function collectionCardHtml(g) {
+    const cover = g.items[0] || {};
+    const coverArt = cover.image || cover.animation ? nftArtHtml(cover, { style: 'width:100%;height:100%' }) : `<span class="nft-art"><span class="nft-art-empty">${ic('sparkles', 28)}</span></span>`;
+    return `<button class="gift-collection-card" data-market-collection="${esc(g.name)}" type="button">
+      <span class="gift-collection-cover">${coverArt}<span class="gift-collection-count">${g.items.length}</span></span>
+      <span class="gift-collection-title">${esc(g.title)}</span>
+      <span class="gift-collection-sub">NFT · ${g.items.length} шт.</span>
+    </button>`;
+  }
+  function collectionHeadHtml(g) {
+    return `<div class="gift-collection-head"><button class="gift-back-btn" data-market-back type="button" aria-label="Назад">${ic('arrowLeft', 18)}</button><div><h4>${esc(g.title)}</h4><div class="muted">${g.items.length} NFT</div></div></div>`;
+  }
+
+  async function buyAsset(assetId) {
+    const catalog = NFT_CATALOG_CACHE.data || [];
+    const asset = catalog.find((a) => a.id === assetId);
+    if (!asset) return;
+    if (!confirm(`Купить «${asset.name}» за ${asset.price} ⚡?`)) return;
+    try {
+      const { data, error } = await sb.rpc('buy_nft', { p_asset: asset.id });
+      if (error) throw error;
+      await refreshProfile();
+      await load();
+      const left = asset.maxSupply == null ? 'без тиража' : `осталось ${data?.assets_left ?? 0} из ${asset.maxSupply}`;
+      toast(`Куплено: ${asset.name} #${data?.serial ?? ''} · ${left}`);
+    } catch (e) { showErr(e?.message || 'Покупка не удалась.'); }
+  }
+  async function listMine(tokenId, name, serial, price) {
+    if (!confirm(`Выставить «${name} #${serial}» на рынок за ${price} ⚡?\nЭкземпляр снимется с тебя. При продаже ты получишь 50% − 2% комиссия.`)) return;
+    try {
+      const { error } = await sb.rpc('list_nft', { p_token: tokenId });
+      if (error) throw error;
+      await load();
+      toast('Выставлено на рынок');
+    } catch (e) { showErr(e?.message || 'Не удалось выставить.'); }
+  }
+  async function cancelLot(tokenId) {
+    try {
+      const { error } = await sb.rpc('cancel_nft_listing', { p_token: tokenId });
+      if (error) throw error;
+      await load();
+      toast('Снято с рынка');
+    } catch (e) { showErr(e?.message || 'Не удалось снять с рынка.'); }
+  }
+  async function buyLot(item) {
+    if (!confirm(`Купить «${item.name} #${item.serial}» с рынка за ${item.price} ⚡?\nПродавец получит 50% − 2% комиссия.`)) return;
+    try {
+      const { data, error } = await sb.rpc('buy_listed_nft', { p_token: item.id });
+      if (error) throw error;
+      await refreshProfile();
+      await load();
+      toast(`Куплено: ${item.name} #${item.serial} за ${data?.paid ?? item.price} ⚡`);
+    } catch (e) { showErr(e?.message || 'Покупка не удалась.'); }
+  }
+  async function sendToUser(tokenId, name, serial) {
+    const handle = (prompt('Кому передать? Введите @username', '') || '').trim().replace(/^@/, '');
+    if (!handle) return;
+    try {
+      const { data: prof, error: pe } = await sb.from('profiles').select('id,handle').eq('handle', handle).maybeSingle();
+      if (pe || !prof) throw new Error('Пользователь @' + handle + ' не найден');
+      if (prof.id === state.session.user.id) throw new Error('Это ты сам');
+      if (!confirm(`Передать «${name} #${serial}» пользователю @${prof.handle}?`)) return;
+      const { error } = await sb.rpc('gift_nft', { p_token: tokenId, p_to: prof.id });
+      if (error) throw error;
+      await load();
+      toast(`${name} #${serial} теперь у @${prof.handle}`);
+    } catch (e) { showErr(e?.message || 'Не удалось передать.'); }
+  }
+
+  function setTab(x) {
+    tab = x; activeCollection = null;
+    tabs.forEach((b) => b.classList.toggle('active', b.getAttribute('data-market-tab') === x));
+    void load();
+  }
+  async function load() {
+    errBox.hidden = true;
+    body.innerHTML = '<div class="empty-hint">Загружаем…</div>';
+    try {
+      if (tab === 'all') {
+        const list = await fetchMarketCatalog(true);
+        if (!list.length) { body.innerHTML = '<div class="empty-hint">Каталог пуст.</div>'; return; }
+        const groups = groupList(list);
+        const g = activeCollection ? groups.find((x) => x.name === activeCollection) : null;
+        if (!g) {
+          body.innerHTML = `<div class="muted small" style="margin-bottom:10px">Баланс: ${ic('bolt', 12)} ${myBal()} ⚡</div><div class="gift-collections">${groups.map(collectionCardHtml).join('')}</div>`;
+          $$('[data-market-collection]', body).forEach((b) => b.addEventListener('click', () => { activeCollection = b.getAttribute('data-market-collection'); void load(); }));
+          return;
+        }
+        body.innerHTML = `${collectionHeadHtml(g)}<div class="gift-grid">${g.items.map(cardHtml).join('')}</div>`;
+        $('[data-market-back]', body)?.addEventListener('click', () => { activeCollection = null; void load(); });
+        $$('[data-buy-id]', body).forEach((b) => b.addEventListener('click', () => void buyAsset(b.getAttribute('data-buy-id'))));
+      } else if (tab === 'mine') {
+        ownedCache = await fetchOwnedNfts();
+        if (!ownedCache.length) { body.innerHTML = '<div class="empty-hint">У тебя пока нет NFT. Купи их во вкладке «Витрина».</div>'; return; }
+        const groups = groupList(ownedCache);
+        const g = activeCollection ? groups.find((x) => x.name === activeCollection) : null;
+        if (!g) {
+          body.innerHTML = `<div class="gift-collections">${groups.map(collectionCardHtml).join('')}</div>`;
+          $$('[data-market-collection]', body).forEach((b) => b.addEventListener('click', () => { activeCollection = b.getAttribute('data-market-collection'); void load(); }));
+          return;
+        }
+        body.innerHTML = `${collectionHeadHtml(g)}${g.items.map((n) => `<div class="gift-row">
+            <div class="gift-row-art" style="border-color:${rarityColor(n.rarity)}">${nftArtHtml(n, { style: 'width:56px;height:56px' })}</div>
+            <div class="gift-row-meta"><div class="gift-row-name">${esc(n.assetName)} <span style="color:${rarityColor(n.rarity)}">#${esc(n.serial)}</span></div>
+              <div class="muted small">${esc(n.bonus || n.collection || '')} · цена ${n.assetPrice || 0} ⚡</div></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+              <button class="btn btn-primary btn-sm" data-market-list="${esc(n.id)}" type="button">На рынок</button>
+              <button class="btn btn-ghost btn-sm" data-market-send="${esc(n.id)}" type="button">Передать</button>
+            </div>
+          </div>`).join('')}`;
+        $('[data-market-back]', body)?.addEventListener('click', () => { activeCollection = null; void load(); });
+        $$('[data-market-list]', body).forEach((b) => b.addEventListener('click', () => { const n = ownedCache.find((x) => x.id === b.getAttribute('data-market-list')); if (n) void listMine(n.id, n.assetName, n.serial, n.assetPrice || 0); }));
+        $$('[data-market-send]', body).forEach((b) => b.addEventListener('click', () => { const n = ownedCache.find((x) => x.id === b.getAttribute('data-market-send')); if (n) void sendToUser(n.id, n.assetName, n.serial); }));
+      } else {
+        const [listedRes, myRes] = await Promise.all([sb.rpc('nft_listed'), fetchMyListings().catch(() => [])]);
+        if (listedRes.error) throw listedRes.error;
+        const listed = (listedRes.data || []).map((row) => ({ id: row.id, assetId: row.asset_id, name: row.name || '', image: nftImageUrl(row.image, row.asset_id || row.id), animation: nftAnimUrl(row.animation), animationKind: nftAnimKind(row.animation), rarity: row.rarity || 'common', serial: Number(row.serial || 0), price: Number(row.price || 0), seller: row.seller || null, collection: row.collection || '' }));
+        const my = myRes || [];
+        if (!listed.length && !my.length) { body.innerHTML = '<div class="empty-hint">На рынке сейчас ничего нет.</div>'; return; }
+        let html = '';
+        if (my.length) html += `<h4 style="margin:6px 0 8px">Мои лоты</h4>${my.map((l) => `<div class="gift-row" style="border-color:#22C55E55">
+            <div class="gift-row-art" style="border-color:#22C55E">${nftArtHtml(l, { style: 'width:56px;height:56px' })}</div>
+            <div class="gift-row-meta"><div class="gift-row-name">${esc(l.name)} <span style="color:${rarityColor(l.rarity)}">#${esc(l.serial)}</span></div><div class="muted small">Ждёт покупателя · ${ic('bolt', 12)} ${l.price}</div></div>
+            <button class="btn btn-ghost btn-sm" data-market-cancel="${esc(l.id)}" type="button">Снять</button>
+          </div>`).join('')}`;
+        if (listed.length) html += `<h4 style="margin:12px 0 8px">Лоты игроков · продавец получит 50% − 2%</h4>${listed.map((l) => `<div class="gift-row">
+            <div class="gift-row-art" style="border-color:${rarityColor(l.rarity)}">${nftArtHtml(l, { style: 'width:56px;height:56px' })}</div>
+            <div class="gift-row-meta"><div class="gift-row-name">${esc(l.name)} <span style="color:${rarityColor(l.rarity)}">#${esc(l.serial)}</span></div><div class="muted small">лот @${esc(l.seller || '—')} · ${ic('bolt', 12)} ${l.price}</div></div>
+            <button class="btn btn-primary btn-sm" data-market-buy="${esc(l.id)}" type="button">Купить</button>
+          </div>`).join('')}`;
+        body.innerHTML = html;
+        $$('[data-market-cancel]', body).forEach((b) => b.addEventListener('click', () => void cancelLot(b.getAttribute('data-market-cancel'))));
+        $$('[data-market-buy]', body).forEach((b) => b.addEventListener('click', () => { const it = listed.find((x) => x.id === b.getAttribute('data-market-buy')); if (it) void buyLot(it); }));
+      }
+    } catch (e) {
+      body.innerHTML = `<div class="empty-hint">Ошибка загрузки: ${esc(e?.message || 'сеть')}</div>`;
+    }
+  }
+  tabs.forEach((b) => b.addEventListener('click', () => setTab(b.getAttribute('data-market-tab'))));
+  if (initialTab) tabs.forEach((b) => b.classList.toggle('active', b.getAttribute('data-market-tab') === initialTab));
+  await load();
+}
+
 async function openGiftShop() {
   const chat = state.activeChat;
   if (!chat) return;
@@ -1615,7 +1812,7 @@ async function openGiftShop() {
         body.innerHTML = `${collectionHeadHtml(activeGroup)}<div class="gift-grid">${activeGroup.items.map((a) => `<button class="gift-tile${a.soldOut ? ' sold' : ''}" data-buy-id="${esc(a.id)}" type="button" ${a.soldOut ? 'disabled' : ''} style="border-color:${rarityColor(a.rarity)}55">
             <div class="gift-tile-art">${nftArtHtml(a, { style: 'width:100%;height:118px' })}<span class="rarity-pill small" style="background:${rarityColor(a.rarity)}">${esc(String(a.rarity || '').toUpperCase())}</span></div>
             <div class="gift-tile-name">${esc(a.name)}</div>
-            <div class="gift-tile-foot"><span class="gift-tile-price">${ic('bolt', 13)} ${esc(a.price)}</span><span class="gift-tile-stock">${a.soldOut ? 'Sold out' : (a.bonus ? ic('gift', 13) : '')}</span></div>
+            <div class="gift-tile-foot"><span class="gift-tile-price">${ic('bolt', 13)} ${esc(a.price)}</span><span class="gift-tile-stock">${a.soldOut ? 'Sold out' : a.unlimited ? '∞' : ('осталось ' + esc(a.available ?? 0))}</span></div>
           </button>`).join('')}</div>`;
         $('[data-gift-back]', body)?.addEventListener('click', () => { activeCollection = null; void load(); });
         $$('[data-buy-id]', body).forEach((btn) => btn.addEventListener('click', () => void buyGiftForPeer(btn.getAttribute('data-buy-id'))));
@@ -2433,6 +2630,7 @@ function appTopbarHtml() {
       <button class="proxy-btn${__PROXY_MODE ? ' proxy-on' : ''}" id="proxyToggleBtn" type="button" title="${__PROXY_MODE ? 'Мост включён — трафик через onreza' : 'Прямой трафик на supabase.co'}" aria-label="Переключить режим моста"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.2" fill="none"><circle cx="12" cy="12" r="9"/>${__PROXY_MODE ? '<line x1="7" y1="7" x2="17" y2="17"/>' : ''}</svg></button>
       <button class="me-chip me-chip-btn" data-open-settings type="button" title="Личный кабинет">${avatarHtml(p, 28)}<span class="me-name">${esc(p.name || p.handle || 'Профиль')}</span></button>
       <span class="balance-chip" title="Баланс Unit">${ic('bolt', 13)} ${Number(p.balance || 0)}</span>
+      <button class="icon-btn" id="marketBtn" type="button" title="Unix Market — NFT" aria-label="Unix Market">${ic('diamond', 17)}</button>
       <button class="icon-btn" data-open-settings type="button" title="Личный кабинет" aria-label="Личный кабинет">${ic('settings', 17)}</button>
       <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Выйти</button>
     </nav>
@@ -2472,6 +2670,7 @@ function startSpentTimer() {
 function bindLogout() {
   $('#logoutBtn')?.addEventListener('click', () => void doLogout());
   $('#proxyToggleBtn')?.addEventListener('click', () => applyProxyMode(!__PROXY_MODE));
+  $('#marketBtn')?.addEventListener('click', () => void openMarket());
   $$('[data-open-settings]').forEach((el) => el.addEventListener('click', () => openSettings()));
 }
 
