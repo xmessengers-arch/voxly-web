@@ -7005,7 +7005,7 @@ function bindSettings() {
     closeSettings();
     void openProfileModal(state.session.user.id);
   });
-  if (sec === 'promo') {
+  if (settingsState.section === 'promo') {
     loadPromoHistory();
     $('#promoActivateBtn', host)?.addEventListener('click', () => void activatePromoWeb());
     $('#promoCodeInput', host)?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); void activatePromoWeb(); } });
