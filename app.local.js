@@ -327,6 +327,7 @@ function stopTimers() {
   stopTypingChannel();
   stopChatRealtime();
   stopChatsRealtime();
+  if (__spentTimer) { clearInterval(__spentTimer); __spentTimer = null; }
 }
 
 /* ------------------------------------------------------------------ */
@@ -390,7 +391,7 @@ async function fetchProfileByHandle(handle) {
   if (!h) return null;
   const { data, error } = await sb
     .from('profiles')
-    .select('id,name,handle,initials,tone,avatar_url,bio,verified,online,last_seen,tier,garland,profile_wallpaper')
+    .select('id,name,handle,initials,tone,avatar_url,bio,verified,online,last_seen,tier,garland,profile_wallpaper,created_at,msg_count,time_spent_seconds')
     .eq('handle', h)
     .limit(1);
   if (error) throw error;
@@ -2454,6 +2455,15 @@ async function doLogout() {
   location.href = url('/');
 }
 
+let __spentTimer = null;
+async function flushSpent() {
+  if (!state.session || document.hidden) return;
+  try { await sb.rpc('add_time_spent', { p_seconds: 45 }); } catch { /* ignore */ }
+}
+function startSpentTimer() {
+  if (__spentTimer) return;
+  __spentTimer = setInterval(() => { void flushSpent(); }, 45000);
+}
 function bindLogout() {
   $('#logoutBtn')?.addEventListener('click', () => void doLogout());
   $('#proxyToggleBtn')?.addEventListener('click', () => applyProxyMode(!__PROXY_MODE));
@@ -3263,7 +3273,7 @@ async function openChat(chatId, replaceUrl = false) {
     try {
       const { data: members } = await sb
         .from('chat_members')
-        .select('profile_id, role, profiles:profile_id(id,name,handle,initials,tone,avatar_url,tier,garland,profile_wallpaper)')
+        .select('profile_id, role, profiles:profile_id(id,name,handle,initials,tone,avatar_url,tier,garland,profile_wallpaper,created_at,msg_count,time_spent_seconds)')
         .eq('chat_id', chatId);
       for (const m of members || []) {
         const pr = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
@@ -3309,7 +3319,7 @@ async function openChat(chatId, replaceUrl = false) {
           state.peerNfts = [];
         }
         try {
-          const { data: pr } = await sb.from('profiles').select('id,name,handle,initials,tone,avatar_url,verified,online,last_seen,tier,garland,profile_wallpaper').eq('id', peerId).maybeSingle();
+          const { data: pr } = await sb.from('profiles').select('id,name,handle,initials,tone,avatar_url,verified,online,last_seen,tier,garland,profile_wallpaper,created_at,msg_count,time_spent_seconds').eq('id', peerId).maybeSingle();
           if (pr) {
             state.chatMembers.set(peerId, pr);
             chat.tier = pr.tier || null;
@@ -4521,7 +4531,7 @@ async function openGroupMembersModal() {
   try {
     const { data: members, error } = await sb
       .from('chat_members')
-      .select('profile_id, role, profiles:profile_id(id,name,handle,initials,tone,avatar_url,tier,garland,verified,online)')
+      .select('profile_id, role, profiles:profile_id(id,name,handle,initials,tone,avatar_url,tier,garland,verified,online,created_at,msg_count,time_spent_seconds)')
       .eq('chat_id', chat.id);
     if (error) throw error;
     const rows = members || [];
@@ -6083,6 +6093,43 @@ const WEB_BADGES = [
   { id: 'booster', label: 'Booster', color: '#A855F7', hint: 'Активный Unit Plus' },
   { id: 'legend', label: 'Legend', color: '#F97316', hint: 'Легенда проекта' },
 ];
+
+/* Достижения профиля: выдаются автоматически по данным аккаунта */
+const ACH_BADGE_BASE = SUPABASE_URL + '/storage/v1/object/public/voxly-media/badges/';
+const ACH_AGE_BADGES = [
+  { years: 1, key: 'age-1', label: 'Новенький', color: '#60A5FA', hint: '1 год с Voxly' },
+  { years: 2, key: 'age-2', label: 'Свояк', color: '#34D399', hint: '2 года с Voxly' },
+  { years: 3, key: 'age-3', label: 'Старожил', color: '#F59E0B', hint: '3 года с Voxly' },
+  { years: 4, key: 'age-4', label: 'Ветеран', color: '#CBD5E1', hint: '4 года с Voxly' },
+  { years: 5, key: 'age-5', label: 'Хранитель', color: '#FBBF24', hint: '5 лет с Voxly' },
+  { years: 6, key: 'age-6', label: 'Легенда', color: '#C084FC', hint: '6 лет с Voxly' },
+  { years: 7, key: 'age-7', label: 'Маэстро', color: '#FB7185', hint: '7 лет с Voxly' },
+  { years: 8, key: 'age-8', label: 'Бессмертный', color: '#F97316', hint: '8 лет с Voxly' },
+];
+const ACH_ACTIV_MESSAGES = 100;
+const ACH_TIME_LORD_SECONDS = 450 * 3600;
+
+function achievementBadges(p) {
+  const out = [];
+  if (!p) return out;
+  const created = p.created_at ? new Date(p.created_at).getTime() : 0;
+  if (created) {
+    const years = (Date.now() - created) / (365.25 * 24 * 3600 * 1000);
+    let best = null;
+    for (const a of ACH_AGE_BADGES) if (years >= a.years) best = a;
+    if (best) out.push(best);
+  }
+  if (String(p.tier || '') === 'unit_plus') out.push({ key: 'voxly-plus', label: 'Voxly Plus', color: '#FACC15', hint: 'Активная подписка Voxly Plus' });
+  if (Number(p.time_spent_seconds || 0) >= ACH_TIME_LORD_SECONDS) out.push({ key: 'time-lord', label: 'Повелитель времени', color: '#A78BFA', hint: '450 часов в мессенджере Voxly' });
+  if (Number(p.msg_count || 0) >= ACH_ACTIV_MESSAGES) out.push({ key: 'aktiv', label: 'Актив', color: '#22D3EE', hint: '100+ сообщений в чатах Voxly' });
+  return out.map((b) => ({ ...b, icon: ACH_BADGE_BASE + b.key + '.png' }));
+}
+
+function achievementBadgesHtml(p, size = 18) {
+  const list = achievementBadges(p);
+  if (!list.length) return '';
+  return `<span class="ach-badges">${list.map((b) => `<img class="ach-badge" src="${esc(b.icon)}" width="${size}" height="${size}" alt="${esc(b.label)}" title="${esc(b.label)} — ${esc(b.hint)}" loading="lazy" draggable="false" style="--sc:${b.color}" />`).join('')}</span>`;
+}
 
 const SETTINGS_SECTIONS = [
   { id: 'profile', label: 'Профиль', icon: 'user' },
