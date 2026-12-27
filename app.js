@@ -67,6 +67,10 @@ const ICON_PATHS = {
   link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
   phone: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 18h.01"/>',
   video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8z"/>',
+  gamepad: '<path d="M6 11h4M8 9v4"/><path d="M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59c-.06.62-.24 1.82-.44 2.75a18 18 0 0 0-.26 2.92 2 2 0 0 0 2 2c1.5 0 2.5-1 3-2h5.5c.5 1 1.5 2 3 2a2 2 0 0 0 2-2 18 18 0 0 0-.26-2.92c-.2-.93-.38-2.13-.44-2.75A4 4 0 0 0 17.32 5z"/>',
+  radio: '<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/>',
+  mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',
+  monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
   bot: '<path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
@@ -6518,33 +6522,120 @@ function settingsAboutHtml(isPlus) {
   </section>`;
 }
 
+function wcStreamDefaults() {
+  return { enabled: false, tomatoes: true, chatFilter: true, background: 'none', reminder: true, title: '', category: 'game', countdown: 3, showChat: true, showViewers: true, alerts: true, hidePersonal: false, muteSounds: false, watermark: true, tomatoLimit: 0 };
+}
+function wcGameDefaults() {
+  return { enabled: false, autostatus: true, autoreply: false, autoreplyText: 'Сейчас в игре, отвечу позже 🙂', reminder: true, dnd: false, startMuted: false, hotkeys: true, overlay: true, compactScene: false, showTimer: true, showActivity: true, showWidgets: true, accent: 'indigo', favoriteGame: '' };
+}
+function wcStreamCfg() {
+  const d = wcStreamDefaults();
+  const out = Object.assign({}, d);
+  try {
+    for (const k of Object.keys(d)) {
+      const raw = localStorage.getItem(k === 'background' ? 'voxly_stream_bg' : 'voxly_stream_' + k);
+      if (raw == null) continue;
+      if (typeof d[k] === 'boolean') out[k] = raw === '1' || raw === 'true';
+      else if (typeof d[k] === 'number') { const n = Number(raw); if (!Number.isNaN(n)) out[k] = n; }
+      else out[k] = raw;
+    }
+  } catch (e) { /* ignore */ }
+  return out;
+}
+function wcGameCfg() {
+  const d = wcGameDefaults();
+  const out = Object.assign({}, d);
+  try {
+    for (const k of Object.keys(d)) {
+      const raw = localStorage.getItem('voxly_game_' + k);
+      if (raw == null) continue;
+      if (typeof d[k] === 'boolean') out[k] = raw === '1' || raw === 'true';
+      else out[k] = raw;
+    }
+  } catch (e) { /* ignore */ }
+  return out;
+}
+function wcSaveCfg(prefix, key, value) {
+  try {
+    const storeKey = key === 'background' && prefix === 'voxly_stream_' ? 'voxly_stream_bg' : prefix + key;
+    localStorage.setItem(storeKey, typeof value === 'boolean' ? (value ? '1' : '0') : String(value));
+  } catch (e) { /* ignore */ }
+}
+const WC_STREAM_CATS = [['game', 'Игры'], ['chat', 'Общение'], ['creative', 'Творчество'], ['study', 'Учёба'], ['other', 'Другое']];
+const WC_GAME_ACCENTS = [['indigo', 'Индиго'], ['cyan', 'Неон'], ['lime', 'Лайм'], ['pink', 'Розовый']];
+const WC_BG_IDS = ['none', 'blur', 'gradient', 'stars'];
+
+function wcToggleRow(label, sub, attr, key, val, disabled) {
+  const inp = disabled || !attr
+    ? '<input type="checkbox" checked disabled />'
+    : '<input type="checkbox" ' + attr + '="' + key + '"' + (val ? ' checked' : '') + ' />';
+  return '<div class="set-row"><span class="set-row-copy"><span class="set-row-title">' + label + '</span><span class="set-row-sub">' + sub + '</span></span><span class="switch">' + inp + '<span class="switch-ui"></span></span></div>';
+}
+function wcSelectRow(label, sub, attr, key, val, options) {
+  const opts = options.map(([v, txt]) => '<option value="' + esc(String(v)) + '"' + (String(v) === String(val) ? ' selected' : '') + '>' + esc(txt) + '</option>').join('');
+  return '<div class="set-row"><span class="set-row-copy"><span class="set-row-title">' + label + '</span><span class="set-row-sub">' + sub + '</span></span><select ' + attr + '="' + key + '" style="padding:4px 8px;border-radius:8px;background:var(--surface2,#1a1a2a);color:inherit">' + opts + '</select></div>';
+}
+function wcTextRow(label, sub, attr, key, val, ph) {
+  return '<div class="set-row"><span class="set-row-copy"><span class="set-row-title">' + label + '</span><span class="set-row-sub">' + sub + '</span></span><input type="text" ' + attr + '="' + key + '" value="' + esc(val || '') + '" placeholder="' + esc(ph || '') + '" maxlength="120" style="padding:5px 8px;border-radius:8px;background:var(--surface2,#1a1a2a);color:inherit;border:1px solid var(--border,#333);width:190px" /></div>';
+}
+
 function settingsStreamModeHtml(p, isPlus) {
   if (!isPlus) return '<section class="set-card"><div class="set-card-title">Стримовый режим</div><p class="muted small">Доступно только с подпиской Voxly Plus.</p></section>';
-  const st = (window.__streamSettings = window.__streamSettings || { tomatoes: true, chatFilter: true, background: 'none', reminder: true });
-  return `<section class="set-card">
-    <div class="set-card-title">Стримовый режим <span class="plus-pill">Plus</span></div>
-    <div class="set-rows">
-      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Помидоры</span><span class="set-row-sub">Зрители могут закидать стрим помидорами</span></span><span class="switch"><input type="checkbox" data-stream="tomatoes"${st.tomatoes ? ' checked' : ''} /><span class="switch-ui"></span></span></div>
-      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">ИИ-фильтр чата</span><span class="set-row-sub">Следит за матами в чате стрима</span></span><span class="switch"><input type="checkbox" data-stream="chatFilter"${st.chatFilter ? ' checked' : ''} /><span class="switch-ui"></span></span></div>
-      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Тихий стрим</span><span class="set-row-sub">Анти-крик: громкие вопли приглушаются (всегда включён)</span></span><span class="switch"><input type="checkbox" checked disabled /><span class="switch-ui"></span></span></div>
-      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Задний фон веб-камеры</span><span class="set-row-sub">Заменяет фон, когда демка выключена</span></span><select id="setStreamBg" style="padding:4px 8px;border-radius:8px;background:var(--surface2,#1a1a2a);color:inherit"><option value="none">Нет</option><option value="blur">Размытие</option><option value="gradient">Градиент</option></select></div>
-      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Напоминание об отдыхе</span><span class="set-row-sub">Каждые 40 минут — пора отдохнуть</span></span><span class="switch"><input type="checkbox" data-stream="reminder"${st.reminder ? ' checked' : ''} /><span class="switch-ui"></span></span></div>
-    </div>
-    <p class="muted small">Работает только в голосовых комнатах серверов. Задний фон веб-камеры заменяет фон, когда демка выключена.</p>
-  </section>`;
+  const st = (window.__streamSettings = wcStreamCfg());
+  const isCustomBg = WC_BG_IDS.indexOf(String(st.background || 'none')) < 0;
+  const bgSelect = '<select id="setStreamBg" style="padding:4px 8px;border-radius:8px;background:var(--surface2,#1a1a2a);color:inherit">' +
+    '<option value="none"' + (!isCustomBg && st.background === 'none' ? ' selected' : '') + '>Нет</option>' +
+    '<option value="blur"' + (!isCustomBg && st.background === 'blur' ? ' selected' : '') + '>Размытие</option>' +
+    '<option value="gradient"' + (!isCustomBg && st.background === 'gradient' ? ' selected' : '') + '>Градиент</option>' +
+    '<option value="stars"' + (!isCustomBg && st.background === 'stars' ? ' selected' : '') + '>Звёзды</option>' +
+    '<option value="__custom"' + (isCustomBg ? ' selected' : '') + '>Своя картинка</option></select>';
+  return '<section class="set-card">' +
+    '<div class="set-card-title">Стримовый режим <span class="plus-pill">Plus</span></div>' +
+    '<div class="set-rows">' +
+    wcToggleRow('Стримовый режим', 'Включить стрим на сервере', 'data-stream', 'enabled', st.enabled) +
+    wcTextRow('Название эфира', 'Показывается на сцене стрима', 'data-stream-text', 'title', st.title, 'Например: Вечерний стрим') +
+    wcSelectRow('Категория', 'Тема эфира', 'data-stream-select', 'category', st.category, WC_STREAM_CATS) +
+    wcSelectRow('Отсчёт перед эфиром', 'Обратный отсчёт перед демкой экрана', 'data-stream-select', 'countdown', st.countdown, [[0, 'Выкл'], [3, '3 сек'], [5, '5 сек'], [10, '10 сек']]) +
+    wcToggleRow('Помидоры', 'Зрители могут закидать стрим помидорами', 'data-stream', 'tomatoes', st.tomatoes) +
+    wcSelectRow('Лимит помидоров', 'Сколько помидоров обрабатывать в минуту', 'data-stream-select', 'tomatoLimit', st.tomatoLimit, [[0, 'Без лимита'], [5, '5/мин'], [10, '10/мин'], [20, '20/мин']]) +
+    wcToggleRow('ИИ-фильтр чата', 'Следит за матами в чате стрима', 'data-stream', 'chatFilter', st.chatFilter) +
+    wcToggleRow('Оповещения о зрителях', 'Всплывает, когда кто-то зашёл на стрим', 'data-stream', 'alerts', st.alerts) +
+    wcToggleRow('Счётчик зрителей', 'Показывать количество людей на сцене', 'data-stream', 'showViewers', st.showViewers) +
+    wcToggleRow('Чат на сцене', 'Строка последнего сообщения на сцене', 'data-stream', 'showChat', st.showChat) +
+    wcToggleRow('Тихий стрим', 'Анти-крик: громкие вопли приглушаются (всегда включён)', '', '', true, true) +
+    wcToggleRow('Скрывать личные данные', 'Как Streamer Mode в Discord: прячет e-mail и личные поля', 'data-stream', 'hidePersonal', st.hidePersonal) +
+    wcToggleRow('Тихие уведомления', 'Без звука и вибрации, пока идёт стрим', 'data-stream', 'muteSounds', st.muteSounds) +
+    wcToggleRow('Водяной знак Voxly', 'Логотип на сцене стрима', 'data-stream', 'watermark', st.watermark) +
+    wcToggleRow('Напоминание об отдыхе', 'Каждые 40 минут — пора отдохнуть', 'data-stream', 'reminder', st.reminder) +
+    '<div class="set-row"><span class="set-row-copy"><span class="set-row-title">Задний фон веб-камеры</span><span class="set-row-sub">Заменяет фон, когда демка выключена</span></span>' + bgSelect + '</div>' +
+    '<div class="set-row"><span class="set-row-copy"><span class="set-row-title">Своя картинка фона</span><span class="set-row-sub">URL изображения для фона веб-камеры</span></span><input type="text" id="setStreamBgUrl" value="' + esc(isCustomBg ? String(st.background) : '') + '" placeholder="https://…/bg.jpg" style="padding:5px 8px;border-radius:8px;background:var(--surface2,#1a1a2a);color:inherit;border:1px solid var(--border,#333);width:190px" /></div>' +
+    '</div>' +
+    '<p class="muted small">Работает только в голосовых комнатах серверов. Задний фон веб-камеры заменяет фон, когда демка выключена.</p>' +
+    '</section>';
 }
 function settingsGameModeHtml(p) {
-  const g = (window.__gameSettings = window.__gameSettings || { enabled: false, autostatus: true, autoreply: false, reminder: true });
-  return `<section class="set-card">
-    <div class="set-card-title">Игровой режим</div>
-    <div class="set-rows">
-      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Игровой режим</span><span class="set-row-sub">Сцена сервера и виджеты</span></span><span class="switch"><input type="checkbox" data-game="enabled"${g.enabled ? ' checked' : ''} /><span class="switch-ui"></span></span></div>
-      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Статус «играет в …»</span><span class="set-row-sub">Показывать в профиле, во что играешь</span></span><span class="switch"><input type="checkbox" data-game="autostatus"${g.autostatus ? ' checked' : ''} /><span class="switch-ui"></span></span></div>
-      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Автоответчик</span><span class="set-row-sub">Отвечать за тебя, пока играешь</span></span><span class="switch"><input type="checkbox" data-game="autoreply"${g.autoreply ? ' checked' : ''} /><span class="switch-ui"></span></span></div>
-      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Напоминание об отдыхе</span><span class="set-row-sub">Каждые 40 минут — пора отдохнуть</span></span><span class="switch"><input type="checkbox" data-game="reminder"${g.reminder ? ' checked' : ''} /><span class="switch-ui"></span></span></div>
-    </div>
-    <p class="muted small">Доступно всем. Работает в голосовых комнатах серверов.</p>
-  </section>`;
+  const g = (window.__gameSettings = wcGameCfg());
+  return '<section class="set-card">' +
+    '<div class="set-card-title">Игровой режим</div>' +
+    '<div class="set-rows">' +
+    wcToggleRow('Игровой режим', 'Сцена сервера и виджеты', 'data-game', 'enabled', g.enabled) +
+    wcToggleRow('Игровой оверлей', 'Панель сцены и говорящих поверх комнаты', 'data-game', 'overlay', g.overlay) +
+    wcToggleRow('Компактная сцена', 'Только маленькие аватарки участников', 'data-game', 'compactScene', g.compactScene) +
+    wcToggleRow('Таймер игры', 'Показывать «играю уже …» в комнате', 'data-game', 'showTimer', g.showTimer) +
+    wcToggleRow('Название игры на сцене', 'Показывать, во что играешь, в комнате', 'data-game', 'showActivity', g.showActivity) +
+    wcToggleRow('Мини-виджеты', 'Говорящие, чат, блокнот, таймер, переводчик', 'data-game', 'showWidgets', g.showWidgets) +
+    wcSelectRow('Подсветка сцены', 'Цвет игровой сцены', 'data-game-select', 'accent', g.accent, WC_GAME_ACCENTS) +
+    wcToggleRow('Входить с выключенным микрофоном', 'Автоматически мьютиться при входе в комнату', 'data-game', 'startMuted', g.startMuted) +
+    wcToggleRow('Игровые хоткеи', 'Shift+2/A/1/0+T/3 — виджеты, Ctrl+0+Z+O — отдых', 'data-game', 'hotkeys', g.hotkeys) +
+    wcToggleRow('Статус «играет в …»', 'Показывать в профиле, во что играешь', 'data-game', 'autostatus', g.autostatus) +
+    wcTextRow('Любимая игра', 'Для быстрого статуса «играет в …»', 'data-game-text', 'favoriteGame', g.favoriteGame, 'Например: Dota 2') +
+    wcToggleRow('Не беспокоить в игре', 'Без звука и вибрации от сообщений и звонков', 'data-game', 'dnd', g.dnd) +
+    wcToggleRow('Автоответчик', 'Отвечать за тебя, пока играешь', 'data-game', 'autoreply', g.autoreply) +
+    wcTextRow('Текст автоответчика', 'Что отвечать, пока играешь', 'data-game-text', 'autoreplyText', g.autoreplyText, 'Сейчас в игре…') +
+    wcToggleRow('Напоминание об отдыхе', 'Каждые 40 минут — пора отдохнуть', 'data-game', 'reminder', g.reminder) +
+    '</div>' +
+    '<p class="muted small">Доступно всем. Работает в голосовых комнатах серверов.</p>' +
+    '</section>';
 }
 
 function renderSettings() {
@@ -6631,9 +6722,25 @@ function bindSettings() {
   $('#setProfileSave', host)?.addEventListener('click', () => void saveProfileFromSettings());
   $('#setAvatarInput', host)?.addEventListener('change', (e) => void uploadAvatarFromSettings(e.target.files?.[0]));
   host.querySelectorAll('[data-badge]').forEach((b) => b.addEventListener('click', () => void toggleBadgeFromSettings(b.getAttribute('data-badge'))));
-  const bgSel = host.querySelector('#setStreamBg'); if (bgSel) { try { bgSel.value = localStorage.getItem('voxly_stream_bg') || 'none'; } catch {} bgSel.addEventListener('change', () => { try { localStorage.setItem('voxly_stream_bg', bgSel.value); } catch {} }); }
-  host.querySelectorAll('[data-stream]').forEach((c) => c.addEventListener('change', () => { const k = c.getAttribute('data-stream'); window.__streamSettings = window.__streamSettings || {}; window.__streamSettings[k] = c.checked; try { localStorage.setItem('voxly_stream_' + k, c.checked ? '1' : '0'); } catch {} }));
-  host.querySelectorAll('[data-game]').forEach((c) => c.addEventListener('change', () => { const k = c.getAttribute('data-game'); window.__gameSettings = window.__gameSettings || {}; window.__gameSettings[k] = c.checked; try { localStorage.setItem('voxly_game_' + k, c.checked ? '1' : '0'); } catch {} }));
+  const bgSel = host.querySelector('#setStreamBg'); if (bgSel) {
+    const curBg = String(wcStreamCfg().background || 'none');
+    bgSel.value = WC_BG_IDS.indexOf(curBg) < 0 ? '__custom' : curBg;
+    bgSel.addEventListener('change', () => {
+      if (bgSel.value === '__custom') {
+        const u = host.querySelector('#setStreamBgUrl');
+        const url = u && u.value.trim() ? u.value.trim() : 'none';
+        wcSaveCfg('voxly_stream_', 'background', url);
+      } else wcSaveCfg('voxly_stream_', 'background', bgSel.value);
+      window.__streamSettings = wcStreamCfg();
+    });
+  }
+  const bgUrl = host.querySelector('#setStreamBgUrl'); if (bgUrl) bgUrl.addEventListener('change', () => { const v = bgUrl.value.trim(); if (v) wcSaveCfg('voxly_stream_', 'background', v); window.__streamSettings = wcStreamCfg(); });
+  host.querySelectorAll('[data-stream]').forEach((c) => c.addEventListener('change', () => { const k = c.getAttribute('data-stream'); wcSaveCfg('voxly_stream_', k, c.checked); window.__streamSettings = wcStreamCfg(); }));
+  host.querySelectorAll('[data-game]').forEach((c) => c.addEventListener('change', () => { const k = c.getAttribute('data-game'); wcSaveCfg('voxly_game_', k, c.checked); window.__gameSettings = wcGameCfg(); }));
+  host.querySelectorAll('[data-stream-select]').forEach((s) => s.addEventListener('change', () => { const k = s.getAttribute('data-stream-select'); const v = /^\d+$/.test(s.value) ? Number(s.value) : s.value; wcSaveCfg('voxly_stream_', k, v); window.__streamSettings = wcStreamCfg(); }));
+  host.querySelectorAll('[data-game-select]').forEach((s) => s.addEventListener('change', () => { const k = s.getAttribute('data-game-select'); wcSaveCfg('voxly_game_', k, s.value); window.__gameSettings = wcGameCfg(); }));
+  host.querySelectorAll('[data-stream-text]').forEach((i) => i.addEventListener('change', () => { const k = i.getAttribute('data-stream-text'); wcSaveCfg('voxly_stream_', k, i.value.trim().slice(0, 60)); window.__streamSettings = wcStreamCfg(); }));
+  host.querySelectorAll('[data-game-text]').forEach((i) => i.addEventListener('change', () => { const k = i.getAttribute('data-game-text'); wcSaveCfg('voxly_game_', k, i.value.trim().slice(0, 120)); window.__gameSettings = wcGameCfg(); }));
   host.querySelectorAll('[data-theme-choice]').forEach((b) =>
     b.addEventListener('click', () => {
       setWebPrefs({ theme: b.getAttribute('data-theme-choice') });
@@ -6886,7 +6993,7 @@ async function boot() {
 const wc = { call: null, pc: null, local: null, remote: null, screen: null, outgoingVideo: null, screenCanvas: null, room: null, to: null, isCaller: false, muted: false, camOn: true, sharing: false, seq: 0, poll: null, ringPoll: null, channel: null, iceQ: [], remoteSet: false, bgCleanup: null };
 
 function wcEl() { return document.getElementById('wcOverlay'); }
-function wcGetBg() { try { return localStorage.getItem('voxly_stream_bg') || 'none'; } catch { return 'none'; } }
+function wcGetBg() { return String(wcStreamCfg().background || 'none'); }
 
 function wcRender(stateText) {
   let el = wcEl();
@@ -6896,7 +7003,7 @@ function wcRender(stateText) {
     el.className = 'wc-overlay';
     el.innerHTML = '<div class="wc-box">' +
       '<div class="wc-title" id="wcTitle">Звонок</div>' +
-      '<div class="wc-videos"><video id="wcRemote" autoplay playsinline></video><video id="wcLocal" autoplay playsinline muted></video></div>' +
+      '<div class="wc-videos"><video id="wcRemote" autoplay playsinline></video><video id="wcLocal" autoplay playsinline muted></video><div id="wcWatermark" style="display:none;position:absolute;right:12px;bottom:12px;font-size:11px;font-weight:800;letter-spacing:1px;color:rgba(255,255,255,.55);pointer-events:none">VOXLY</div></div>' +
       '<div class="wc-status" id="wcStatus"></div>' +
       '<div class="wc-controls" id="wcControls"></div>' +
       '</div>';
@@ -6904,6 +7011,10 @@ function wcRender(stateText) {
   }
   const st = document.getElementById('wcStatus');
   if (st && stateText) st.textContent = stateText;
+  const wcfg = wcStreamCfg();
+  const wt = document.getElementById('wcWatermark');
+  if (wt) wt.style.display = (wcfg.enabled && wcfg.watermark) ? '' : 'none';
+  if (wcfg.enabled && wcfg.title) { const ttl = document.getElementById('wcTitle'); if (ttl && stateText && stateText.indexOf('Соединение') === 0) ttl.textContent = 'Звонок · ' + wcfg.title; }
   const ctr = document.getElementById('wcControls');
   if (!ctr) return;
   const b = (id, txt, cls) => '<button type="button" class="wc-btn ' + (cls || '') + '" data-wc="' + id + '">' + txt + '</button>';
@@ -7169,6 +7280,12 @@ async function wcToggleScreen() {
   }
   try {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { toast('Демонстрация экрана не поддерживается', 'error'); return; }
+    const scfg = wcStreamCfg();
+    const cd = scfg.enabled ? Number(scfg.countdown) || 0 : 0;
+    if (cd > 0) {
+      for (let i = cd; i > 0; i--) { wcRender('Эфир начнётся через ' + i + '…'); await new Promise((r) => setTimeout(r, 1000)); }
+      wcRender('Запуск демки…');
+    }
     const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
     wc.screen = stream; wc.sharing = true;
     const track = stream.getVideoTracks()[0];
