@@ -2616,6 +2616,7 @@ function appTopbarHtml() {
     <nav class="topbar-right">
       <button class="me-chip me-chip-btn" data-open-settings type="button" title="Личный кабинет">${avatarHtml(p, 28)}<span class="me-name">${esc(p.name || p.handle || 'Профиль')}</span></button>
       <span class="balance-chip" title="Баланс Unit">${ic('bolt', 13)} ${Number(p.balance || 0)}</span>
+      ${window.__vxExtras && typeof window.__vxExtras.topbarHtml === 'function' ? window.__vxExtras.topbarHtml() : ''}
       <button class="icon-btn" id="marketBtn" type="button" title="Unix Market — NFT" aria-label="Unix Market">${ic('diamond', 17)}</button>
       <button class="icon-btn" data-open-settings type="button" title="Личный кабинет" aria-label="Личный кабинет">${ic('settings', 17)}</button>
       <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Выйти</button>
