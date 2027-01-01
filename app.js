@@ -133,7 +133,7 @@ function ic(name, size = 18, cls = '') {
   return `<svg class="ico${cls ? ' ' + cls : ''}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }
 
-const ROUTE_MARKERS = new Set(['user', 'u', 'group', 'g', 'grup', 'channel', 'k', 'chat', 'bot', 'b', 'server', 's', 'app', 'login', 'signup', 'register', 'dl']);
+const ROUTE_MARKERS = new Set(['user', 'u', 'group', 'g', 'grup', 'channel', 'k', 'chat', 'bot', 'b', 'server', 's', 'app', 'login', 'signup', 'register', 'referalprogramm', 'dl']);
 
 const ECSR_URL = ecsrUrl();
 
@@ -2158,6 +2158,7 @@ async function route() {
   if (first === 'user' || first === 'u') return renderUserCard(stripAt(segs[1] || ''));
   if (['group', 'g', 'grup', 'channel', 'k', 'chat'].includes(first)) return renderGroupCard(stripAt(segs[1] || ''));
   if (first === 'bot' || first === 'b') return renderBotCard(stripAt(segs[1] || ''));
+  if (first === 'referalprogramm') return renderReferralProgram(segs[1] || '', segs[2] || '');
   if (first === 'server' || first === 's') return renderServerCard(stripServerRef(segs[1] || ''));
   if (first === 'dl') return renderDownload();
   return renderNotFound();
@@ -2795,13 +2796,19 @@ async function renderBotCard(handle) {
     }
   }
   const deep = deepBot(botInfo?.handle || handle);
+  let refProg = null;
   if (botInfo) {
+    try {
+      const { data: rp } = await sb.rpc('bot_referral_program_by_handle', { p_handle: botInfo.handle || handle });
+      if (rp && typeof rp === 'object') refProg = rp;
+    } catch { refProg = null; }
     document.title = `${botInfo.name || handle} — бот Voxly`;
     setHtml(
       cardShell(`
         ${avatarHtml(botInfo, 96, true)}
         <h1>${esc(botInfo.name || '@' + handle)}</h1>
         <div class="handle">@${esc(botInfo.handle || handle)} · бот</div>
+        ${refProg ? `<div class="vx-ref-card" style="text-align:left;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:14px;padding:12px;margin:10px 0"><div style="font-weight:700;display:flex;align-items:center;gap:6px">${ic('gift', 15)} Реферальная программа</div><div class="muted small">${esc(refProg.title || 'Реферальная программа')} · награда пригласившему ${Number(refProg.reward) || 0} Units</div><p class="bio" style="white-space:pre-wrap">${esc(refProg.terms || 'Условия не указаны.')}</p><div class="card-actions"><button class="btn btn-primary btn-block" id="botRefJoinBtn" type="button">Участвовать</button></div><div id="botRefLink" class="hint" style="display:none"></div></div>` : ''}
         ${botInfo.description ? `<p class="bio">${esc(botInfo.description)}</p>` : ''}
         <div class="card-actions">
           <a class="btn btn-primary btn-block" href="${esc(deep)}">Открыть в Voxly</a>
@@ -2810,6 +2817,7 @@ async function renderBotCard(handle) {
         <p class="hint">Бот откроется в приложении Voxly.</p>
       `),
     );
+    bindBotRefJoin(refProg);
     bindCopyLink();
     maybeAutoOpenApp(deep);
     return;
@@ -2837,6 +2845,136 @@ async function renderBotCard(handle) {
 /* ------------------------------------------------------------------ */
 /*  Страница сервера (ссылка-визитка)                                  */
 /* ------------------------------------------------------------------ */
+
+
+/* ================= Реферальные программы ботов ================= */
+
+async function renderReferralProgram(noRaw, refRaw) {
+  const no = parseInt(String(noRaw || '').replace(/\D/g, ''), 10);
+  const ref = String(refRaw || '').trim();
+  document.title = 'Реферальная программа — Voxly';
+  setHtml(cardShell(`<div class="muted">Загружаем программу…</div>`));
+  let prog = null;
+  if (no > 0) {
+    try { const { data } = await sb.rpc('bot_referral_program', { p_program_no: no }); prog = data || null; } catch { prog = null; }
+  }
+  const refOk = /^[0-9a-f-]{36}$/i.test(ref);
+  if (!prog || !refOk) {
+    setHtml(cardShell(`
+      <div class="placeholder">${ic('gift', 40)}</div>
+      <h1>Реферальная программа</h1>
+      <p class="muted">Программа не найдена или выключена, либо ссылка неполная.</p>
+      <div class="card-actions"><a class="btn btn-primary btn-block" href="${url('/')}">На главную</a></div>
+    `));
+    return;
+  }
+  setHtml(cardShell(`
+    <div class="placeholder" style="padding:0;background:none">${avatarHtml({ name: prog.bot_name, handle: prog.bot_handle, initials: prog.bot_initials, tone: prog.bot_tone, avatar_url: prog.bot_avatar_url }, 88, true)}</div>
+    <h1>${esc(prog.title || 'Реферальная программа')}</h1>
+    <div class="handle">@${esc(prog.bot_handle || '')} · бот Voxly${prog.owner_handle ? ' · от @' + esc(prog.owner_handle) : ''}</div>
+    ${prog.terms ? `<p class="bio" style="white-space:pre-wrap">${esc(prog.terms)}</p>` : ''}
+    <div class="channel-meta">Награда пригласившему: <b>${Number(prog.reward) || 0} Units</b> · участников: ${Number(prog.participants) || 0}</div>
+    <div id="refStatus" style="margin:8px 0"></div>
+    <div class="card-actions">
+      <button class="btn btn-primary btn-block" id="refAcceptBtn" type="button">Согласиться и участвовать</button>
+      <a class="btn btn-ghost btn-block" href="${esc(deepBot(prog.bot_handle || ''))}">Открыть в приложении Voxly</a>
+      <a class="btn btn-ghost btn-block" href="${url('/bot/@' + encodeURIComponent(prog.bot_handle || ''))}">Страница бота</a>
+    </div>
+    <p class="hint">После согласия награда уйдёт пригласившему. В приложении Voxly открой чат с ботом и отправь /start — бот получит твой юзернейм.</p>
+  `));
+  const btn = $('#refAcceptBtn');
+  if (btn) btn.addEventListener('click', async () => {
+    if (!state.session) {
+      location.href = url('/login') + '?next=' + encodeURIComponent(location.pathname);
+      return;
+    }
+    btn.disabled = true;
+    const box = $('#refStatus');
+    try {
+      const { data, error } = await sb.rpc('bot_referral_accept', { p_program_no: no, p_referrer: ref });
+      if (error) throw error;
+      if (!data || data.ok !== true) {
+        if (box) box.innerHTML = `<div class="muted">${esc((data && data.description) || 'Не удалось принять приглашение')}</div>`;
+        btn.disabled = false;
+        return;
+      }
+      if (box) box.innerHTML = `<div class="muted">Готово! Награда ${Number(data.reward) || 0} Units начислена пригласившему. Открой приложение Voxly — бот получит /start.</div>`;
+      btn.hidden = true;
+      toast('Приглашение принято');
+      maybeAutoOpenApp(deepBot(prog.bot_handle || ''));
+    } catch (e) {
+      if (box) box.innerHTML = `<div class="muted">${esc(String((e && e.message) || e))}</div>`;
+      btn.disabled = false;
+    }
+  });
+}
+
+function bindBotRefJoin(prog) {
+  const btn = $('#botRefJoinBtn');
+  if (!btn || !prog) return;
+  btn.addEventListener('click', async () => {
+    if (!state.session) {
+      location.href = url('/login') + '?next=' + encodeURIComponent(location.pathname);
+      return;
+    }
+    btn.disabled = true;
+    try {
+      const { data, error } = await sb.rpc('bot_referral_join', { p_program_no: Number(prog.program_no) });
+      if (error) throw error;
+      if (!data || data.ok !== true) { toast((data && data.description) || 'Не удалось получить ссылку', 'error'); btn.disabled = false; return; }
+      const box = $('#botRefLink');
+      if (box) { box.style.display = 'block'; box.innerHTML = `Твоя ссылка: <code style="word-break:break-all">${esc(data.link)}</code>`; }
+      try { await navigator.clipboard.writeText(data.link); toast('Ссылка скопирована'); } catch { toast('Ссылка готова'); }
+    } catch (e) { toast(String((e && e.message) || e), 'error'); btn.disabled = false; }
+  });
+}
+
+function openBotReferralEditor(bot) {
+  const wrap = openModal('Реферальная программа — @' + (bot.handle || ''), '<div class="muted small">Загружаем…</div>', { wide: true });
+  const body = wrap.querySelector('.modal-body');
+  let prog = null;
+  let stats = { referrals: 0, earned: 0 };
+  const render = () => {
+    body.innerHTML = `
+      <p class="muted small">Участники получают ссылку <code>https://voxly.qurty.ru/referalprogramm/&lt;номер&gt;/&lt;их uuid&gt;</code>. Когда друг согласится, пригласивший получает награду в Units — списывается с баланса владельца программы (владелец бота @${esc(bot.handle || '')}).</p>
+      ${prog ? `<div class="muted small">Номер программы: <b>#${esc(String(prog.program_no))}</b> · рефералов: <b>${Number(stats.referrals) || 0}</b> · выплачено: <b>${Number(stats.earned) || 0}</b> Units · ${prog.enabled ? 'включена' : 'выключена'}</div>` : '<div class="muted small">Программа ещё не создана.</div>'}
+      <div class="set-rows" style="margin-top:10px">
+        <input class="set-input" id="botRefTitle" type="text" placeholder="Название программы" maxlength="60" value="${esc(prog ? prog.title : 'Реферальная программа')}" />
+        <textarea class="set-input" id="botRefTerms" placeholder="Условия программы" maxlength="1000" rows="4">${esc(prog ? prog.terms : '')}</textarea>
+        <input class="set-input" id="botRefReward" type="number" min="1" max="100000" placeholder="Награда, Units" value="${Number(prog ? prog.reward : 10) || 10}" />
+        <label class="set-row" style="gap:8px"><input id="botRefEnabled" type="checkbox" ${!prog || prog.enabled ? 'checked' : ''} /> <span>Программа включена</span></label>
+      </div>
+      <div class="set-error" id="botRefErr" hidden></div>
+      <div class="set-row" style="margin-top:10px"><button class="btn btn-primary btn-sm" id="botRefSave" type="button">${ic('check', 14)} Сохранить</button></div>`;
+    const save = document.getElementById('botRefSave');
+    if (save) save.addEventListener('click', async () => {
+      const err = document.getElementById('botRefErr');
+      const title = String(document.getElementById('botRefTitle').value || '').trim();
+      const terms = String(document.getElementById('botRefTerms').value || '').trim();
+      const reward = parseInt(String(document.getElementById('botRefReward').value || '0'), 10) || 0;
+      const enabled = !!document.getElementById('botRefEnabled').checked;
+      if (reward < 1 || reward > 100000) { if (err) { err.hidden = false; err.textContent = 'Награда: от 1 до 100000 Units'; } return; }
+      save.disabled = true;
+      try {
+        const { data, error } = await sb.rpc('my_bot_referral_save', { p_bot: bot.id, p_title: title, p_terms: terms, p_reward: reward, p_enabled: enabled });
+        if (error) throw error;
+        if (!data || data.ok !== true) throw new Error((data && data.description) || 'Не удалось сохранить');
+        prog = data.program;
+        toast(enabled ? 'Реферальная программа включена' : 'Реферальная программа выключена');
+        render();
+      } catch (e) { if (err) { err.hidden = false; err.textContent = String((e && e.message) || e); } save.disabled = false; }
+    });
+  };
+  render();
+  (async () => {
+    try {
+      const { data, error } = await sb.rpc('my_bot_referral', { p_bot: bot.id });
+      if (error) throw error;
+      if (data && data.ok) { prog = data.program || null; stats = data.stats || stats; }
+    } catch { /* ignore */ }
+    render();
+  })();
+}
 
 async function renderServerCard(username) {
   document.title = `@!${username} — сервер Voxly`;
@@ -9935,6 +10073,7 @@ function renderBotsList() {
         </select>
       </div>
       <div class="vx-bot-actions">
+        <button class="btn btn-ghost btn-sm" data-bot-referral type="button">${ic('gift', 13)} Реферальная программа</button>
         <button class="btn btn-ghost btn-sm" data-bot-toggle type="button">${b.enabled ? 'Выключить' : 'Включить'}</button>
         <button class="btn btn-ghost btn-sm" data-bot-reset type="button">Сбросить токен</button>
         <button class="btn btn-ghost btn-sm danger" data-bot-delete type="button">${ic('trash', 13)} Удалить</button>
@@ -10010,6 +10149,10 @@ function bindBotsSection(host) {
       const id = item ? item.getAttribute('data-bot-id') : '';
       const b = (botsDevState.list || []).find((x) => x.id === id);
       if (!b) return;
+      if (t.hasAttribute('data-bot-referral')) {
+        void openBotReferralEditor(b);
+        return;
+      }
       if (t.hasAttribute('data-bot-copy')) {
         navigator.clipboard.writeText(b.token || '').then(() => toast('Токен @' + b.handle + ' скопирован'), () => toast('Не удалось скопировать'));
         return;
