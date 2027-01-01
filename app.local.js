@@ -5962,6 +5962,39 @@ async function openSharedMusicPlayer() {
   sharedMusicRenderNow();
 }
 
+
+/* ================= Исчезающие сообщения (TTL) ================= */
+async function openChatTtlModal(chat) {
+  let cur = { chat_ttl: 0, my_ttl: 0, effective: 0 };
+  try { const { data, error } = await sb.rpc('chat_ttl_get', { p_chat: chat.id }); if (!error && data) cur = data; } catch { /* ignore */ }
+  const opts = [['0', 'Выключено'], ['5', '5 секунд'], ['60', '1 минута'], ['3600', '1 час'], ['86400', '1 день'], ['604800', '7 дней']];
+  const isOwner = chat.ownerId === state.session.user.id;
+  const sel = (id, val) => `<select id="${id}" class="input-select">${opts.map(([v, l]) => `<option value="${v}"${String(Number(val) || 0) === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+  const wrap = openModal('Исчезающие сообщения', `
+    <p class="muted small">Сообщения в чате будут автоматически удаляться через выбранное время после отправки. Таймер чата задаёт владелец; личный таймер действует для твоих сообщений.</p>
+    <label class="field"><span>Таймер чата (владелец)</span>${sel('ttlChat', cur.chat_ttl || 0)}</label>
+    <label class="field"><span>Мой таймер</span>${sel('ttlMine', cur.my_ttl || 0)}</label>
+    <div class="form-error" id="ttlErr" hidden></div>
+    <div class="srv-info-actions"><button class="btn btn-primary btn-sm" id="ttlSaveBtn" type="button">Сохранить</button></div>
+  `);
+  $('#ttlSaveBtn', wrap)?.addEventListener('click', async () => {
+    const chatSec = Number($('#ttlChat', wrap).value || 0);
+    const mySec = Number($('#ttlMine', wrap).value || 0);
+    const err = $('#ttlErr', wrap);
+    try {
+      if (isOwner) {
+        const { data, error } = await sb.rpc('set_chat_ttl', { p_chat: chat.id, p_seconds: chatSec });
+        if (error) throw error;
+        if (data && data.ok === false) throw new Error(data.description || 'Не удалось сохранить таймер чата');
+      }
+      const r2 = await sb.rpc('set_my_ttl', { p_chat: chat.id, p_seconds: mySec });
+      if (r2.error) throw r2.error;
+      toast((isOwner && chatSec) || mySec ? 'Таймер исчезающих сообщений сохранён' : 'Исчезающие сообщения выключены');
+      closeModal();
+    } catch (e) { if (err) { err.hidden = false; err.textContent = String((e && e.message) || e); } }
+  });
+}
+
 function openChatMenu() {
   const chat = state.activeChat;
   const uid = state.session.user.id;
@@ -5975,6 +6008,7 @@ function openChatMenu() {
   const items = [];
   items.push({ icon: 'search', label: 'Поиск по сообщениям', act: () => openSearchMessagesModal(chat.id) });
   items.push({ icon: 'folder', label: vxFoldersStore().chatFolders[chat.id] ? 'Папка: ' + vxFoldersStore().chatFolders[chat.id] : 'В папку', act: () => vxChatFolderModal(chat.id) });
+  items.push({ icon: 'clock', label: 'Исчезающие сообщения', act: () => void openChatTtlModal(chat) });
   if (typeof vxTkMenuItems === 'function') { try { for (const it of vxTkMenuItems(chat)) items.push(it); } catch (e) {} }
   items.push({ icon: 'image', label: 'Медиа и файлы', act: () => openChatMediaModal() });
   items.push({ icon: 'palette', label: 'Оформление чата', act: () => void openChatAppearanceModal() });
@@ -12387,7 +12421,7 @@ if (vxTkOrigRenderFolderChips) {
 function vxTkMenuItems(chat) {
   const d = vxTkData(); const id = chat.id; const items = [];
   items.push({ icon: 'pin', label: d.pinned.includes(id) ? 'Открепить чат' : 'Закрепить чат', act: () => { const x = vxTkData(); x.pinned = x.pinned.includes(id) ? x.pinned.filter((v) => v !== id) : [id, ...x.pinned]; vxTkSave(x); state._chatsSig = null; renderChatsList(); vxTkToast(x.pinned.includes(id) ? 'Чат закреплён' : 'Чат откреплён'); } });
-  items.push({ icon: 'folder', label: d.archived.includes(id) ? 'Вернуть из архива' : 'В архив', act: () => { const x = vxTkData(); x.archived = x.archived.includes(id) ? x.archived.filter((v) => v !== id) : [id, ...x.archived]; vxTkSave(x); state._chatsSig = null; renderChatsList(); vxTkToast(x.archived.includes(id) ? 'Чат в архиве' : 'Чат возвращён из архива'); } });
+  items.push({ icon: 'folder', label: d.archived.includes(id) ? 'Вернуть из архива' : 'В архив', act: () => { const x = vxTkData(); x.archived = x.archived.includes(id) ? x.archived.filter((v) => v !== id) : [id, ...x.archived]; vxTkSave(x); state._chatsSig = null; renderChatsList(); void sb.rpc('chat_archive', { p_chat: id, p_archive: x.archived.includes(id) }).catch(() => undefined); vxTkToast(x.archived.includes(id) ? 'Чат в архиве' : 'Чат возвращён из архива'); } });
   items.push({ icon: 'eyeOff', label: d.hidden.includes(id) ? 'Показать чат' : 'Скрыть чат', act: () => { const x = vxTkData(); x.hidden = x.hidden.includes(id) ? x.hidden.filter((v) => v !== id) : [id, ...x.hidden]; vxTkSave(x); state._chatsSig = null; renderChatsList(); vxTkToast(x.hidden.includes(id) ? 'Чат скрыт' : 'Чат показан'); } });
   items.push({ icon: 'flag', label: 'Теги чата…', act: () => vxTkTagsModal(chat) });
   items.push({ icon: 'message', label: 'Шаблоны ответов', act: () => vxTkTemplatesModal(chat) });
