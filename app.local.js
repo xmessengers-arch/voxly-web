@@ -7975,6 +7975,60 @@ function voiceChannelHtml(ch) {
   </div>`;
 }
 
+
+/* ---------- Треды серверных веток (v38) ---------- */
+async function openServerThread(rootId) {
+  const rootMsg = (state.serverMessages || []).find((x) => x.id === rootId);
+  if (!rootMsg) return;
+  const wrap = openModal('Обсуждение', `<div class="ev-wrap">
+      <div class="muted small" id="srvThreadRoot"></div>
+      <div class="ev-list" id="srvThreadList"></div>
+      <form class="ev-form" id="srvThreadForm">
+        <input id="srvThreadInput" class="input" maxlength="2000" placeholder="Ответить в тред…" autocomplete="off" />
+        <button class="btn btn-primary btn-sm" type="submit">${ic('send', 13)} Ответить</button>
+      </form>
+    </div>`, { wide: true });
+  const rootEl = $('#srvThreadRoot', wrap);
+  if (rootEl) rootEl.innerHTML = `<b>${esc(rootMsg.name || 'Участник')}</b>: ${esc(String(rootMsg.text || '').slice(0, 300))}`;
+  const listEl = $('#srvThreadList', wrap);
+  const loadThread = async () => {
+    const { data, error } = await sb.rpc('list_server_thread', { p_root: rootId });
+    if (error) throw error;
+    return data || [];
+  };
+  const renderList = (rows) => {
+    if (!listEl) return;
+    if (!rows.length) { listEl.innerHTML = '<div class="empty-hint">Ответов пока нет — напиши первым.</div>'; return; }
+    listEl.innerHTML = rows.map((m) => `<div class="ev-row" style="align-items:flex-start;flex-direction:column;gap:4px">
+        <div><b>${esc(m.name || 'Участник')}</b> <span class="muted small">${esc(fmtTime(m.created_at))}</span></div>
+        <div>${esc(m.text || '')}</div>
+        <button class="btn btn-ghost btn-sm" data-thr-react="${esc(m.id)}" type="button">${ic('heart', 12)} ${Number(m.reactions_count || 0)}</button>
+      </div>`).join('');
+    $$('[data-thr-react]', listEl).forEach((b) => b.addEventListener('click', async () => {
+      try {
+        const { error } = await sb.rpc('toggle_server_reaction', { p_message: b.getAttribute('data-thr-react') });
+        if (error) throw error;
+        renderList(await loadThread());
+      } catch (e) { toast(e?.message || 'Не удалось поставить реакцию', 'error'); }
+    }));
+  };
+  try { renderList(await loadThread()); } catch (e) { toast(e?.message || 'Не удалось загрузить тред', 'error'); }
+  $('#srvThreadForm', wrap)?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const inp = $('#srvThreadInput', wrap);
+    const text = (inp.value || '').trim();
+    if (!text) return;
+    try {
+      const { error } = await sb.rpc('send_server_thread_message', { p_root: rootId, p_text: text });
+      if (error) throw error;
+      inp.value = '';
+      renderList(await loadThread());
+      if (state.serverChannel) { state.serverMessages = await fetchServerMessages(state.serverChannel.id); renderServerMessages(); }
+      toast('Ответ в тред отправлен');
+    } catch (err) { toast(err?.message || 'Не удалось отправить', 'error'); }
+  });
+}
+
 function renderServerMessages() {
   const box = $('#messagesList');
   if (!box) return;
@@ -8025,6 +8079,7 @@ function renderServerMessages() {
         <div class="smsg-foot">
           <button class="srv-react-btn${m.reacted_by_me ? ' on' : ''}" data-srv-react="${esc(m.id)}" type="button" title="Нравится">${ic('heart', 13)}${Number(m.reactions_count || 0) > 0 ? `<span>${Number(m.reactions_count || 0)}</span>` : ''}</button>
           <button class="srv-reply-btn" data-srv-reply="${esc(m.id)}" type="button" title="Ответить">${ic('reply', 13)}</button>
+          <button class="srv-thread-btn" data-srv-thread="${esc(m.id)}" type="button" title="Обсуждение">${ic('message', 13)}${Number(m.thread_count || 0) > 0 ? `<span>${Number(m.thread_count)}</span>` : ''}</button>
         </div>
       </div>
     </div>`;
@@ -8034,6 +8089,7 @@ function renderServerMessages() {
   box.innerHTML = html;
   $$('[data-srv-react]', box).forEach((el) => el.addEventListener('click', (e) => { e.stopPropagation(); void srvToggleReaction(el.getAttribute('data-srv-react')); }));
   $$('[data-srv-reply]', box).forEach((el) => el.addEventListener('click', (e) => { e.stopPropagation(); srvStartReply(el.getAttribute('data-srv-reply')); }));
+  $$('[data-srv-thread]', box).forEach((el) => el.addEventListener('click', (e) => { e.stopPropagation(); void openServerThread(el.getAttribute('data-srv-thread')); }));
   if (nearBottom) scrollMessagesBottom();
 }
 
@@ -8117,7 +8173,7 @@ function startServerPolling(channelId) {
     try {
       const rows = await fetchServerMessages(channelId);
       const prev = state.serverMessages || [];
-      const sig = (arr) => (arr || []).map((x) => [x.id, x.text || '', x.reactions_count || 0, x.reacted_by_me ? 1 : 0, x.reply_to_id || '', x.reply_preview || '', x.attachment_url || ''].join('|')).join('~');
+      const sig = (arr) => (arr || []).map((x) => [x.id, x.text || '', x.reactions_count || 0, x.reacted_by_me ? 1 : 0, x.reply_to_id || '', x.reply_preview || '', x.attachment_url || '', x.thread_count || 0].join('|')).join('~');
       if (sig(rows) === sig(prev)) return;
       state.serverMessages = rows;
       renderServerMessages();
