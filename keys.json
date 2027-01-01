@@ -1,0 +1,13 @@
+{
+    "format":  "voxly-keys",
+    "generatedAt":  "2026-12-30T07:14:23.980Z",
+    "keys":  [
+                 {
+                     "keyId":  "voxly-k1",
+                     "publicKeyBase64":  "MCowBQYDK2VwAyEAqW/ubXrLD+ILCNeDhuhMMLwwpJjpLqyv/nseBtSKTag=",
+                     "status":  "active",
+                     "algorithm":  "Ed25519",
+                     "validFrom":  "2026-12-30"
+                 }
+             ]
+}

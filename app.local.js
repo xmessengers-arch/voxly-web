@@ -9,6 +9,13 @@ function garlandBaseUrl() { return (__PROXY_MODE ? PROXY_URL : DIRECT_SUPABASE) 
 function profileWallpaperBaseUrl() { return (__PROXY_MODE ? PROXY_URL : DIRECT_SUPABASE) + '/storage/v1/object/public/attachments/wallpapers/profile/'; }
 function wallpaperBaseUrl() { return (__PROXY_MODE ? PROXY_URL : DIRECT_SUPABASE) + '/storage/v1/object/public/voxly-media/wallpapers/'; }
 function ecsrUrl() { return __PROXY_MODE ? PROXY_URL + '/functions/v1/voxly-ecsr' : 'https://bqantrmbiidxtkygoxbx.functions.supabase.co/voxly-ecsr'; }
+function vxProxyUrl(u) {
+  if (!u || typeof u !== 'string') return u;
+  if (!__PROXY_MODE) return u;
+  if (u.indexOf(DIRECT_SUPABASE) === 0) return PROXY_URL + u.slice(DIRECT_SUPABASE.length);
+  if (u.indexOf('https://bqantrmbiidxtkygoxbx.functions.supabase.co') === 0) return PROXY_URL + u.slice('https://bqantrmbiidxtkygoxbx.functions.supabase.co'.length);
+  return u;
+}
 function applyProxyMode(on) {
   try { localStorage.setItem('voxly_proxy_mode', on === true ? '1' : '0'); } catch {}
   location.reload();
@@ -75,6 +82,25 @@ const ICON_PATHS = {
   image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
   file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
   bolt: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+  snowflake: '<line x1="12" y1="2" x2="12" y2="22"/><line x1="4.2" y1="6.5" x2="19.8" y2="17.5"/><line x1="19.8" y1="6.5" x2="4.2" y2="17.5"/><path d="m12 5-2.4-2M12 5l2.4-2M12 19l-2.4 2M12 19l2.4 2"/>',
+  tree: '<path d="M12 2 18 10h-3.5L19 16H5l4.5-6H6z"/><path d="M11 16h2v5h-2z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a2 2 0 0 0 2 4h1M17 6h3a2 2 0 0 1-2 4h-1"/>',
+  ticket: '<path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/><path d="M13 5v2M13 11v2M13 17v2"/>',
+  chevronDown: '<path d="m6 9 6 6 6-6"/>',
+  chevronUp: '<path d="m18 15-6-6-6 6"/>',
+  minus: '<path d="M5 12h14"/>',
+  wallet: '<rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20"/><circle cx="17" cy="15" r="1.2" fill="currentColor" stroke="none"/>',
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  play: '<polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/>',
+  pause: '<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/>',
+  skipBack: '<polygon points="19 20 9 12 19 4 19 20" fill="currentColor" stroke="none"/><line x1="5" y1="19" x2="5" y2="5" stroke-width="2.4"/>',
+  skipForward: '<polygon points="5 4 15 12 5 20 5 4" fill="currentColor" stroke="none"/><line x1="19" y1="5" x2="19" y2="19" stroke-width="2.4"/>',
+  puzzle: '<path d="M19.44 13.85a2.1 2.1 0 0 1 2.06-1.85 2.1 2.1 0 0 1 0 4.2 2.1 2.1 0 0 1-2.06-1.85H16v3.15a2.1 2.1 0 0 1 1.85 2.06 2.1 2.1 0 0 1-4.2 0A2.1 2.1 0 0 1 15.5 18.5H12.35V15.3h-3a2.1 2.1 0 0 0-2.06 1.85 2.1 2.1 0 0 1-4.2 0 2.1 2.1 0 0 1 1.85-2.06V12h5.41V8.85a2.1 2.1 0 1 1 4.2 0V12h3.15v1.85z"/>',
+  download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+  upload: '<path d="M12 21V9M7 14l5-5 5 5M5 3h14"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5"/>',
+  skipForward: '<polygon points="5 4 15 12 5 20 5 4" fill="currentColor" stroke="none"/><line x1="19" y1="5" x2="19" y2="19" stroke-width="2.4"/>',
   sparkles: '<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="M19 3v4M21 5h-4M5 17v4M7 19H3"/>',
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
   link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
@@ -92,6 +118,13 @@ const ICON_PATHS = {
   diamond: '<path d="M6 3h12l4 6-10 13L2 9l4-6z"/><path d="M2 9h20M9 3l3 18M15 3l-3 18"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
   code: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
+  record: '<circle cx="12" cy="12" r="7" fill="currentColor" stroke="none"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" stroke="none"/>',
+  heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
+  folder: '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>',
+  folderPlus: '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M12 10v6M9 13h6"/>',
+  folderMinus: '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M9 13h6"/>',
+  chats: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
 };
 
 function ic(name, size = 18, cls = '') {
@@ -173,7 +206,7 @@ function avatarHtml(p, size = 44, big = false) {
   const bg = toneColor(p?.tone);
   let src = '';
   if (typeof rawUrl === 'string' && rawUrl.trim()) {
-    const u = rawUrl.trim();
+    const u = vxProxyUrl(rawUrl.trim());
     src = /^(https?:|\/|data:)/i.test(u) ? u : `${SUPABASE_URL}/storage/v1/object/public/${u.replace(/^\/+/, '')}`;
   }
   const radius = big ? 'border-radius:28px;' : '';
@@ -262,6 +295,9 @@ const state = {
   sending: false,
   searchQuery: '',
   sidebarTab: 'chats',
+  chatFolderTab: '',
+  vxTkTag: null,
+  chatFoldersStore: null,
   servers: [],
   server: null,
   serverChannels: [],
@@ -670,7 +706,7 @@ function resolveMediaUrl(path) {
   if (p.startsWith('telegram-file:')) {
     return `${SUPABASE_URL}/functions/v1/telegram-media?f=${encodeURIComponent(p.slice('telegram-file:'.length))}`;
   }
-  if (/^https?:\/\//i.test(p)) return p;
+  if (/^https?:\/\//i.test(p)) return vxProxyUrl(p);
   if (/^(\/|data:|blob:)/i.test(p)) return p;
   return `${SUPABASE_URL}/storage/v1/object/public/${p.replace(/^\/+/, '')}`;
 }
@@ -1031,7 +1067,7 @@ async function reloadStories() {
       handle: row.handle || '',
       initials: row.initials || 'V',
       tone: row.tone || 'violet',
-      avatarUrl: row.avatar_url || '',
+      avatarUrl: vxProxyUrl(row.avatar_url || ''),
       image: resolveMediaUrl(row.image || '') || '',
       caption: row.caption || '',
       mediaType: row.media_type || 'image',
@@ -1610,7 +1646,7 @@ async function openMarket(initialTab) {
     const catalog = NFT_CATALOG_CACHE.data || [];
     const asset = catalog.find((a) => a.id === assetId);
     if (!asset) return;
-    if (!confirm(`Купить «${asset.name}» за ${asset.price} ⚡?`)) return;
+    if (!confirm(`Купить «${asset.name}» за ${asset.price} юнитов?`)) return;
     try {
       const { data, error } = await sb.rpc('buy_nft', { p_asset: asset.id });
       if (error) throw error;
@@ -1621,7 +1657,7 @@ async function openMarket(initialTab) {
     } catch (e) { showErr(e?.message || 'Покупка не удалась.'); }
   }
   async function listMine(tokenId, name, serial, price) {
-    if (!confirm(`Выставить «${name} #${serial}» на рынок за ${price} ⚡?\nЭкземпляр снимется с тебя. При продаже ты получишь 50% − 2% комиссия.`)) return;
+    if (!confirm(`Выставить «${name} #${serial}» на рынок за ${price} юнитов?\nЭкземпляр снимется с тебя. При продаже ты получишь 50% − 2% комиссия.`)) return;
     try {
       const { error } = await sb.rpc('list_nft', { p_token: tokenId });
       if (error) throw error;
@@ -1638,13 +1674,13 @@ async function openMarket(initialTab) {
     } catch (e) { showErr(e?.message || 'Не удалось снять с рынка.'); }
   }
   async function buyLot(item) {
-    if (!confirm(`Купить «${item.name} #${item.serial}» с рынка за ${item.price} ⚡?\nПродавец получит 50% − 2% комиссия.`)) return;
+    if (!confirm(`Купить «${item.name} #${item.serial}» с рынка за ${item.price} юнитов?\nПродавец получит 50% − 2% комиссия.`)) return;
     try {
       const { data, error } = await sb.rpc('buy_listed_nft', { p_token: item.id });
       if (error) throw error;
       await refreshProfile();
       await load();
-      toast(`Куплено: ${item.name} #${item.serial} за ${data?.paid ?? item.price} ⚡`);
+      toast(`Куплено: ${item.name} #${item.serial} за ${data?.paid ?? item.price} юнитов`);
     } catch (e) { showErr(e?.message || 'Покупка не удалась.'); }
   }
   async function sendToUser(tokenId, name, serial) {
@@ -1677,7 +1713,7 @@ async function openMarket(initialTab) {
         const groups = groupList(list);
         const g = activeCollection ? groups.find((x) => x.name === activeCollection) : null;
         if (!g) {
-          body.innerHTML = `<div class="muted small" style="margin-bottom:10px">Баланс: ${ic('bolt', 12)} ${myBal()} ⚡</div><div class="gift-collections">${groups.map(collectionCardHtml).join('')}</div>`;
+          body.innerHTML = `<div class="muted small" style="margin-bottom:10px">Баланс: ${ic('bolt', 12)} ${myBal()}</div><div class="gift-collections">${groups.map(collectionCardHtml).join('')}</div>`;
           $$('[data-market-collection]', body).forEach((b) => b.addEventListener('click', () => { activeCollection = b.getAttribute('data-market-collection'); void load(); }));
           return;
         }
@@ -1697,7 +1733,7 @@ async function openMarket(initialTab) {
         body.innerHTML = `${collectionHeadHtml(g)}${g.items.map((n) => `<div class="gift-row">
             <div class="gift-row-art" style="border-color:${rarityColor(n.rarity)}">${nftArtHtml(n, { style: 'width:56px;height:56px' })}</div>
             <div class="gift-row-meta"><div class="gift-row-name">${esc(n.assetName)} <span style="color:${rarityColor(n.rarity)}">#${esc(n.serial)}</span></div>
-              <div class="muted small">${esc(n.bonus || n.collection || '')} · цена ${n.assetPrice || 0} ⚡</div></div>
+              <div class="muted small">${esc(n.bonus || n.collection || '')} · цена ${ic('bolt', 11)} ${n.assetPrice || 0}</div></div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
               <button class="btn btn-primary btn-sm" data-market-list="${esc(n.id)}" type="button">На рынок</button>
               <button class="btn btn-ghost btn-sm" data-market-send="${esc(n.id)}" type="button">Передать</button>
@@ -2038,14 +2074,51 @@ async function fetchServerChannels(serverId) {
 }
 
 async function fetchServerMessages(channelId) {
-  const { data, error } = await sb.rpc('list_server_messages', { p_channel: channelId, p_limit: 150 });
+  let r = await sb.rpc('list_server_messages_new', { p_channel: channelId, p_limit: 150 });
+  if (r && r.error) r = await sb.rpc('list_server_messages', { p_channel: channelId, p_limit: 150 });
+  const { data, error } = r || {};
   if (error) throw error;
   return data || [];
+}
+
+async function sendServerReply(channelId, text, replyTo) {
+  const { error } = await sb.rpc('send_server_reply', { p_channel: channelId, p_text: text, p_reply_to: replyTo || null });
+  if (error) throw error;
 }
 
 async function sendServerMessage(channelId, text) {
   const { error } = await sb.rpc('send_server_message', { p_channel: channelId, p_text: text });
   if (error) throw error;
+}
+
+
+const SERVER_LEVELS = [
+  { level: 1, messages: 50, reactions: 10, rewardDays: 3 },
+  { level: 2, messages: 120, reactions: 40, rewardDays: 7 },
+  { level: 3, messages: 200, reactions: 80, rewardDays: 20 },
+  { level: 4, messages: 500, reactions: 200, rewardDays: 30 },
+  { level: 5, messages: 1000, reactions: 500, rewardDays: 60 },
+];
+
+function serverLevelInfo(srv) {
+  const level = Math.max(0, Number(srv?.level || 0));
+  const messages = Math.max(0, Number(srv?.messages_count || 0));
+  const reactions = Math.max(0, Number(srv?.reactions_count || 0));
+  const donations = Math.max(0, Number(srv?.donations || 0));
+  const claimed = Array.isArray(srv?.claimed_levels) ? srv.claimed_levels.map(Number) : [];
+  const next = SERVER_LEVELS.find((l) => l.level > level) || null;
+  const pct = (v, t) => (t > 0 ? Math.min(100, Math.round((v / t) * 100)) : 100);
+  return {
+    level,
+    messages,
+    reactions,
+    donations,
+    claimed,
+    next,
+    msgPct: next ? pct(messages, next.messages) : 100,
+    rctPct: next ? pct(reactions, next.reactions) : 100,
+    canClaim: level >= 1 && !claimed.includes(level),
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -2057,6 +2130,7 @@ async function route() {
   state.activeChat = null;
   state.messages = [];
   state.chatMembers = new Map();
+  state.chatBots = new Map();
   state.chatRole = '';
   state.server = null;
   state.serverChannels = [];
@@ -2064,9 +2138,19 @@ async function route() {
   state.serverMessages = [];
   document.body.classList.remove('in-app');
 
+  if (state.session && state.securityOk !== true) {
+    if (secIsRemembered(state.session?.user?.id)) {
+      state.securityOk = true;
+    } else {
+      if (!state.securityNeed) state.securityNeed = await secLoginStatus();
+      if (state.securityNeed.needPass || state.securityNeed.needTotp) return renderSecurityGate();
+      state.securityOk = true;
+    }
+  }
+
   const segs = currentRoute();
   const first = (segs[0] || '').toLowerCase();
-  if (!first) return renderLanding();
+  if (!first) return renderAuth('login');
   if (first === 'login') return renderAuth('login');
   if (first === 'signup' || first === 'register') return renderAuth('signup');
   if (first === 'app') return renderApp();
@@ -2133,7 +2217,7 @@ function copyCurrentLink() {
 function topbarHtml(actions = '') {
   return `<header class="topbar">
     <a class="brand" href="${url('/')}"><img src="assets/icon.png" alt="" /> Voxly <span class="brand-sfx">ПК</span></a>
-    <nav>${actions}</nav>
+    <nav>${actions}<button class="proxy-btn${__PROXY_MODE ? ' proxy-on' : ''}" id="proxyToggleBtn" type="button" title="${__PROXY_MODE ? 'Мост включён — трафик через onreza' : 'Прямой трафик на supabase.co'}" aria-label="Переключить режим моста"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.2" fill="none"><circle cx="12" cy="12" r="9"/>${__PROXY_MODE ? '<line x1="7" y1="7" x2="17" y2="17"/>' : ''}</svg></button></nav>
   </header>`;
 }
 
@@ -2153,6 +2237,7 @@ function renderLanding() {
         <div class="hero-actions">
           <a class="btn btn-primary btn-lg" href="${url('/login')}">Войти в Voxly</a>
           <a class="btn btn-ghost btn-lg" href="${APP_DOWNLOAD_URL}" target="_blank" rel="noopener">Скачать приложение</a>
+          <a class="btn btn-ghost btn-lg" href="${url('/verify.html')}">${ic('shield', 16)} Проверить архив .VMA</a>
         </div>
       </section>
       <section class="feature-grid">
@@ -2190,6 +2275,222 @@ function renderLanding() {
   `);
 }
 
+/* ---------- Voxly: проверка входа (облачный пароль + 2FA) и вход по QR-коду ---------- */
+
+function secOkKey(uid) { return 'vx_sec_ok_' + (uid || ''); }
+function secIsRemembered(uid) { try { return !!uid && localStorage.getItem(secOkKey(uid)) === '1'; } catch { return false; } }
+function secRemember(uid) { try { if (uid) localStorage.setItem(secOkKey(uid), '1'); } catch { /* ignore */ } }
+function secForget(uid) { try { if (uid) localStorage.removeItem(secOkKey(uid)); } catch { /* ignore */ } }
+
+async function secLoginStatus() {
+  try {
+    const { data, error } = await sb.rpc('security_login_check');
+    if (error) return { needPass: false, needTotp: false };
+    return { needPass: !!data?.need_pass, needTotp: !!data?.need_totp };
+  } catch {
+    return { needPass: false, needTotp: false };
+  }
+}
+
+async function secLoginVerify(pass, code) {
+  const c = String(code || '').trim();
+  const isTotp = /^\d{6}$/.test(c);
+  const { data, error } = await sb.rpc('security_login_check', {
+    p_pass: pass || null,
+    p_totp: isTotp ? c : null,
+    p_recovery: !isTotp && c ? c : null,
+  });
+  if (error) return { ok: false, error: error.message };
+  return data || {};
+}
+
+function secQrSvg(text, size = 220) {
+  try {
+    const qr = window.qrcode(0, 'M');
+    qr.addData(text, 'Byte');
+    qr.make();
+    const n = qr.getModuleCount();
+    const quiet = 4;
+    const total = n + quiet * 2;
+    const cell = size / total;
+    let rects = '';
+    for (let r = 0; r < n; r += 1) {
+      for (let c = 0; c < n; c += 1) {
+        if (qr.isDark(r, c)) rects += `<rect x="${((c + quiet) * cell).toFixed(2)}" y="${((r + quiet) * cell).toFixed(2)}" width="${(cell + 0.3).toFixed(2)}" height="${(cell + 0.3).toFixed(2)}" fill="#111"/>`;
+      }
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="#fff"/>${rects}</svg>`;
+  } catch {
+    return '';
+  }
+}
+
+function renderSecurityGate() {
+  const need = state.securityNeed || { needPass: true, needTotp: false };
+  document.title = 'Подтверждение входа — Voxly';
+  setHtml(`
+    ${topbarHtml('')}
+    <main class="auth-wrap">
+      <form class="card auth-card" id="secGateForm" novalidate>
+        <h1>Подтверждение входа</h1>
+        <p class="muted">Аккаунт под защитой. Введи ${need.needPass && need.needTotp ? 'облачный пароль и код из приложения-аутентификатора' : need.needPass ? 'облачный пароль' : 'код из приложения-аутентификатора'}${need.needTotp ? ' (или один из кодов восстановления)' : ''}.</p>
+        ${need.needPass ? '<label class="field"><span>Облачный пароль</span><input name="pass" type="password" autocomplete="off" placeholder="••••••••" /></label>' : ''}
+        ${need.needTotp ? '<label class="field"><span>Код из аутентификатора или код восстановления</span><input name="code" autocomplete="one-time-code" placeholder="123456" maxlength="24" spellcheck="false" /></label>' : ''}
+        <div class="form-error" id="secGateError" hidden></div>
+        <button class="btn btn-primary btn-block" type="submit">Подтвердить</button>
+        <button class="btn btn-ghost btn-block" type="button" id="secGateLogout" style="margin-top:10px">Выйти из аккаунта</button>
+      </form>
+    </main>
+    <footer class="footer">© 2026 Voxly Team</footer>
+  `);
+  const form = $('#secGateForm');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const btn = form.querySelector('button[type="submit"]');
+    const errBox = $('#secGateError');
+    errBox.hidden = true;
+    btn.disabled = true;
+    const label = btn.textContent;
+    btn.textContent = 'Проверяем…';
+    try {
+      const res = await secLoginVerify(String(fd.get('pass') || ''), String(fd.get('code') || ''));
+      if (!res.ok) {
+        errBox.textContent = res.error === 'bad_cloud_pass'
+          ? 'Неверный облачный пароль.'
+          : res.error === 'bad_totp'
+            ? 'Неверный код. Проверь время на телефоне и введи новый.'
+            : 'Не удалось подтвердить вход.';
+        errBox.hidden = false;
+        return;
+      }
+      state.securityOk = true;
+      secRemember(state.session?.user?.id);
+      await route();
+    } catch (err) {
+      errBox.textContent = err?.message || 'Что-то пошло не так';
+      errBox.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+  });
+  const out = $('#secGateLogout');
+  if (out) {
+    out.addEventListener('click', async () => {
+      secForget(state.session?.user?.id);
+      try { await sb.auth.signOut(); } catch { /* ignore */ }
+      state.session = null;
+      state.securityOk = false;
+      state.securityNeed = null;
+      location.href = url('/login');
+    });
+  }
+}
+
+async function qrLoginFlow(next) {
+  let stopped = false;
+  let timer = null;
+  let deadline = 0;
+  let code = '';
+  const stop = () => {
+    stopped = true;
+    if (timer) { clearInterval(timer); timer = null; }
+  };
+  closeModal();
+  openModal('Вход по QR-коду', `
+    <div id="vxQrBody" style="text-align:center">
+      <div class="muted" style="margin-bottom:10px">Открой Voxly на телефоне: «Ещё → Устройства → Войти по QR-коду» — и отсканируй код.</div>
+      <div id="vxQrBox" style="display:inline-block;background:#fff;padding:6px;border-radius:16px;line-height:0"></div>
+      <div id="vxQrStatus" class="muted" style="margin-top:10px">Готовим код…</div>
+      <div id="vxQrCodeText" style="margin-top:6px;font-weight:700;letter-spacing:2px"></div>
+      <button class="btn btn-ghost btn-block" type="button" id="vxQrRefresh" style="margin-top:12px" hidden>Обновить QR</button>
+    </div>
+  `);
+  const body = document.getElementById('vxQrBody');
+  if (!body) return;
+  const onKey = (e) => { if (e.key === 'Escape') { stop(); document.removeEventListener('keydown', onKey); } };
+  document.addEventListener('keydown', onKey);
+  const cleanup = () => { stop(); document.removeEventListener('keydown', onKey); };
+
+  const renderQr = (c) => {
+    const box = document.getElementById('vxQrBox');
+    if (box) box.innerHTML = secQrSvg(`voxly://qr-login?code=${c}`, 220) || '';
+    const txt = document.getElementById('vxQrCodeText');
+    if (txt) txt.textContent = c;
+  };
+
+  const refresh = async () => {
+    const refreshBtn = document.getElementById('vxQrRefresh');
+    if (refreshBtn) refreshBtn.hidden = true;
+    const status = document.getElementById('vxQrStatus');
+    if (status) status.textContent = 'Готовим код…';
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/voxly-qr-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY },
+        body: JSON.stringify({ action: 'create' }),
+      });
+      const data = await res.json();
+      if (!data?.ok || !data.code) throw new Error('create_failed');
+      code = String(data.code);
+      deadline = Date.now() + (Number(data.expires_in) || 120) * 1000;
+      renderQr(code);
+      if (status) status.textContent = 'Ожидаем подтверждение на телефоне…';
+    } catch {
+      if (status) status.textContent = 'Не удалось создать код. Проверь соединение и попробуй снова.';
+      if (refreshBtn) refreshBtn.hidden = false;
+    }
+  };
+
+  const refreshBtn = document.getElementById('vxQrRefresh');
+  if (refreshBtn) refreshBtn.addEventListener('click', () => void refresh());
+  await refresh();
+
+  timer = setInterval(async () => {
+    if (stopped || !code) return;
+    const statusEl = document.getElementById('vxQrStatus');
+    if (Date.now() > deadline) {
+      if (statusEl) statusEl.textContent = 'Код устарел.';
+      const rb = document.getElementById('vxQrRefresh');
+      if (rb) rb.hidden = false;
+      clearInterval(timer);
+      timer = null;
+      return;
+    }
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/voxly-qr-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY },
+        body: JSON.stringify({ action: 'poll', code }),
+      });
+      const data = await res.json();
+      if (data?.status === 'approved' && data.token_hash) {
+        cleanup();
+        const { data: v, error } = await sb.auth.verifyOtp({ type: 'magiclink', token_hash: String(data.token_hash) });
+        if (error || !v?.session) {
+          if (statusEl) statusEl.textContent = 'Не удалось войти. Попробуй новый QR-код.';
+          const rb = document.getElementById('vxQrRefresh');
+          if (rb) rb.hidden = false;
+          return;
+        }
+        state.session = v.session;
+        state.securityOk = false;
+        state.securityNeed = null;
+        secForget(v.session?.user?.id);
+        closeModal();
+        location.href = safeNext(next);
+      } else if (data?.status === 'expired' || data?.status === 'unknown') {
+        if (statusEl) statusEl.textContent = 'Код устарел.';
+        const rb = document.getElementById('vxQrRefresh');
+        if (rb) rb.hidden = false;
+        clearInterval(timer);
+        timer = null;
+      }
+    } catch { /* сеть моргнула — пробуем на следующем тике */ }
+  }, 2000);
+}
+
 function renderAuth(mode) {
   if (state.session) return renderApp();
   const isLogin = mode === 'login';
@@ -2211,6 +2512,7 @@ function renderAuth(mode) {
         <label class="field"><span>Пароль</span><input name="password" type="password" autocomplete="${isLogin ? 'current-password' : 'new-password'}" placeholder="••••••••" required /></label>
         <div class="form-error" id="authError" hidden></div>
         <button class="btn btn-primary btn-block" type="submit">${isLogin ? 'Войти' : 'Создать аккаунт'}</button>
+        ${isLogin ? '<button class="btn btn-ghost btn-block" type="button" id="qrLoginBtn" style="margin-top:10px">Войти по QR-коду</button>' : ''}
         <p class="muted center" style="margin-top:14px;margin-bottom:0">
           ${
             isLogin
@@ -2237,6 +2539,9 @@ function renderAuth(mode) {
       if (isLogin) session = await doLogin(String(fd.get('login') || ''), String(fd.get('password') || ''));
       else session = await doSignup(String(fd.get('name') || ''), String(fd.get('login') || ''), String(fd.get('password') || ''));
       state.session = session;
+      state.securityOk = false;
+      state.securityNeed = null;
+      secForget(session?.user?.id);
       location.href = safeNext(next);
     } catch (err) {
       errBox.textContent = err?.message || 'Что-то пошло не так';
@@ -2245,6 +2550,8 @@ function renderAuth(mode) {
       btn.textContent = label;
     }
   });
+  const qrBtn = $('#qrLoginBtn');
+  if (qrBtn) qrBtn.addEventListener('click', () => void qrLoginFlow(next));
 }
 
 function renderDownload() {
@@ -2630,8 +2937,10 @@ function appTopbarHtml() {
       <button class="proxy-btn${__PROXY_MODE ? ' proxy-on' : ''}" id="proxyToggleBtn" type="button" title="${__PROXY_MODE ? 'Мост включён — трафик через onreza' : 'Прямой трафик на supabase.co'}" aria-label="Переключить режим моста"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.2" fill="none"><circle cx="12" cy="12" r="9"/>${__PROXY_MODE ? '<line x1="7" y1="7" x2="17" y2="17"/>' : ''}</svg></button>
       <button class="me-chip me-chip-btn" data-open-settings type="button" title="Личный кабинет">${avatarHtml(p, 28)}<span class="me-name">${esc(p.name || p.handle || 'Профиль')}</span></button>
       <span class="balance-chip" title="Баланс Unit">${ic('bolt', 13)} ${Number(p.balance || 0)}</span>
+      <span class="ny-countdown" id="nyCountdown" title="До Нового года">${ic('clock', 12)} <b>--:--:--</b></span>
       ${window.__vxExtras && typeof window.__vxExtras.topbarHtml === 'function' ? window.__vxExtras.topbarHtml() : ''}
       <button class="icon-btn" id="marketBtn" type="button" title="Unix Market — NFT" aria-label="Unix Market">${ic('diamond', 17)}</button>
+      <button class="icon-btn" id="wrappedBtn" type="button" title="Итоги года — Voxly Wrapped 2026" aria-label="Voxly Wrapped 2026">${ic('sparkles', 17)}</button>
       <button class="icon-btn" data-open-settings type="button" title="Личный кабинет" aria-label="Личный кабинет">${ic('settings', 17)}</button>
       <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Выйти</button>
     </nav>
@@ -2640,6 +2949,9 @@ function appTopbarHtml() {
 
 async function doLogout() {
   stopTimers();
+  secForget(state.session?.user?.id);
+  state.securityOk = false;
+  state.securityNeed = null;
   try {
     await sb.auth.signOut();
   } catch {
@@ -2670,8 +2982,9 @@ function startSpentTimer() {
 }
 function bindLogout() {
   $('#logoutBtn')?.addEventListener('click', () => void doLogout());
-  $('#proxyToggleBtn')?.addEventListener('click', () => applyProxyMode(!__PROXY_MODE));
   $('#marketBtn')?.addEventListener('click', () => void openMarket());
+  $('#wrappedBtn')?.addEventListener('click', () => void openWrappedModal());
+  vxStartNyCountdown();
   $$('[data-open-settings]').forEach((el) => el.addEventListener('click', () => openSettings()));
 }
 
@@ -2687,6 +3000,7 @@ async function renderApp() {
   try {
     if (!state.profile || state.profile.id !== uid) state.profile = await fetchMyProfile(uid);
     state.chats = await fetchChats(uid);
+    await loadChatFolders(uid);
     applyWebPrefs();
   } catch (e) {
     setHtml(`
@@ -2830,15 +3144,32 @@ function renderSidebar() {
     if (state.server) {
       const s = state.server;
       placeholder = 'Поиск по веткам';
+      const members = Array.isArray(state.serverMembers) ? state.serverMembers : [];
+      const faces = members
+        .slice(0, 4)
+        .map(
+          (m) =>
+            `<span class="srv-face">${avatarHtml({ name: m.name, handle: m.handle, initials: m.initials, tone: m.tone, avatar_url: m.avatar_url }, 22)}</span>`,
+        )
+        .join('');
+      const more = members.length > 4 ? `<span class="srv-face srv-face-more">+${members.length - 4}</span>` : '';
+      const total = Math.max(Number(s.members_count || 0), members.length);
+      const totalLbl = `${total} ${gwPlural(total, 'участник', 'участника', 'участников')}`;
       head = `<div class="server-head">
-        <button class="icon-btn" id="serverBackBtn" type="button" title="К списку серверов">${ic('arrowLeft', 16)}</button>
-        ${avatarHtml({ name: s.name, handle: s.username, initials: String(s.name || 'S').slice(0, 2).toUpperCase(), tone: 'indigo', avatar_url: s.avatar_url }, 34)}
-        <div class="server-head-meta">
-          <div class="server-head-name">${esc(s.name)}</div>
-          <div class="server-head-user">@!${esc(s.username)}</div>
+        <div class="server-head-top">
+          <button class="srv-back" id="serverBackBtn" type="button" title="К списку серверов" aria-label="К списку серверов">${ic('arrowLeft', 15)}</button>
+          <span class="srv-head-ava">${avatarHtml({ name: s.name, handle: s.username, initials: serverInitials(s), tone: 'indigo', avatar_url: s.avatar_url }, 42)}</span>
+          <div class="server-head-meta">
+            <div class="server-head-name">${esc(s.name || 'Сервер')}</div>
+            <div class="server-head-user">@!${esc(s.username || '')}</div>
+          </div>
+          <button class="srv-head-btn" id="serverSettingsBtn" type="button" title="Настройки сервера" aria-label="Настройки сервера">${ic('settings', 15)}</button>
         </div>
-        <button class="icon-btn" id="serverMembersBtn" type="button" title="Участники">${ic('users', 16)}</button>
-        <button class="icon-btn" id="serverSettingsBtn" type="button" title="Настройки">${ic('settings', 16)}</button>
+        <button class="srv-head-members" id="serverMembersBtn" type="button" title="Участники сервера">
+          <span class="srv-facepile">${faces || `<span class="srv-face srv-face-ico">${ic('users', 12)}</span>`}${more}</span>
+          <span class="srv-members-count">${totalLbl}</span>
+          <span class="srv-members-go">${ic('chevronDown', 14)}</span>
+        </button>
       </div>`;
     } else {
       placeholder = 'Поиск по серверам';
@@ -2857,6 +3188,7 @@ function renderSidebar() {
     ${head}
     <div class="sidebar-search"><input id="chatSearch" type="search" placeholder="${placeholder}" value="${esc(state.searchQuery)}" autocomplete="off" /></div>
     ${tab === 'chats' ? '<div class="stories-rail" id="storiesRail" aria-label="Истории"></div>' : ''}
+    ${tab === 'chats' ? '<div class="folder-chips" id="folderChips" role="tablist" aria-label="Папки чатов"></div>' : ''}
     <div class="chats" id="chatsList"></div>
   `;
   state._chatsSig = null;
@@ -2865,7 +3197,7 @@ function renderSidebar() {
   if (tab === 'servers' && state.server) renderServerChannelsList();
   else if (tab === 'servers') renderServersList();
   else renderChatsList();
-  if (tab === 'chats') renderStoriesRail();
+  if (tab === 'chats') { renderFolderChips(); renderStoriesRail(); }
 }
 
 function plusMenuItems() {
@@ -2967,6 +3299,7 @@ function bindSidebarEvents() {
         state.serverChannels = [];
         state.serverChannel = null;
         state.serverMessages = [];
+        state.serverMembers = [];
       }
       renderSidebar();
     });
@@ -2992,9 +3325,11 @@ function renderChatsList() {
   if (!list) return;
   if (state.sidebarTab === 'servers') return;
   const q = (state.searchQuery || '').trim().toLowerCase();
-  const chats = q
-    ? state.chats.filter((c) => (c.name || '').toLowerCase().includes(q) || (c.handle || '').toLowerCase().includes(q))
-    : state.chats;
+  const fst = typeof vxFoldersStore === 'function' ? vxFoldersStore() : null;
+  const folderTab = state.chatFolderTab || '';
+  let chats = state.chats;
+  if (typeof vxTkInTab === 'function') chats = chats.filter((c) => vxTkInTab(c, folderTab, fst));
+  chats = chats.filter((c) => !q || (c.name || '').toLowerCase().includes(q) || (c.handle || '').toLowerCase().includes(q));
   if (!chats.length) {
     state._chatsSig = null;
     list.innerHTML = `<div class="empty-hint">${
@@ -3003,7 +3338,7 @@ function renderChatsList() {
     return;
   }
   const _sig =
-    [state.searchQuery || '', state.activeChat ? state.activeChat.id : '', getWebPrefs().hideListPreview ? 'h' : ''] .join('|') + '//' +
+    [state.searchQuery || '', state.activeChat ? state.activeChat.id : '', getWebPrefs().hideListPreview ? 'h' : '', folderTab, state.vxTkTag || ''] .join('|') + '//' +
     chats
       .map((c) => [c.id, c.name, c.handle, c.lastMessage, c.lastMessageAt, c.unread, c.starred ? 1 : 0, c.isChannel ? 1 : 0, c.isGroup || c.isCommunity ? 1 : 0, c.avatar_url, c.tier, c.garland].join('|'))
       .join('~');
@@ -3092,6 +3427,15 @@ function serverChannelKindLabel(c) {
   return 'Текстовые';
 }
 
+function srvCollapsedCats() {
+  try {
+    const arr = JSON.parse(localStorage.getItem('voxly_srv_collapsed') || '[]');
+    return new Set(Array.isArray(arr) ? arr : []);
+  } catch {
+    return new Set();
+  }
+}
+
 function renderServerChannelsList() {
   const list = $('#chatsList');
   const srv = state.server;
@@ -3111,59 +3455,56 @@ function renderServerChannelsList() {
     if (b === 'Текстовые' && a !== 'Текстовые') return 1;
     return 0;
   });
+  const collapsed = srvCollapsedCats();
   let html = '';
-  html += '<div class="srv-side-head">';
-  html += `<button class="srv-side-back" id="srvBackBtn" type="button" title="Все серверы">${ic('arrowLeft', 15)}</button>`;
-  html += `<span class="srv-side-avatar">${avatarHtml({ name: srv.name, handle: srv.username, initials: String(srv.name || 'S').slice(0, 2).toUpperCase(), tone: 'indigo', avatar_url: srv.avatar_url }, 34)}</span>`;
-  html += `<span class="srv-side-meta"><span class="srv-side-name">${esc(srv.name || 'Сервер')}</span><span class="srv-side-sub">@!${esc(srv.username || '')} · ${Number(srv.members_count || 0)} уч.</span></span>`;
-  html += `<button class="srv-side-gear" id="srvSettingsBtn" type="button" title="Настройки сервера">${ic('settings', 16)}</button>`;
-  html += '</div>';
-  if (srv.invite_code) {
-    html += `<button class="invite-chip" id="copyInviteBtn" type="button" title="Скопировать код">Код: <code>${esc(srv.invite_code)}</code></button>`;
-  }
   for (const cat of order) {
     const items = groups.get(cat) || [];
     if (!items.length) continue;
-    html += `<div class="srv-cat"><span class="srv-cat-name">${esc(cat)}</span><span class="srv-cat-count">${items.length}</span></div>`;
-    html += items
-      .map((c) => {
-        const active = state.serverChannel && state.serverChannel.id === c.id;
-        const ico = c.kind === 'voice' ? ic('volume', 15) : c.special === 'rules' ? ic('scroll', 15) : c.restricted ? ic('lock', 15) : ic('hash', 15);
-        const extra =
-          c.kind === 'voice'
-            ? `<span class="chat-preview">${Number(c.voice_count || 0)}/${Number(c.max_users || 0)}</span>`
-            : c.special === 'rules'
-              ? '<span class="chat-preview">правила</span>'
-              : '';
-        return `<button class="chat-item channel-item${active ? ' active' : ''}" data-channel-id="${esc(c.id)}" type="button">
-          <span class="chan-ico">${ico}</span>
-          <span class="chat-meta">
-            <span class="chat-row">
-              <span class="chat-name">${esc(c.name)}</span>
-              ${extra}
+    const key = cat.toLowerCase();
+    const closed = !q && collapsed.has(key);
+    const catIco = cat === 'Голосовые' ? ic('volume', 12) : cat === 'Правила' ? ic('scroll', 12) : ic('hash', 12);
+    html += `<div class="srv-group${closed ? ' collapsed' : ''}">
+      <button class="srv-cat" type="button" data-srv-cat="${esc(key)}" aria-expanded="${closed ? 'false' : 'true'}">
+        <span class="srv-cat-chev">${ic('chevronDown', 13)}</span>
+        <span class="srv-cat-ico">${catIco}</span>
+        <span class="srv-cat-name">${esc(cat)}</span>
+        <span class="srv-cat-count">${items.length}</span>
+      </button>
+      <div class="srv-items">${items
+        .map((c) => {
+          const active = state.serverChannel && state.serverChannel.id === c.id;
+          const ico = c.kind === 'voice' ? ic('volume', 15) : c.special === 'rules' ? ic('scroll', 15) : c.restricted ? ic('lock', 15) : ic('hash', 15);
+          const extra = c.kind === 'voice' ? `<span class="chan-voice">${Number(c.voice_count || 0)}/${Number(c.max_users || 0)}</span>` : '';
+          return `<button class="chat-item channel-item${c.kind === 'voice' ? ' is-voice' : ''}${active ? ' active' : ''}" data-channel-id="${esc(c.id)}" type="button">
+            <span class="chan-ico">${ico}</span>
+            <span class="chat-meta">
+              <span class="chat-row">
+                <span class="chat-name">${esc(c.name)}</span>
+                ${extra}
+              </span>
             </span>
-          </span>
-        </button>`;
-      })
-      .join('');
+          </button>`;
+        })
+        .join('')}</div>
+    </div>`;
   }
-  if (!channels.length) html += `<div class="empty-hint">Веток пока нет</div>`;
+  if (!channels.length) html += `<div class="empty-hint">${q ? 'Ничего не найдено' : 'Веток пока нет'}</div>`;
   list.innerHTML = html;
-  $('#srvBackBtn', list)?.addEventListener('click', () => {
-    state.server = null;
-    state.serverChannels = [];
-    state.serverChannel = null;
-    const sb = document.getElementById('sidebar');
-    if (sb) sb.classList.remove('srv-mode');
-    renderServersList();
-  });
-  $('#srvSettingsBtn', list)?.addEventListener('click', () => {
-    void openServerSettingsModal();
-  });
-  $('#copyInviteBtn')?.addEventListener('click', () => {
-    const code = state.server?.invite_code || '';
-    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).then(() => toast('Код приглашения скопирован'), () => {});
-    else toast('Код: ' + code);
+  $$('[data-srv-cat]', list).forEach((el) => {
+    el.addEventListener('click', () => {
+      const key = el.getAttribute('data-srv-cat');
+      const group = el.closest('.srv-group');
+      if (!group) return;
+      const willCollapse = !group.classList.contains('collapsed');
+      group.classList.toggle('collapsed', willCollapse);
+      el.setAttribute('aria-expanded', String(!willCollapse));
+      const set = srvCollapsedCats();
+      if (willCollapse) set.add(key);
+      else set.delete(key);
+      try {
+        localStorage.setItem('voxly_srv_collapsed', JSON.stringify([...set]));
+      } catch {}
+    });
   });
   $$('[data-channel-id]', list).forEach((el) => {
     el.addEventListener('click', () => {
@@ -3178,6 +3519,7 @@ function renderChatPlaceholder() {
     pane.style.backgroundImage = '';
     pane.style.backgroundColor = '';
     pane.classList.remove('has-wallpaper');
+    pane.classList.remove('srv-pane');
     pane.innerHTML = `<div class="chat-empty">
       <div class="chat-empty-ico">${ic('message', 40)}</div>
       <h3>Выбери чат</h3>
@@ -3203,7 +3545,7 @@ function applyChatBg() {
   const chat = state.activeChat;
   if (!chat) return;
   if (chat.bgWallpaper) {
-    const u = String(chat.bgWallpaper).replace(/'/g, '%27');
+    const u = String(vxProxyUrl(chat.bgWallpaper)).replace(/'/g, '%27');
     pane.style.backgroundImage = `linear-gradient(rgba(8,8,16,.42),rgba(8,8,16,.42)),url('${u}')`;
     pane.classList.add('has-wallpaper');
   } else {
@@ -3219,7 +3561,7 @@ async function reloadChatBg(chatId) {
     const c = state.activeChat;
     if (c && c.id === chatId) {
       c.bgColor = data.bg_color || null;
-      c.bgWallpaper = data.bg_wallpaper || null;
+      c.bgWallpaper = vxProxyUrl(data.bg_wallpaper || null);
       applyChatBg();
     }
   } catch {
@@ -3382,6 +3724,61 @@ function getDraft(chatId) {
 
 /* ---------- уведомления и заголовок вкладки ---------- */
 
+/* ---------- звуки: тихое уведомление и мягкий рингтон звонка ---------- */
+const vxSnd = { ctx: null, ringTimer: null };
+function vxSndCtx() {
+  try {
+    if (!vxSnd.ctx) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      vxSnd.ctx = new C();
+    }
+    if (vxSnd.ctx.state === 'suspended') void vxSnd.ctx.resume().catch(() => {});
+    return vxSnd.ctx;
+  } catch { return null; }
+}
+function vxSndTone(ctx, freq, start, dur, vol, type) {
+  try {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.value = freq;
+    const t0 = ctx.currentTime + start;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.035);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(t0); osc.stop(t0 + dur + 0.06);
+  } catch { /* ignore */ }
+}
+function vxPlayNotifySound() {
+  const ctx = vxSndCtx(); if (!ctx) return;
+  // Soft «динь-дон»: A5 → E5 с тихим обертоном
+  vxSndTone(ctx, 880, 0, 0.26, 0.055, 'sine');
+  vxSndTone(ctx, 1318.5, 0, 0.18, 0.02, 'sine');
+  vxSndTone(ctx, 659.25, 0.13, 0.42, 0.05, 'sine');
+}
+function vxRingOnce() {
+  const ctx = vxSndCtx(); if (!ctx) return;
+  // Добрый перелив: E5 → G5 → C6 → G5 (мягкие синус + тихая октава снизу)
+  const notes = [[659.25, 0, 0.3], [783.99, 0.17, 0.3], [1046.5, 0.34, 0.46], [783.99, 0.58, 0.4]];
+  for (const [f, st, d] of notes) { vxSndTone(ctx, f, st, d, 0.05, 'sine'); vxSndTone(ctx, f / 2, st, d, 0.018, 'triangle'); }
+}
+function vxRingStart() {
+  if (vxSnd.ringTimer) return;
+  vxRingOnce();
+  vxSnd.ringTimer = setInterval(() => vxRingOnce(), 2700);
+}
+function vxRingStop() {
+  if (vxSnd.ringTimer) { clearInterval(vxSnd.ringTimer); vxSnd.ringTimer = null; }
+}
+function vxAppHidden() {
+  const hidden = document.visibilityState !== 'visible' || document.hidden === true;
+  let focused = false;
+  try { focused = document.hasFocus(); } catch { focused = false; }
+  return hidden || !focused;
+}
+
 let notifyPermissionAsked = false;
 function unreadTotal() {
   return state.chats.reduce((s, c) => s + (Number(c.unread) || 0), 0);
@@ -3406,8 +3803,11 @@ function askNotifyPermission() {
 function showNotification(chat, text, senderName) {
   const _wp = getWebPrefs();
   if (!_wp.notifications || _wp.dnd) return;
+  // Уведомления и звук — только когда окно свёрнуто/скрыто или приложение не в фокусе.
+  if (!vxAppHidden()) return;
+  try { vxPlayNotifySound(); } catch { /* ignore */ }
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  if (document.visibilityState === 'visible') return;
+
   try {
     const n = new Notification(senderName || chat?.name || 'Voxly', {
       body: text || 'Новое сообщение',
@@ -3436,6 +3836,7 @@ async function openChat(chatId, replaceUrl = false) {
   state.activeChat = null;
   state.messages = [];
   state.chatMembers = new Map();
+  state.chatBots = new Map();
   state.chatRole = '';
   state.replyTo = null;
   state.editing = null;
@@ -3473,7 +3874,7 @@ async function openChat(chatId, replaceUrl = false) {
     chat.description = chatRow.description || '';
     chat.ownerId = chatRow.owner_id || chat.ownerId || null;
     chat.bgColor = chatRow.bg_color || null;
-    chat.bgWallpaper = chatRow.bg_wallpaper || null;
+    chat.bgWallpaper = vxProxyUrl(chatRow.bg_wallpaper || null);
 
     // Участники (профили) — для имён в группах и заголовка ЛС
     try {
@@ -3490,6 +3891,10 @@ async function openChat(chatId, replaceUrl = false) {
     } catch {
       /* не критично */
     }
+    try {
+      const { data: cbots } = await sb.rpc('list_chat_bots', { p_chat: chatId });
+      for (const b of cbots || []) if (b && b.id) state.chatBots.set(b.id, b);
+    } catch { /* боты не критичны */ }
     if (chat.isChannel && !state.chatRole) {
       try {
         const { data } = await sb.rpc('get_my_channel_role', { p_chat: chatId });
@@ -3689,7 +4094,7 @@ function chatHeaderAvatarHtml(chat) {
   const peer = profileId && state.profile && profileId === state.profile.id ? state.profile : state.chatMembers.get(profileId) || (chat.tier ? chat : null);
   const isSanta = chat && (chat.handle === 'santa' || profileId === '00000000-0000-4000-8000-0000000000f2');
   const santaDecor = isSanta
-    ? `<span class="avatar-nft-row">${['🎅', '❄️', '🎄'].map((e) => `<span class="avatar-nft-badge santa-emoji" title="Санта" aria-hidden="true">${e}</span>`).join('')}</span>`
+    ? `<span class="avatar-nft-row">${['snowflake', 'star', 'tree'].map((e) => `<span class="avatar-nft-badge santa-emoji" title="Санта" aria-hidden="true">${ic(e, 12)}</span>`).join('')}</span>`
     : '';
   const av = `<span class="avatar-with-nfts">${avatarHtml(peer || chat, 40)}${isSanta ? santaDecor : badges ? `<span class="avatar-nft-row">${badges}</span>` : ''}</span>`;
   return profileId ? `<button class="avatar-btn" data-profile-id="${esc(profileId)}" type="button" title="Открыть профиль">${av}</button>` : av;
@@ -3745,6 +4150,7 @@ function renderChatPane() {
   const pane = $('#chatPane');
   const chat = state.activeChat;
   if (!pane || !chat) return;
+  pane.classList.remove('srv-pane');
   const canWrite = canPostToChat(chat);
   const isChannel = !!chat.isChannel;
   const pinned = state.messages.filter((m) => m.is_pinned && !m.is_deleted);
@@ -3772,6 +4178,9 @@ function renderChatPane() {
              <div id="composerBars">${composerBarsHtml()}</div>
              <form class="composer" id="composerForm">
                ${isChannel ? '' : `<label class="composer-attach" title="Прикрепить фото или файл">${ic('paperclip', 18)}<input type="file" id="fileInput" multiple hidden /></label>`}
+               <button class="composer-attach" id="stickerBtn" type="button" title="Стикеры">${ic('sparkles', 18)}</button>
+               ${isChannel ? '' : `<button class="composer-attach" id="schedBtn" type="button" title="Отложенная отправка">${ic('clock', 18)}</button>`}
+
                <input id="messageInput" class="composer-input" placeholder="${isChannel ? 'Текст поста…' : 'Сообщение…'}" autocomplete="off" maxlength="4000" />
                <button class="btn btn-primary send-btn" type="submit" aria-label="Отправить">${ic('send', 17)}</button>
              </form>
@@ -3950,13 +4359,16 @@ function renderMessages() {
       lastDay = day;
       html += `<div class="day-sep"><span>${esc(fmtDay(m.created_at))}</span></div>`;
     }
-    const mine = m.sender_id === uid;
+    const bot = m.bot_id ? (state.chatBots && state.chatBots.get(m.bot_id)) : null;
+    const mine = m.sender_id === uid && !bot;
     const author = state.chatMembers.get(m.sender_id);
-    const authorName = author ? author.name || '@' + (author.handle || '') : m.sender_name || m.sender_handle || 'Участник';
-    const showAuthor = !mine && (chat.isGroup || chat.isCommunity || chat.isChannel) && authorName;
-    const authorHtml = showAuthor
-      ? `<button class="msg-author" data-profile-id="${esc(m.sender_id)}" type="button">${esc(authorName)}</button>`
-      : '';
+    const authorName = bot ? (bot.name || '@' + (bot.handle || '')) : (author ? author.name || '@' + (author.handle || '') : m.sender_name || m.sender_handle || 'Участник');
+    const showAuthor = bot ? !!authorName : (!mine && (chat.isGroup || chat.isCommunity || chat.isChannel) && authorName);
+    const authorHtml = bot
+      ? `<span class="msg-author msg-author-bot">${esc(authorName)}<span class="msg-bot-badge">БОТ</span></span>`
+      : (showAuthor
+        ? `<button class="msg-author" data-profile-id="${esc(m.sender_id)}" type="button">${esc(authorName)}</button>`
+        : '');
     const commentsBtn = chat.isChannel
       ? `<button class="post-comments-btn" data-post-comments="${esc(m.id)}" type="button">${ic('message', 13)} Комментарии</button>`
       : '';
@@ -3969,6 +4381,18 @@ function renderMessages() {
       html += `<div class="msg msg-gift${mine ? ' mine' : ''}" id="msg-${esc(m.id)}" data-msg-id="${esc(m.id)}">
         ${authorHtml}
         ${giftCardHtml(m, mine)}
+        <div class="gift-card-meta">${meta}</div>
+        ${reactionsHtml(m)}
+        ${commentsBtn}
+      </div>`;
+      continue;
+    }
+    if (m.attachment_type === 'giveaway') {
+      const gid = String(m.attachment_name || '');
+      const g = gwCache.get(gid);
+      html += `<div class="msg msg-giveaway${mine ? ' mine' : ''}" id="msg-${esc(m.id)}" data-msg-id="${esc(m.id)}">
+        ${authorHtml}
+        <div class="gw-card" data-gw-card="${esc(gid)}"${g ? ` data-gw-status="${esc(g.status)}"` : ''}>${g ? gwCardInner(g) : gwLoadingHtml()}</div>
         <div class="gift-card-meta">${meta}</div>
         ${reactionsHtml(m)}
         ${commentsBtn}
@@ -3992,7 +4416,7 @@ function renderMessages() {
       ${authorHtml}
       <div class="bubble">
         ${replyHtml}
-        ${messageBodyHtml(m, box)}
+        ${messageBodyHtml(m, box)}${botMarkupHtml(m)}
         <div class="bubble-foot">${meta}</div>
       </div>
       ${reactionsHtml(m)}
@@ -4001,6 +4425,7 @@ function renderMessages() {
   }
   box.innerHTML = html;
   bindMessageEvents(box);
+  gwInit(box);
   if (state.highlightId) {
     const hel = document.getElementById('msg-' + state.highlightId);
     if (hel) hel.classList.add('highlight');
@@ -4009,11 +4434,150 @@ function renderMessages() {
   else box.scrollTop = prevScrollTop + (box.scrollHeight - prevScrollHeight);
 }
 
+
+function botMarkupHtml(m) {
+  const rows = Array.isArray(m && m.bot_markup) ? m.bot_markup : null;
+  if (!rows || !rows.length || !m.bot_id) return '';
+  let flat = 0;
+  const out = rows.map((row) => {
+    if (!Array.isArray(row) || !row.length) return '';
+    const btns = row.map((b) => {
+      const idx = flat++;
+      if (!b || typeof b !== 'object' || !b.text) return '';
+      let action = '';
+      let target = '';
+      if (b.callback_data != null && b.callback_data !== '') { action = 'callback'; target = String(b.callback_data); }
+      else if (b.web_app) { action = 'webapp'; target = String(b.web_app); }
+      else if (b.url) { action = 'url'; target = String(b.url); }
+      else return '';
+      return `<button class="bot-kb-btn" type="button" data-bot-btn="1" data-bot-msg="${esc(m.id)}" data-bot-idx="${idx}" data-bot-action="${action}" data-bot-target="${esc(target)}">${esc(b.text)}</button>`;
+    }).join('');
+    return btns ? `<div class="bot-kb-row">${btns}</div>` : '';
+  }).join('');
+  return out ? `<div class="bot-kb">${out}</div>` : '';
+}
+
+function openMiniApp(url, title) {
+  if (!url || !/^https?:\/\//i.test(String(url))) { toast('Мини-приложение недоступно: некорректная ссылка'); return; }
+  let host = document.getElementById('vxMiniApp');
+  if (host) host.remove();
+  host = document.createElement('div');
+  host.id = 'vxMiniApp';
+  host.className = 'vx-miniapp';
+  host.innerHTML = `<div class="vx-miniapp-bar"><span class="vx-miniapp-title">${esc(title || 'Мини-приложение')}</span><a class="btn btn-ghost btn-sm" href="${esc(url)}" target="_blank" rel="noopener">${ic('link', 14)} В браузере</a><button class="btn btn-ghost btn-sm" type="button" data-miniapp-close="1">${ic('x', 14)} Закрыть</button></div><iframe class="vx-miniapp-frame" src="${esc(url)}" allow="clipboard-write; fullscreen" referrerpolicy="no-referrer"></iframe>`;
+  document.body.appendChild(host);
+  host.querySelector('[data-miniapp-close]')?.addEventListener('click', () => host.remove());
+  const onEsc = (ev) => { if (ev.key === 'Escape') { host.remove(); document.removeEventListener('keydown', onEsc); } };
+  document.addEventListener('keydown', onEsc);
+}
+
+async function onBotButtonClick(btn) {
+  if (!btn || btn.disabled) return;
+  const action = btn.getAttribute('data-bot-action') || 'url';
+  const target = btn.getAttribute('data-bot-target') || '';
+  if (action === 'url' || action === 'webapp') {
+    const safe = /^https?:\/\//i.test(target) ? target : '';
+    if (!safe) { toast('Некорректная ссылка кнопки'); return; }
+    if (action === 'webapp') { openMiniApp(safe, btn.textContent || 'Мини-приложение'); return; }
+    try { window.open(safe, '_blank', 'noopener'); } catch { toast('Не удалось открыть ссылку'); }
+    return;
+  }
+  const msgId = btn.getAttribute('data-bot-msg') || '';
+  const idx = Number(btn.getAttribute('data-bot-idx'));
+  if (!msgId || !Number.isFinite(idx)) return;
+  btn.disabled = true;
+  try {
+    const { data, error } = await sb.rpc('bot_button_click', { p_message_id: msgId, p_index: idx });
+    if (error) throw error;
+    if (!data || data.ok === false) { toast((data && data.description) || 'Кнопка недоступна'); return; }
+    const cbId = data.callback_id;
+    if (cbId) {
+      setTimeout(async () => {
+        try {
+          const { data: ans } = await sb.rpc('voxly_callback_answer', { p_callback_id: cbId });
+          if (ans && ans.text) toast(ans.text);
+        } catch { /* ответ необязателен */ }
+      }, 1200);
+    }
+  } catch (err) {
+    toast('Не удалось отправить нажатие: ' + String((err && err.message) || err));
+  } finally {
+    setTimeout(() => { btn.disabled = false; }, 700);
+  }
+}
+
+const BOT_CATEGORIES = [
+  ['all', 'Все'],
+  ['games', 'Игры'],
+  ['tools', 'Инструменты'],
+  ['fun', 'Развлечения'],
+  ['productivity', 'Продуктивность'],
+  ['other', 'Другое'],
+];
+
+const botsHubState = { list: null, query: '', category: 'all', reqId: 0, timer: null };
+
+function renderBotsHub() {
+  const host = document.getElementById('botsHubList');
+  if (!host) return;
+  const list = botsHubState.list;
+  if (list == null) return;
+  if (!list.length) {
+    host.innerHTML = '<div class="empty-hint">Ничего не найдено. Каталог наполняют разработчики — включи бота в «Мои боты», и он появится здесь.</div>';
+    return;
+  }
+  const chats = (state.chats || []).filter((c) => c && c.id);
+  host.innerHTML = list.map((b) => {
+    const cmds = Array.isArray(b.commands) ? b.commands : [];
+    return `
+    <div class="vx-bot-item vx-hub-item" data-hub-id="${esc(b.id)}">
+      <div class="vx-bot-head">
+        <span class="vx-bot-ava">${esc(b.initials || 'B')}</span>
+        <span class="set-row-copy">
+          <span class="set-row-title">${esc(b.name || 'Бот')} <span class="muted small">@${esc(b.handle || '')}</span>${b.is_mini_app ? '<span class="vx-hub-tag">Мини-приложение</span>' : ''}${b.is_mine ? '<span class="vx-hub-tag">мой</span>' : ''}</span>
+          <span class="set-row-sub">${esc(b.description || 'Без описания')}</span>
+        </span>
+      </div>
+      ${cmds.length ? `<div class="vx-hub-cmds">${cmds.map((c) => `<span class="vx-hub-cmd"><code>/${esc(c.command || '')}</code> ${esc(c.description || '')}</span>`).join('')}</div>` : ''}
+      <div class="vx-hub-actions">
+        ${chats.length ? `<select class="set-input vx-hub-chat" data-hub-chat title="Чат, куда добавить бота">${chats.map((c) => `<option value="${esc(c.id)}">${esc(c.name || 'Чат')}</option>`).join('')}</select>` : ''}
+        <button class="btn btn-primary btn-sm" data-hub-add type="button"${chats.length ? '' : ' disabled'}>${ic('plus', 13)} В чат</button>
+        ${b.is_mini_app && b.page_url ? `<button class="btn btn-ghost btn-sm" data-hub-open type="button">${ic('link', 13)} Открыть</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function loadBotsHub() {
+  const host = document.getElementById('botsHubList');
+  if (!host) return;
+  const reqId = ++botsHubState.reqId;
+  try {
+    const { data, error } = await sb.rpc('bots_directory', { p_query: botsHubState.query || null, p_category: botsHubState.category || 'all' });
+    if (error) throw error;
+    if (reqId !== botsHubState.reqId) return;
+    botsHubState.list = Array.isArray(data) ? data : [];
+  } catch (e) {
+    if (reqId !== botsHubState.reqId) return;
+    botsHubState.list = null;
+    host.innerHTML = '<div class="empty-hint">Не удалось загрузить каталог: ' + esc(String((e && e.message) || e)) + '</div>';
+    return;
+  }
+  renderBotsHub();
+}
+
 const LONG_PRESS_MS = 480;
 let longPressTimer = null;
 let longPressFired = false;
 
 function bindMessageEvents(box) {
+  $$('[data-bot-btn]', box).forEach((el) =>
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      void onBotButtonClick(el);
+    }),
+  );
+
   $$('[data-jump]', box).forEach((el) =>
     el.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -4234,6 +4798,1032 @@ function openMessageMenu(m) {
 /*  Действия чата: меню, поиск, медиа, пересылка, участники, Units     */
 /* ------------------------------------------------------------------ */
 
+/* ============================ РОЗЫГРЫШИ (каналы) ============================ */
+
+const GW_STYLES = [
+  { id: 1, name: 'Классика', accent: '#8B5CF6', soft: 'rgba(139,92,246,.16)', icon: 'sparkles' },
+  { id: 2, name: 'Золото', accent: '#F59E0B', soft: 'rgba(245,158,11,.16)', icon: 'bolt' },
+  { id: 3, name: 'Небо', accent: '#0EA5E9', soft: 'rgba(14,165,233,.16)', icon: 'star' },
+  { id: 4, name: 'Роза', accent: '#EC4899', soft: 'rgba(236,72,153,.16)', icon: 'gift' },
+  { id: 5, name: 'Кубок', accent: '#8B5CF6', soft: 'rgba(139,92,246,.16)', icon: 'trophy' },
+];
+const GW_DURATIONS = [
+  { min: 60, label: '1 час' },
+  { min: 360, label: '6 часов' },
+  { min: 1440, label: '1 день' },
+  { min: 4320, label: '3 дня' },
+  { min: 10080, label: '7 дней' },
+];
+const GW_PLUS_DAYS = [7, 30, 90, 365];
+const GW_UNIT_PRESETS = [100, 500, 1000, 5000];
+const GW_MAX_WINNERS = 50;
+const GW_MAX_PRIZES = 3;
+const gwCache = new Map();
+const gwExpanded = new Set();
+const gwBusy = new Set();
+const gwFinishing = new Set();
+let gwDraft = null;
+function gwBal() { return Number((state.profile && state.profile.balance) || 0); }
+async function gwRefreshBalance() { try { const { data } = await sb.from('profiles').select('balance').eq('id', state.session.user.id).maybeSingle(); if (data && state.profile) state.profile.balance = data.balance; } catch (e) { /* ignore */ } }
+
+function gwSpec(style) {
+  return GW_STYLES.find((s) => s.id === Number(style)) || GW_STYLES[0];
+}
+function gwPlural(n, one, few, many) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+}
+function gwPlusCost(days) {
+  days = Number(days) || 0;
+  return days >= 365 ? 2490 : Math.ceil((days * 299) / 30);
+}
+function gwPrizePrice(p) {
+  if (!p) return 0;
+  if (p.kind === 'plus') return Number(p.price != null ? p.price : gwPlusCost(p.days));
+  if (p.kind === 'units') return Number(p.amount || 0);
+  return Number(p.price || 0);
+}
+function gwPrizeColor(kind) {
+  return kind === 'nft' ? '#A855F7' : kind === 'plus' ? '#F59E0B' : '#0EA5E9';
+}
+function gwPrizeIcon(kind) {
+  return kind === 'nft' ? 'diamond' : kind === 'plus' ? 'star' : 'bolt';
+}
+function gwPrizeTitle(p) {
+  if (!p) return 'Приз';
+  if (p.kind === 'nft') return `NFT «${p.name || 'Карточка'}»`;
+  if (p.kind === 'plus') return `Voxly Plus на ${Number(p.days) || 0} дн.`;
+  return `${Number(p.amount || 0).toLocaleString('ru-RU')} юнитов`;
+}
+function gwRarityLabel(r) {
+  return r === 'legendary' ? 'легендарный' : r === 'epic' ? 'эпический' : r === 'rare' ? 'редкий' : 'обычный';
+}
+function gwPrizeSub(p) {
+  if (!p) return '';
+  if (p.kind === 'nft') return p.rarity ? `Редкость: ${gwRarityLabel(p.rarity)}` : 'Карточка из коллекции';
+  if (p.kind === 'plus') return `Оплата ${gwPlusCost(p.days).toLocaleString('ru-RU')} юнитов`;
+  return 'На баланс победителя';
+}
+function gwToneColor(tone) {
+  const map = { teal: '#14B8A6', violet: '#8B5CF6', purple: '#A855F7', pink: '#EC4899', rose: '#F43F5E', amber: '#F59E0B', orange: '#F97316', green: '#22C55E', emerald: '#10B981', sky: '#0EA5E9', blue: '#3B82F6', indigo: '#6366F1', red: '#EF4444', crimson: '#DC2626', slate: '#64748B', gray: '#6B7280', gold: '#E7C75F', cyan: '#22D3EE' };
+  return map[String(tone || 'violet').toLowerCase()] || '#8B5CF6';
+}
+function gwFmtLeft(ms) {
+  if (ms <= 0) return '0:00';
+  const s = Math.floor(ms / 1000);
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  if (d > 0) return `${d} д ${h} ч`;
+  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+  return `${m}:${String(sec).padStart(2, '0')}`;
+}
+function gwErrorText(msg) {
+  const map = {
+    insufficient_units: 'Недостаточно юнитов на балансе для призового фонда.',
+    only_channel_owner: 'Розыгрыши в канале может создавать только его владелец.',
+    not_a_channel: 'Розыгрыши доступны только в каналах.',
+    giveaway_ended: 'Розыгрыш уже завершён.',
+    creator_cannot_join: 'Организатор не может участвовать в своём розыгрыше.',
+    not_subscribed: 'Сначала подпишись на канал.',
+    account_restricted: 'Аккаунт ограничен — участие недоступно.',
+    nft_sold_out: 'Этот NFT закончился — выбери другой приз.',
+    nft_not_found: 'NFT не найден в каталоге.',
+    duplicate_nft: 'Нельзя добавить один NFT дважды.',
+    prizes_required: 'Добавь хотя бы один приз.',
+    too_many_prizes: 'В «боксе» может быть не больше трёх призов.',
+    winners_required: 'Выбери хотя бы одного победителя.',
+    giveaway_not_ended: 'Время розыгрыша ещё не вышло.',
+    not_active: 'Розыгрыш уже не активен.',
+  };
+  return map[msg] || msg || 'Попробуй ещё раз.';
+}
+function gwPerson(r) {
+  return {
+    userId: String(r && r.user_id != null ? r.user_id : ''),
+    name: (r && r.name) || '',
+    handle: (r && r.handle) || '',
+    initials: (r && r.initials) || 'V',
+    tone: (r && r.tone) || null,
+    avatarUrl: (r && r.avatar_url) || null,
+    place: r && typeof r.place === 'number' ? r.place : undefined,
+  };
+}
+function gwNormalize(raw) {
+  const r = Array.isArray(raw) ? raw[0] : raw;
+  if (!r) return null;
+  const st = {
+    id: String(r.id),
+    chatId: String(r.chat_id),
+    creatorId: String(r.creator_id),
+    style: Number(r.style != null ? r.style : 1),
+    title: String(r.title != null ? r.title : ''),
+    description: String(r.description != null ? r.description : ''),
+    prizes: Array.isArray(r.prizes) ? r.prizes.map((p) => Object.assign({}, p, { kind: (p && p.kind) || 'units' })) : [],
+    winnersCount: Number(r.winners_count != null ? r.winners_count : 1),
+    totalCost: Number(r.total_cost || 0),
+    status: r.status === 'finished' ? 'finished' : r.status === 'canceled' ? 'canceled' : 'active',
+    endsAt: String(r.ends_at || ''),
+    createdAt: String(r.created_at || ''),
+    finishedAt: r.finished_at ? String(r.finished_at) : null,
+    participantsCount: Number(r.participants_count || 0),
+    joined: !!r.joined,
+    iAmCreator: !!r.i_am_creator,
+    winners: Array.isArray(r.winners) ? r.winners.map(gwPerson) : [],
+    participants: Array.isArray(r.participants) ? r.participants.map(gwPerson) : [],
+    creatorBalance: typeof r.creator_balance === 'number' ? r.creator_balance : undefined,
+    _at: Date.now(),
+  };
+  return st;
+}
+async function gwRpc(name, params) {
+  const { data, error } = await sb.rpc(name, params);
+  if (error) throw new Error(gwErrorText(error.message));
+  const st = gwNormalize(data);
+  if (st) gwCache.set(st.id, st);
+  return st;
+}
+function gwAvHtml(p, cls, extraStyle) {
+  const url = p.avatarUrl ? resolveMediaUrl(p.avatarUrl) : '';
+  return `<span class="gw-av${cls ? ' ' + cls : ''}" style="background:${gwToneColor(p.tone)};${extraStyle || ''}">${url ? `<img src="${esc(url)}" alt="" loading="lazy" onerror="this.style.display='none'">` : esc(String(p.initials || 'V').slice(0, 1).toUpperCase())}</span>`;
+}
+function gwLoadingHtml() {
+  return `<div class="gw-loading">${ic('gift', 22)}<span>Загружаем розыгрыш…</span></div>`;
+}
+function gwCardInner(g) {
+  const spec = gwSpec(g.style);
+  const now = Date.now();
+  const endsMs = g.endsAt ? Date.parse(g.endsAt) : 0;
+  const leftMs = Math.max(0, endsMs - now);
+  const expired = endsMs > 0 && now >= endsMs;
+  const active = g.status === 'active';
+  const first = g.prizes[0] || { kind: 'units', amount: 0 };
+  const box = g.prizes.length > 1;
+  const boxCost = g.prizes.reduce((sum, p) => sum + gwPrizePrice(p), 0);
+  const totalCost = boxCost * g.winnersCount;
+  const progress = endsMs > 0 && g.createdAt ? Math.max(0, Math.min(1, 1 - leftMs / Math.max(1, endsMs - Date.parse(g.createdAt)))) : 1;
+  const expanded = gwExpanded.has(g.id);
+  const coverImg = first.kind === 'nft' && first.image ? resolveMediaUrl(first.image) : '';
+  let h = '';
+  h += `<div class="gw-cover" style="background:${spec.soft}">`;
+  h += `<span class="gw-glow" style="background:${spec.accent}"></span>`;
+  if (coverImg) h += `<div class="gw-cover-ico has-img" style="border-color:${spec.accent}88"><img src="${esc(coverImg)}" alt="" loading="lazy" onerror="this.style.display='none'"></div>`;
+  else h += `<div class="gw-cover-ico" style="border-color:${spec.accent}88;background:${spec.accent}26;color:#fff">${ic(box ? 'gift' : spec.icon, 30)}</div>`;
+  if (!active) h += `<div class="gw-cover-shade"></div><div class="gw-cover-badge" style="color:${g.status === 'finished' ? '#F7D774' : '#FCA5A5'}">${ic(g.status === 'finished' ? 'trophy' : 'x', 15)} ${g.status === 'finished' ? 'ЗАВЕРШЁН' : 'ОТМЕНЁН'}</div>`;
+  h += `</div>`;
+
+  h += `<div class="gw-body">`;
+  h += `<div class="gw-top"><span class="gw-pill" style="color:${spec.accent};background:${spec.soft};border-color:${spec.accent}55">${ic('gift', 11)} РОЗЫГРЫШ</span>`;
+  if (active) h += `<span class="gw-live${expired ? ' off' : ''}"><i class="gw-dot"></i>${expired ? 'подводим итоги…' : 'идёт'}</span>`;
+  if (active && !expired) h += `<span class="gw-timer">${ic('clock', 13)}<span data-gw-timer>${esc(gwFmtLeft(leftMs))}</span></span>`;
+  h += `</div>`;
+
+  const pc = gwPrizeColor(first.kind);
+  h += `<div class="gw-head"><div class="gw-prize-ico" style="color:${pc};background:${pc}22;border-color:${pc}55">${ic(gwPrizeIcon(first.kind), 22)}</div>`;
+  h += `<div class="gw-head-txt"><div class="gw-title">${esc(g.title || 'Розыгрыш')}</div><div class="gw-sub">${esc((box ? `Бокс из ${g.prizes.length} призов` : gwPrizeTitle(first)) + ' · ' + g.winnersCount + ' ' + gwPlural(g.winnersCount, 'победитель', 'победителя', 'победителей'))}</div></div></div>`;
+  if (g.description) h += `<div class="gw-desc">${esc(g.description)}</div>`;
+
+  if (box) {
+    h += `<div class="gw-prizes">`;
+    for (const p of g.prizes) {
+      const c = gwPrizeColor(p.kind);
+      h += `<div class="gw-prize-row" style="border-color:${c}44;background:${c}12"><span class="gw-prize-row-ico" style="background:${c}22;color:${c}">${ic(gwPrizeIcon(p.kind), 16)}</span><span class="gw-prize-row-txt"><b>${esc(gwPrizeTitle(p))}</b><small>${esc(gwPrizeSub(p))}</small></span><span class="gw-prize-row-price" style="color:${c}">${gwPrizePrice(p).toLocaleString('ru-RU')}</span></div>`;
+    }
+    h += `</div>`;
+  }
+
+  if (active) {
+    h += `<div class="gw-stats"><div class="gw-stat"><span>Участников</span><b>${g.participantsCount}</b></div><div class="gw-stat"><span>Призов</span><b>${g.winnersCount * g.prizes.length}</b></div><div class="gw-stat"><span>Фонд</span><b>${totalCost.toLocaleString('ru-RU')}</b></div></div>`;
+    h += `<div class="gw-progress"><i style="width:${Math.round(progress * 100)}%;background:${spec.accent}"></i></div>`;
+  }
+
+  if (g.participants.length > 0 || active) {
+    h += `<div class="gw-parts">`;
+    if (g.participants.length > 0) {
+      h += `<span class="gw-avs">${g.participants.slice(0, 5).map((p) => gwAvHtml(p)).join('')}${g.participantsCount > 5 ? `<span class="gw-av gw-av-more">+${g.participantsCount - 5}</span>` : ''}</span>`;
+    }
+    h += `<span class="gw-parts-txt">${g.participantsCount > 0 ? `<b>${g.participantsCount}</b> ${gwPlural(g.participantsCount, 'участник', 'участника', 'участников')}` : active ? 'Пока никто не участвует — будь первым!' : 'Участников не было'}</span></div>`;
+  }
+
+  if (g.winners.length > 0) {
+    h += `<div class="gw-winners"><div class="gw-mini">${ic('trophy', 12)} ПОБЕДИТЕЛИ</div>`;
+    for (const w of g.winners) {
+      h += `<div class="gw-winner">${gwAvHtml(w, 'lg', 'border-color:#F59E0B')}<span class="gw-winner-txt"><b>${esc(w.name || '@' + w.handle)}</b><small>@${esc(w.handle)} · место #${esc(w.place != null ? w.place : '')}</small></span><span class="gw-winner-trophy">${ic('trophy', 16)}</span></div>`;
+    }
+    h += `</div>`;
+  }
+
+  if (g.status === 'canceled') h += `<div class="gw-cancel-note">Розыгрыш отменён организатором. Если ты участвовал(а), ждать призов не нужно.</div>`;
+
+  h += `<button class="gw-cond-head" data-gw-act="cond" data-gw-id="${esc(g.id)}" type="button"><span>${ic('scroll', 15)} Условия розыгрыша</span><span class="gw-cond-chev">${ic(expanded ? 'chevronUp' : 'chevronDown', 16)}</span></button>`;
+  if (expanded) {
+    const conds = [
+      'Итоги подводятся случайно среди всех участников. Один аккаунт — один билет.',
+      `Призы: ${g.prizes.map(gwPrizeTitle).join(' + ')}. Победителей: ${g.winnersCount}.`,
+      `Призовой фонд оплачен организатором: ${totalCost.toLocaleString('ru-RU')} юнитов. Призы выдаются автоматически после окончания.`,
+    ];
+    h += `<div class="gw-conds">${conds.map((t, i) => `<div class="gw-cond-row"><span class="gw-cond-num" style="color:${spec.accent};background:${spec.accent}22">${i + 1}</span><span>${esc(t)}</span></div>`).join('')}</div>`;
+  }
+
+  if (active && !expired) {
+    if (g.joined) {
+      h += `<div class="gw-actions"><span class="gw-joined">${ic('check', 16)} Ты участвуешь</span><button class="gw-icon-btn" data-gw-act="leave" data-gw-id="${esc(g.id)}" type="button" title="Выйти из розыгрыша" aria-label="Выйти из розыгрыша">${ic('leave', 17)}</button></div>`;
+    } else if (g.iAmCreator) {
+      h += `<div class="gw-owner-note" style="color:${spec.accent};border-color:${spec.accent}44;background:${spec.soft}">${ic('shield', 15)} Это твой розыгрыш · фонд ${totalCost.toLocaleString('ru-RU')} юнитов уже списан</div><div class="gw-actions"><button class="gw-btn gw-btn-ghost" data-gw-act="finish" data-gw-id="${esc(g.id)}" type="button">${ic('trophy', 16)} Итоги</button><button class="gw-icon-btn danger" data-gw-act="cancel" data-gw-id="${esc(g.id)}" type="button" title="Отменить розыгрыш" aria-label="Отменить розыгрыш">${ic('x', 17)}</button></div>`;
+    } else {
+      h += `<button class="gw-btn gw-btn-main" style="background:${spec.accent}" data-gw-act="join" data-gw-id="${esc(g.id)}" type="button">${ic('ticket', 17)} Участвовать</button>`;
+    }
+  } else if (active) {
+    h += `<div class="gw-owner-note muted-note">${ic('clock', 15)} Выбираем победителей…</div>`;
+  }
+  h += `</div>`;
+  return h;
+}
+function gwPaint(el) {
+  if (!el) return;
+  const id = el.getAttribute('data-gw-card');
+  const g = gwCache.get(id);
+  if (!g) return;
+  el.innerHTML = gwCardInner(g);
+  el.setAttribute('data-gw-status', g.status);
+  el.style.setProperty('--gwa', gwSpec(g.style).accent);
+}
+function gwPaintAll(id) {
+  $$('[data-gw-card]').forEach((el) => {
+    if (el.getAttribute('data-gw-card') === id) gwPaint(el);
+  });
+}
+async function gwLoad(id) {
+  try {
+    const { data, error } = await sb.rpc('giveaway_state', { p_giveaway_id: id });
+    if (error) return;
+    const g = gwNormalize(data);
+    if (g) {
+      gwCache.set(id, g);
+      gwPaintAll(id);
+    }
+  } catch (e) {
+    /* карточка останется в прежнем состоянии */
+  }
+}
+function gwInit(box) {
+  $$('[data-gw-card]', box || document).forEach((el) => {
+    const id = el.getAttribute('data-gw-card');
+    if (!id) return;
+    const g = gwCache.get(id);
+    if (g) gwPaint(el);
+    if (!g || Date.now() - (g._at || 0) > 5000) void gwLoad(id);
+  });
+}
+async function gwAction(act, id) {
+  if (!id) return;
+  if (act === 'cond') {
+    if (gwExpanded.has(id)) gwExpanded.delete(id);
+    else gwExpanded.add(id);
+    gwPaintAll(id);
+    return;
+  }
+  const rpcMap = { join: 'join_giveaway', leave: 'leave_giveaway', finish: 'finish_channel_giveaway', cancel: 'cancel_channel_giveaway' };
+  const name = rpcMap[act];
+  if (!name || gwBusy.has(id)) return;
+  if (act === 'finish' && !confirm('Подвести итоги сейчас?\nРозыгрыш завершится досрочно, победители будут выбраны среди текущих участников.')) return;
+  if (act === 'cancel' && !confirm('Отменить розыгрыш?\nУчастники не получат призы, а стоимость призов вернётся на твой баланс.')) return;
+  gwBusy.add(id);
+  try {
+    const st = await gwRpc(name, { p_giveaway_id: id });
+    if (st) gwPaintAll(id);
+    if (act === 'join') toast('Ты участвуешь в розыгрыше');
+    if (act === 'leave') toast('Ты вышел из розыгрыша');
+    if (act === 'finish') toast('Итоги подведены');
+    if (act === 'cancel') {
+      toast('Розыгрыш отменён');
+      await gwRefreshBalance();
+    }
+  } catch (e) {
+    toast(e && e.message ? e.message : 'Не удалось выполнить', 'error');
+    void gwLoad(id);
+  } finally {
+    gwBusy.delete(id);
+  }
+}
+function gwTick() {
+  const now = Date.now();
+  const seen = new Set();
+  $$('[data-gw-card]').forEach((el) => {
+    const id = el.getAttribute('data-gw-card');
+    if (!id || seen.has(id)) return;
+    seen.add(id);
+    const g = gwCache.get(id);
+    if (!g || g.status !== 'active') return;
+    const endsMs = g.endsAt ? Date.parse(g.endsAt) : 0;
+    const left = Math.max(0, endsMs - now);
+    const expired = endsMs > 0 && now >= endsMs;
+    el.querySelectorAll('[data-gw-timer]').forEach((t) => {
+      t.textContent = gwFmtLeft(left);
+    });
+    if (expired) {
+      if (el.getAttribute('data-gw-expired') !== '1') {
+        el.setAttribute('data-gw-expired', '1');
+        gwPaintAll(id);
+      }
+      if (!gwFinishing.has(id)) {
+        gwFinishing.add(id);
+        void (async () => {
+          try {
+            await gwRpc('finish_channel_giveaway', { p_giveaway_id: id });
+            gwPaintAll(id);
+          } catch (e) {
+            /* попробуем позже */
+          } finally {
+            setTimeout(() => gwFinishing.delete(id), 5000);
+          }
+        })();
+      }
+    } else if (Date.now() - (g._at || 0) > 20000) {
+      g._at = Date.now();
+      void gwLoad(id);
+    }
+  });
+}
+setInterval(gwTick, 1000);
+
+/* ---------- Конструктор розыгрыша ---------- */
+
+function gwApiPrize(p) {
+  if (p.kind === 'nft') return { kind: 'nft', asset_id: p.assetId };
+  if (p.kind === 'plus') return { kind: 'plus', days: p.days };
+  return { kind: 'units', amount: p.amount };
+}
+function gwKindOptsHtml() {
+  const d = gwDraft;
+  if (!d) return '';
+  if (d.kind === 'units') {
+    return `<div class="gw-chips">${GW_UNIT_PRESETS.map((a) => `<button class="gw-chip${d.unitAmount === a ? ' active' : ''}" data-gwc-upreset="${a}" type="button">${a.toLocaleString('ru-RU')}</button>`).join('')}<input class="set-input gw-num" id="gwcUnits" type="number" min="1" max="1000000" value="${esc(d.unitAmount)}" inputmode="numeric" aria-label="Сумма юнитов"></div>`;
+  }
+  if (d.kind === 'plus') {
+    return `<div class="gw-chips">${GW_PLUS_DAYS.map((x) => `<button class="gw-chip${d.plusDays === x ? ' active' : ''}" data-gwc-pdays="${x}" type="button">${x === 365 ? '1 год' : x + ' дн'} · ${gwPlusCost(x).toLocaleString('ru-RU')}</button>`).join('')}</div>`;
+  }
+  if (d.nftLoading || d.nftCatalog === null) return `<div class="gw-hint">${ic('diamond', 14)} Загружаем NFT…</div>`;
+  if (!d.nftCatalog.length) return `<div class="gw-hint">Нет доступных NFT для розыгрыша.</div>`;
+  return `<div class="gw-nft-grid">${d.nftCatalog.map((a) => {
+    const rc = RARITY_COLOR[a.rarity] || '#94A3B8';
+    const added = d.prizes.some((p) => p.kind === 'nft' && p.assetId === a.id);
+    return `<button class="gw-nft-card${added ? ' added' : ''}" data-gwc-nft="${esc(a.id)}" type="button" style="border-color:${rc}"${added ? ' disabled' : ''} title="${esc(a.name)}">
+      <span class="gw-nft-art">${a.image ? `<img src="${esc(a.image)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ic('diamond', 26)}</span>
+      <span class="gw-nft-name">${esc(a.name || '')}</span>
+      <span class="gw-nft-meta" style="color:${rc}">${esc(gwRarityLabel(a.rarity))}</span>
+      <span class="gw-nft-foot"><b>${esc(a.price)}</b> юнитов${added ? ' · добавлен' : ''}</span>
+    </button>`;
+  }).join('')}</div>`;
+}
+function gwPrizeEditRow(p, i) {
+  const c = gwPrizeColor(p.kind);
+  let extra = '';
+  if (p.kind === 'plus') {
+    extra = `<div class="gw-chips gw-chips-sm">${GW_PLUS_DAYS.map((x) => `<button class="gw-chip gw-chip-sm${p.days === x ? ' active' : ''}" data-gwc-ppdays="${i}:${x}" type="button">${x === 365 ? '1 год' : x + ' дн'}</button>`).join('')}</div>`;
+  } else if (p.kind === 'units') {
+    extra = `<div class="gw-chips gw-chips-sm">${GW_UNIT_PRESETS.map((a) => `<button class="gw-chip gw-chip-sm${p.amount === a ? ' active' : ''}" data-gwc-ppamt="${i}:${a}" type="button">${a.toLocaleString('ru-RU')}</button>`).join('')}</div>`;
+  }
+  return `<div class="gw-edit-row" style="border-color:${c}55;background:${c}0f"><span class="gw-edit-ico" style="background:${c}22;color:${c}">${ic(gwPrizeIcon(p.kind), 17)}</span><span class="gw-edit-txt"><b>${esc(gwPrizeTitle(p))}</b><small>Стоимость: ${gwPrizePrice(p).toLocaleString('ru-RU')} юнитов за победителя</small>${extra}</span><button class="gw-icon-btn gw-icon-btn-sm" data-gwc-pdel="${i}" type="button" title="Убрать приз" aria-label="Убрать приз">${ic('x', 15)}</button></div>`;
+}
+function gwComposerHtml() {
+  const d = gwDraft;
+  return `<div class="gw-form">
+    <div class="gw-form-sub">${ic('gift', 15)} Розыгрыш в канале «${esc(state.activeChat && state.activeChat.name ? state.activeChat.name : '')}» · баланс <b>${gwBal().toLocaleString('ru-RU')}</b> юнитов</div>
+    <div class="gw-field"><div class="gw-label">Оформление карточки</div><div class="gw-styles">${GW_STYLES.map((s) => `<button class="gw-style-btn${d.style === s.id ? ' active' : ''}" data-gwc-style="${s.id}" type="button" title="${esc(s.name)}" aria-label="${esc(s.name)}" style="--gwa:${s.accent};--gws:${s.soft}">${ic(s.icon, 18)}</button>`).join('')}</div></div>
+    <div class="gw-field"><div class="gw-label">Название</div><input class="set-input gw-inp" id="gwcTitle" type="text" maxlength="120" placeholder="Например, Джекпот" autocomplete="off"></div>
+    <div class="gw-field"><div class="gw-label">Описание (необязательно)</div><textarea class="set-input gw-inp gw-ta" id="gwcDesc" maxlength="600" rows="2" placeholder="Коротко о розыгрыше"></textarea></div>
+    <div class="gw-field"><div class="gw-label">Призовой бокс · <span id="gwcCount">${d.prizes.length}</span>/${GW_MAX_PRIZES}</div><div id="gwcPrizes" class="gw-edit-list"></div>
+      <div class="gw-add-box"><div class="segmented gw-kind-tabs">${[['units', 'Юниты'], ['plus', 'Voxly Plus'], ['nft', 'NFT']].map(([k, label]) => `<button class="segmented-btn${d.kind === k ? ' active' : ''}" data-gwc-kind="${k}" type="button">${label}</button>`).join('')}</div><div id="gwcKindOpts" class="gw-kind-opts"></div><button class="btn btn-ghost btn-sm gw-add-prize" id="gwcAddPrize" type="button">${ic('plus', 14)} Добавить приз</button></div></div>
+    <div class="gw-field gw-row-between"><div><div class="gw-label">Победителей</div><div class="gw-hint">Каждому — весь бокс</div></div><div class="gw-stepper"><button class="gw-step-btn" id="gwcWMinus" type="button" aria-label="Меньше">${ic('minus', 16)}</button><span id="gwcWVal">${d.winners}</span><button class="gw-step-btn" id="gwcWPlus" type="button" aria-label="Больше">${ic('plus', 16)}</button></div></div>
+    <div class="gw-field"><div class="gw-label">Длительность</div><div class="gw-durs">${GW_DURATIONS.map((x) => `<button class="gw-chip${d.minutes === x.min ? ' active' : ''}" data-gwc-dur="${x.min}" type="button">${x.label}</button>`).join('')}</div></div>
+    <div class="gw-total" id="gwcTotal"></div>
+    <div class="set-error" id="gwcErr" hidden></div>
+    <button class="btn btn-primary gw-create-btn" id="gwcCreate" type="button">${ic('gift', 16)} Создать розыгрыш</button>
+    <div class="gw-footnote">Стоимость призов списывается сразу. Если розыгрыш отменить или участников не будет — юниты вернутся.</div>
+  </div>`;
+}
+function gwRefreshComposer(wrap) {
+  const d = gwDraft;
+  if (!d) return;
+  $$('[data-gwc-style]', wrap).forEach((b) => b.classList.toggle('active', Number(b.getAttribute('data-gwc-style')) === d.style));
+  $$('[data-gwc-kind]', wrap).forEach((b) => b.classList.toggle('active', b.getAttribute('data-gwc-kind') === d.kind));
+  const opts = $('#gwcKindOpts', wrap);
+  if (opts) opts.innerHTML = gwKindOptsHtml();
+  const addBtn = $('#gwcAddPrize', wrap);
+  if (addBtn) addBtn.style.display = d.kind === 'nft' ? 'none' : '';
+  const list = $('#gwcPrizes', wrap);
+  if (list) list.innerHTML = d.prizes.length ? d.prizes.map((p, i) => gwPrizeEditRow(p, i)).join('') : `<div class="gw-empty-prizes">${ic('gift', 20)}<span>Пока пусто. Добавь NFT, Voxly Plus или юниты.</span></div>`;
+  const wv = $('#gwcWVal', wrap);
+  if (wv) wv.textContent = String(d.winners);
+  $$('[data-gwc-dur]', wrap).forEach((b) => b.classList.toggle('active', Number(b.getAttribute('data-gwc-dur')) === d.minutes));
+  const cnt = $('#gwcCount', wrap);
+  if (cnt) cnt.textContent = String(d.prizes.length);
+  gwUpdateTotal(wrap);
+}
+function gwUpdateTotal(wrap) {
+  const d = gwDraft;
+  if (!d) return;
+  const boxCost = d.prizes.reduce((s, p) => s + gwPrizePrice(p), 0);
+  const total = boxCost * d.winners;
+  const bal = gwBal();
+  const over = total > bal;
+  const can = total <= bal && d.prizes.length > 0;
+  const el = $('#gwcTotal', wrap);
+  if (el) el.innerHTML = `<div class="gw-total-txt"><span class="gw-total-k">Спишется с баланса</span><b class="gw-total-v${over ? ' bad' : ''}">${total.toLocaleString('ru-RU')} юнитов</b><span class="gw-total-sub">${d.prizes.length ? `${boxCost.toLocaleString('ru-RU')} × ${d.winners} ${gwPlural(d.winners, 'победитель', 'победителя', 'победителей')} · останется ${Math.max(0, bal - total).toLocaleString('ru-RU')} юнитов` : 'Добавь приз'}</span></div><span class="gw-total-ico${over ? ' bad' : ''}">${ic('wallet', 22)}</span>`;
+  const btn = $('#gwcCreate', wrap);
+  if (btn) {
+    btn.disabled = d.busy || !can;
+    btn.style.opacity = d.busy || !can ? '.45' : '1';
+    btn.innerHTML = d.busy ? 'Создаю…' : total > 0 ? `${ic('gift', 16)} Создать за ${total.toLocaleString('ru-RU')} юнитов` : `${ic('gift', 16)} Создать розыгрыш`;
+  }
+  const err = $('#gwcErr', wrap);
+  if (err && !d.error) err.hidden = true;
+}
+function gwComposerError(wrap, msg) {
+  if (!gwDraft) return;
+  gwDraft.error = msg || 'Ошибка';
+  const err = $('#gwcErr', wrap);
+  if (err) { err.textContent = gwDraft.error; err.hidden = false; }
+}
+function gwDraftAddPrize(wrap, prize) {
+  const d = gwDraft;
+  if (!d) return;
+  if (d.prizes.length >= GW_MAX_PRIZES) { gwComposerError(wrap, `В «боксе» может быть не больше ${GW_MAX_PRIZES} призов.`); return; }
+  if (prize.kind === 'nft' && d.prizes.some((x) => x.kind === 'nft' && x.assetId === prize.assetId)) { gwComposerError(wrap, 'Этот NFT уже добавлен.'); return; }
+  if (prize.kind === 'units' && !(prize.amount >= 1)) { gwComposerError(wrap, 'Сумма должна быть больше нуля.'); return; }
+  d.error = '';
+  d.prizes.push(prize);
+  gwRefreshComposer(wrap);
+}
+async function gwLoadCatalogForComposer(wrap) {
+  const d = gwDraft;
+  if (!d || d.nftCatalog !== null || d.nftLoading) return;
+  d.nftLoading = true;
+  if (d.kind === 'nft') gwRefreshComposer(wrap);
+  try {
+    const list = await fetchMarketCatalog();
+    if (!gwDraft) return;
+    gwDraft.nftCatalog = (list || []).filter((a) => !a.soldOut && (a.unlimited || (a.available || 0) >= 1));
+  } catch (e) {
+    if (!gwDraft) return;
+    gwDraft.nftCatalog = [];
+  }
+  if (!gwDraft) return;
+  gwDraft.nftLoading = false;
+  if (gwDraft.kind === 'nft') gwRefreshComposer(wrap);
+}
+function gwOpenComposer() {
+  const chat = state.activeChat;
+  if (!chat || !chat.isChannel) return;
+  gwDraft = { chatId: chat.id, style: 1, kind: 'units', prizes: [], winners: 1, minutes: 1440, plusDays: 30, unitAmount: 500, nftCatalog: null, nftLoading: false, busy: false, error: '' };
+  const wrap = openModal('Новый розыгрыш', gwComposerHtml());
+  wrap.classList.add('gw-modal');
+  gwRefreshComposer(wrap);
+  wrap.addEventListener('click', (e) => {
+    const d = gwDraft;
+    if (!d) return;
+    const t = e.target && e.target.closest ? e.target.closest('[data-gwc-style],[data-gwc-kind],[data-gwc-upreset],[data-gwc-pdays],[data-gwc-dur],[data-gwc-pdel],[data-gwc-ppdays],[data-gwc-ppamt],[data-gwc-nft],#gwcAddPrize,#gwcWMinus,#gwcWPlus,#gwcCreate,#gwcNftRefresh') : null;
+    if (!t) return;
+    e.preventDefault();
+    if (t.id === 'gwcCreate') { void gwCreate(wrap); return; }
+    if (t.id === 'gwcWMinus') { d.winners = Math.max(1, d.winners - 1); gwRefreshComposer(wrap); return; }
+    if (t.id === 'gwcWPlus') { d.winners = Math.min(GW_MAX_WINNERS, d.winners + 1); gwRefreshComposer(wrap); return; }
+    if (t.id === 'gwcAddPrize') {
+      if (d.kind === 'units') gwDraftAddPrize(wrap, { kind: 'units', amount: Math.max(1, Math.min(1000000, parseInt(d.unitAmount, 10) || 500)) });
+      else if (d.kind === 'plus') gwDraftAddPrize(wrap, { kind: 'plus', days: d.plusDays });
+      return;
+    }
+    if (t.hasAttribute('data-gwc-style')) { d.style = Number(t.getAttribute('data-gwc-style')); gwRefreshComposer(wrap); return; }
+    if (t.hasAttribute('data-gwc-kind')) { d.kind = t.getAttribute('data-gwc-kind'); gwRefreshComposer(wrap); if (d.kind === 'nft') void gwLoadCatalogForComposer(wrap); return; }
+    if (t.hasAttribute('data-gwc-upreset')) { d.unitAmount = Number(t.getAttribute('data-gwc-upreset')); gwRefreshComposer(wrap); return; }
+    if (t.hasAttribute('data-gwc-pdays')) { d.plusDays = Number(t.getAttribute('data-gwc-pdays')); gwRefreshComposer(wrap); return; }
+    if (t.hasAttribute('data-gwc-dur')) { d.minutes = Number(t.getAttribute('data-gwc-dur')); gwRefreshComposer(wrap); return; }
+    if (t.hasAttribute('data-gwc-pdel')) { d.prizes.splice(Number(t.getAttribute('data-gwc-pdel')), 1); d.error = ''; gwRefreshComposer(wrap); return; }
+    if (t.hasAttribute('data-gwc-ppdays')) { const [i, days] = t.getAttribute('data-gwc-ppdays').split(':').map(Number); if (d.prizes[i] && d.prizes[i].kind === 'plus') { d.prizes[i].days = days; d.error = ''; gwRefreshComposer(wrap); } return; }
+    if (t.hasAttribute('data-gwc-ppamt')) { const [i, amount] = t.getAttribute('data-gwc-ppamt').split(':').map(Number); if (d.prizes[i] && d.prizes[i].kind === 'units') { d.prizes[i].amount = amount; d.error = ''; gwRefreshComposer(wrap); } return; }
+    if (t.hasAttribute('data-gwc-nft')) {
+      const id = t.getAttribute('data-gwc-nft');
+      const a = (d.nftCatalog || []).find((x) => x.id === id);
+      if (a) gwDraftAddPrize(wrap, { kind: 'nft', assetId: a.id, asset: a });
+      return;
+    }
+  });
+  wrap.addEventListener('input', (e) => {
+    const d = gwDraft;
+    if (!d) return;
+    const t = e.target;
+    if (!t) return;
+    if (t.id === 'gwcUnits') { const n = parseInt(String(t.value).replace(/\D/g, ''), 10); d.unitAmount = Number.isFinite(n) ? Math.min(1000000, n) : 0; }
+  });
+}
+async function gwCreate(wrap) {
+  const d = gwDraft;
+  if (!d || d.busy) return;
+  d.error = '';
+  if (!d.prizes.length) { gwComposerError(wrap, 'Добавь хотя бы один приз.'); return; }
+  const total = d.prizes.reduce((s, p) => s + gwPrizePrice(p), 0) * d.winners;
+  if (total > gwBal()) { gwComposerError(wrap, `Не хватает юнитов: нужно ${total.toLocaleString('ru-RU')}, на балансе ${gwBal().toLocaleString('ru-RU')}.`); return; }
+  const titleEl = $('#gwcTitle', wrap);
+  const descEl = $('#gwcDesc', wrap);
+  d.busy = true;
+  gwUpdateTotal(wrap);
+  try {
+    const { data, error } = await sb.rpc('create_channel_giveaway', {
+      p_chat_id: d.chatId,
+      p_style: d.style,
+      p_title: ((titleEl && titleEl.value) || '').trim() || 'Розыгрыш',
+      p_description: ((descEl && descEl.value) || '').trim(),
+      p_prizes: d.prizes.map(gwApiPrize),
+      p_winners: d.winners,
+      p_minutes: d.minutes,
+    });
+    if (error) throw new Error(gwErrorText(error.message));
+    const st = gwNormalize(data);
+    if (st) gwCache.set(st.id, st);
+    gwDraft = null;
+    closeModal();
+    toast('Розыгрыш создан');
+    await gwRefreshBalance();
+    await reloadMessages();
+  } catch (e) {
+    d.busy = false;
+    gwComposerError(wrap, e && e.message ? e.message : 'Не удалось создать розыгрыш');
+    gwUpdateTotal(wrap);
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target && e.target.closest ? e.target.closest('[data-gw-act]') : null;
+  if (!t) return;
+  e.preventDefault();
+  e.stopPropagation();
+  void gwAction(t.getAttribute('data-gw-act'), t.getAttribute('data-gw-id'));
+}, true);
+
+/* ============================ БИБЛИОТЕКА МУЗЫКИ ============================ */
+
+const MUSIC_QUOTA_BYTES = 60 * 1024 * 1024;
+const MUSIC_AUDIO_RE = /\.(mp3|wav|ogg|oga|m4a|aac|flac|opus|webm|weba)$/i;
+const musicState = { tracks: [], loaded: false, loading: false, audio: null, playingId: null, uploading: false };
+const sharedMusic = { audio: null, channel: null, state: null, trackId: null, current: null, chatId: null, tracks: [], loading: false, wrap: null, tab: 'all', heartbeat: null, watch: null, synced: false };
+
+function musicFmtSize(bytes) {
+  const b = Number(bytes || 0);
+  if (b >= 1024 * 1024) return (b / (1024 * 1024)).toFixed(b >= 10 * 1024 * 1024 ? 0 : 1).replace('.', ',') + ' МБ';
+  if (b >= 1024) return Math.round(b / 1024) + ' КБ';
+  return b + ' Б';
+}
+function musicFmtTime(sec) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function musicParseName(name) {
+  const base = String(name || '').replace(/\.[a-z0-9]+$/i, '').replace(/[_]+/g, ' ').trim() || 'Без названия';
+  const m = base.match(/^(.{1,60}?)\s+[-–—]\s+(.{1,120})$/);
+  if (m) return { artist: m[1].trim(), title: m[2].trim() };
+  return { artist: '', title: base.slice(0, 120) };
+}
+async function musicLoadTracks(force) {
+  if (musicState.loading) return musicState.tracks;
+  if (musicState.loaded && !force) return musicState.tracks;
+  musicState.loading = true;
+  try {
+    const { data, error } = await sb.from('music_tracks').select('*').order('created_at', { ascending: false }).limit(300);
+    if (error) throw error;
+    musicState.tracks = data || [];
+    musicState.loaded = true;
+  } catch (e) {
+    /* ignore */
+  } finally {
+    musicState.loading = false;
+  }
+  return musicState.tracks;
+}
+function musicMyTracks() {
+  const uid = state.session && state.session.user ? state.session.user.id : '';
+  return musicState.tracks.filter((t) => t.profile_id === uid);
+}
+function musicStopAudio() {
+  if (musicState.audio) {
+    try { musicState.audio.pause(); } catch (e) { /* ignore */ }
+    musicState.audio = null;
+  }
+  musicState.playingId = null;
+}
+function musicTrackRowHtml(t, mine, host) {
+  const playing = musicState.playingId === t.id;
+  const when = t.created_at ? new Date(t.created_at).toLocaleDateString('ru-RU') : '';
+  return `<div class="music-row${playing ? ' playing' : ''}" data-music-row="${esc(t.id)}">
+    <button class="music-play${playing ? ' on' : ''}" data-music-play="${esc(t.id)}" type="button" title="${playing ? 'Пауза' : 'Слушать'}" aria-label="${playing ? 'Пауза' : 'Слушать'}">${ic(playing ? 'pause' : 'play', 16)}</button>
+    <span class="music-row-txt"><b>${esc(t.title || 'Без названия')}</b><small>${esc([t.artist || '', musicFmtSize(t.size_bytes), when].filter(Boolean).join(' · '))}</small></span>
+    ${mine ? `<button class="gw-icon-btn gw-icon-btn-sm" data-music-del="${esc(t.id)}" type="button" title="Удалить трек" aria-label="Удалить трек">${ic('trash', 15)}</button>` : ''}
+  </div>`;
+}
+function musicRenderSettings(host) {
+  if (!host || !document.body.contains(host)) return;
+  const uid = state.session && state.session.user ? state.session.user.id : '';
+  const mine = musicState.tracks.filter((t) => t.profile_id === uid);
+  const used = mine.reduce((sum, t) => sum + Number(t.size_bytes || 0), 0);
+  const pct = Math.min(100, Math.round((used / MUSIC_QUOTA_BYTES) * 100));
+  const usedEl = $('#musicUsed', host);
+  if (usedEl) usedEl.textContent = musicFmtSize(used);
+  const cntEl = $('#musicCount', host);
+  if (cntEl) cntEl.textContent = mine.length ? `${mine.length} ${gwPlural(mine.length, 'трек', 'трека', 'треков')}` : 'треков пока нет';
+  const bar = $('#musicBar', host);
+  if (bar) bar.style.width = pct + '%';
+  const list = $('#musicTrackList', host);
+  if (!list) return;
+  if (!musicState.loaded) { list.innerHTML = `<div class="empty-hint">Загружаем треки…</div>`; return; }
+  list.innerHTML = mine.length
+    ? mine.map((t) => musicTrackRowHtml(t, true, host)).join('')
+    : `<div class="empty-hint">У тебя пока нет загруженных треков.<br>Нажми «Загрузить треки» — можно выбрать сразу несколько файлов.</div>`;
+  const others = musicState.tracks.filter((t) => t.profile_id !== uid);
+  const allList = $('#musicAllList', host);
+  if (allList) {
+    allList.innerHTML = others.length
+      ? others.slice(0, 30).map((t) => musicTrackRowHtml(t, false, host)).join('')
+      : `<div class="empty-hint">Другие пользователи ещё не загрузили треки.</div>`;
+  }
+  $$('[data-music-play]', host).forEach((b) => b.addEventListener('click', () => musicTogglePlay(b.getAttribute('data-music-play'), host)));
+  $$('[data-music-del]', host).forEach((b) => b.addEventListener('click', () => void musicDeleteTrack(b.getAttribute('data-music-del'), host)));
+}
+async function musicRefreshSettings(host) {
+  await musicLoadTracks(true);
+  if (!state.session) return;
+  musicRenderSettings(host);
+}
+function musicTogglePlay(id, host) {
+  const t = musicState.tracks.find((x) => x.id === id);
+  if (!t) return;
+  if (musicState.playingId === id && musicState.audio) {
+    musicStopAudio();
+    musicRenderSettings(host);
+    return;
+  }
+  musicStopAudio();
+  const audio = new Audio(resolveMediaUrl(t.url));
+  audio.preload = 'auto';
+  musicState.audio = audio;
+  musicState.playingId = id;
+  audio.addEventListener('ended', () => {
+    if (musicState.audio === audio) {
+      musicState.playingId = null;
+      musicRenderSettings(host);
+    }
+  });
+  audio.addEventListener('error', () => {
+    if (musicState.audio === audio) {
+      musicState.playingId = null;
+      toast('Не удалось воспроизвести трек', 'error');
+      musicRenderSettings(host);
+    }
+  });
+  const pr = audio.play();
+  if (pr && pr.catch) pr.catch(() => { toast('Не удалось воспроизвести трек', 'error'); });
+  musicRenderSettings(host);
+}
+async function musicDeleteTrack(id, host) {
+  const t = musicState.tracks.find((x) => x.id === id);
+  if (!t) return;
+  if (!confirm(`Удалить трек «${t.title || 'Без названия'}» из библиотеки?`)) return;
+  try {
+    const { error } = await sb.from('music_tracks').delete().eq('id', id);
+    if (error) throw error;
+    if (musicState.playingId === id) musicStopAudio();
+    try { if (t.file_path) await sb.storage.from('attachments').remove([t.file_path]); } catch (e) { /* файл мог остаться — не критично */ }
+    musicState.tracks = musicState.tracks.filter((x) => x.id !== id);
+    toast('Трек удалён');
+  } catch (e) {
+    toast(e && e.message ? e.message : 'Не удалось удалить трек', 'error');
+  }
+  musicRenderSettings(host);
+}
+async function musicUploadFiles(fileList, host) {
+  const uid = state.session && state.session.user ? state.session.user.id : '';
+  const files = Array.from(fileList || []);
+  if (!uid || !files.length) return;
+  if (musicState.uploading) { toast('Подожди, идёт загрузка'); return; }
+  await musicLoadTracks(false);
+  musicState.uploading = true;
+  const hint = $('#musicUploadHint', host);
+  let used = musicState.tracks.filter((t) => t.profile_id === uid).reduce((s, t) => s + Number(t.size_bytes || 0), 0);
+  let ok = 0;
+  for (const file of files) {
+    const isAudio = (file.type && file.type.indexOf('audio/') === 0) || MUSIC_AUDIO_RE.test(file.name || '');
+    if (!isAudio) { toast(`«${file.name}» — не аудиофайл`, 'error'); continue; }
+    if (file.size > MUSIC_QUOTA_BYTES || used + file.size > MUSIC_QUOTA_BYTES) {
+      toast(`Не хватает места: «${file.name}» (${musicFmtSize(file.size)}). Свободно ${musicFmtSize(Math.max(0, MUSIC_QUOTA_BYTES - used))} из 60 МБ`, 'error');
+      continue;
+    }
+    if (hint) hint.textContent = `Загружаем «${file.name}» (${musicFmtSize(file.size)})…`;
+    try {
+      const token = await getAccessToken();
+      const ext = (String(file.name || '').match(/\.[a-z0-9]{1,6}$/i) || [''])[0].toLowerCase();
+      const fname = 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8) + ext;
+      const path = `music/${uid}/${fname}`;
+      const res = await fetch(`${SUPABASE_URL}/storage/v1/object/attachments/${path}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY, 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'true' },
+        body: file,
+      });
+      if (!res.ok) throw new Error(`Не удалось загрузить файл (${res.status})`);
+      const url = `https://bqantrmbiidxtkygoxbx.supabase.co/storage/v1/object/public/attachments/${path}`;
+      const meta = musicParseName(file.name || '');
+      const { data: row, error } = await sb.from('music_tracks').insert({ profile_id: uid, title: meta.title, artist: meta.artist, file_path: path, url, size_bytes: file.size }).select().single();
+      if (error) {
+        try { await sb.storage.from('attachments').remove([path]); } catch (e2) { /* ignore */ }
+        throw new Error(error.message === 'music_quota_exceeded' ? 'Превышен лимит 60 МБ на аккаунт' : (error.message || 'Ошибка сохранения трека'));
+      }
+      if (row) musicState.tracks.unshift(row);
+      used += file.size;
+      ok += 1;
+    } catch (e) {
+      toast(e && e.message ? e.message : `Не удалось загрузить «${file.name}»`, 'error');
+    }
+  }
+  musicState.uploading = false;
+  if (hint) hint.textContent = '';
+  if (ok) toast(ok === 1 ? 'Трек загружен в библиотеку' : `Загружено треков: ${ok}`);
+  if (!musicState.loaded) musicState.loaded = true;
+  musicRenderSettings(host);
+}
+function settingsMusicHtml() {
+  return `
+  <section class="set-card">
+    <div class="set-card-title">Музыка</div>
+    <p class="muted small">Загружай свою музыку — до 60 МБ на аккаунт. Треки из библиотеки можно слушать вместе с друзьями в любом чате: «Меню чата → Общий плеер».</p>
+    <div class="music-quota">
+      <div class="music-quota-top"><span>Занято: <b id="musicUsed">…</b> из 60 МБ</span><span id="musicCount"></span></div>
+      <div class="music-bar"><i id="musicBar" style="width:0%"></i></div>
+    </div>
+    <div class="music-actions">
+      <label class="btn btn-primary btn-sm music-upload-btn">${ic('plus', 14)} Загрузить треки<input id="musicInput" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.opus" multiple hidden></label>
+      <span class="muted small" id="musicUploadHint"></span>
+    </div>
+    <div id="musicTrackList" class="music-list"><div class="empty-hint">Загружаем…</div></div>
+  </section>
+  <section class="set-card">
+    <div class="set-card-title">Общая библиотека</div>
+    <p class="muted small">Треки других пользователей Voxly — их можно включить в «Общем плеере» любого чата.</p>
+    <div id="musicAllList" class="music-list"><div class="empty-hint">Загружаем…</div></div>
+  </section>`;
+}
+function musicSettingsInit(host) {
+  const input = $('#musicInput', host);
+  if (input) input.addEventListener('change', () => {
+    const files = input.files;
+    void musicUploadFiles(files, host).finally(() => { try { input.value = ''; } catch (e) { /* ignore */ } });
+  });
+  musicRenderSettings(host);
+  void musicRefreshSettings(host);
+  const allList = $('#musicAllList', host);
+  if (allList) allList.innerHTML = `<div class="empty-hint">Загружаем…</div>`;
+  void musicLoadTracks(true).then(() => musicRenderSettings(host));
+}
+
+/* ---------- Общий плеер ---------- */
+
+function sharedMusicHtml() {
+  return `<div class="sm-wrap">
+    <div class="sm-sub">${ic('volume', 14)} Включи трек — его услышат все участники чата, у кого открыт «Общий плеер». Кнопки управления синхронизируются.</div>
+    <div class="sm-now">
+      <div class="sm-now-art" id="smArt">${ic('music', 26)}</div>
+      <div class="sm-now-info">
+        <div class="sm-now-title" id="smTitle">Ничего не играет</div>
+        <div class="sm-now-artist" id="smArtist">Выбери трек из библиотеки ниже</div>
+        <div class="sm-progress"><i id="smBar" style="width:0%"></i></div>
+        <div class="sm-times"><span id="smPos">0:00</span><span id="smDur">0:00</span></div>
+      </div>
+    </div>
+    <div class="sm-controls">
+      <button class="sm-ctl" data-sm-ctl="prev" type="button" title="Предыдущий" aria-label="Предыдущий">${ic('skipBack', 20)}</button>
+      <button class="sm-ctl main" data-sm-ctl="toggle" type="button" title="Играть / пауза" aria-label="Играть или пауза">${ic('play', 22)}</button>
+      <button class="sm-ctl" data-sm-ctl="next" type="button" title="Следующий" aria-label="Следующий">${ic('skipForward', 20)}</button>
+    </div>
+    <div class="sm-tabs segmented"><button class="segmented-btn active" data-sm-tab="all" type="button">Все треки</button><button class="segmented-btn" data-sm-tab="mine" type="button">Мои</button></div>
+    <div class="sm-list" id="smList"><div class="empty-hint">Загружаем треки…</div></div>
+    <div class="sm-foot muted small">Свою музыку загружай в Настройки → Библиотека (до 60 МБ на аккаунт).</div>
+  </div>`;
+}
+function sharedMusicSend(stateObj) {
+  sharedMusic.state = stateObj;
+  try {
+    if (sharedMusic.channel) void sharedMusic.channel.send({ type: 'broadcast', event: 'music', payload: { state: stateObj } });
+  } catch (e) { /* ignore */ }
+}
+function sharedMusicRenderNow() {
+  const w = sharedMusic.wrap;
+  if (!w) return;
+  const cur = sharedMusic.current;
+  const titleEl = $('#smTitle', w);
+  const artistEl = $('#smArtist', w);
+  const audio = sharedMusic.audio;
+  if (titleEl) titleEl.textContent = cur ? cur.title || 'Без названия' : 'Ничего не играет';
+  if (artistEl) artistEl.textContent = cur ? (cur.artist || 'Voxly Library') + (sharedMusic.synced && audio && !audio.paused ? ' · синхронно' : '') : 'Выбери трек из библиотеки ниже';
+  const toggle = $('[data-sm-ctl="toggle"]', w);
+  if (toggle) toggle.innerHTML = ic(audio && !audio.paused ? 'pause' : 'play', 22);
+  const dur = audio && isFinite(audio.duration) ? audio.duration : 0;
+  const pos = audio ? audio.currentTime || 0 : 0;
+  const posEl = $('#smPos', w);
+  const durEl = $('#smDur', w);
+  const bar = $('#smBar', w);
+  if (posEl) posEl.textContent = musicFmtTime(pos);
+  if (durEl) durEl.textContent = musicFmtTime(dur);
+  if (bar) bar.style.width = (dur > 0 ? Math.min(100, Math.round((pos / dur) * 100)) : 0) + '%';
+  sharedMusicUpdateList();
+}
+function sharedMusicUpdateList() {
+  const w = sharedMusic.wrap;
+  if (!w) return;
+  $$('[data-sm-track]', w).forEach((b) => {
+    const id = b.getAttribute('data-sm-track');
+    const on = sharedMusic.trackId === id;
+    b.classList.toggle('playing', on);
+    const icEl = $('.sm-track-ic', b);
+    if (icEl) icEl.innerHTML = ic(on ? (sharedMusic.audio && !sharedMusic.audio.paused ? 'pause' : 'music') : 'play', 16);
+  });
+}
+function sharedMusicRenderList() {
+  const w = sharedMusic.wrap;
+  if (!w) return;
+  const list = $('#smList', w);
+  if (!list) return;
+  const uid = state.session && state.session.user ? state.session.user.id : '';
+  const tracks = (sharedMusic.tab === 'mine' ? sharedMusic.tracks.filter((t) => t.profile_id === uid) : sharedMusic.tracks).slice(0, 150);
+  if (!musicState.loaded && sharedMusic.loading) { list.innerHTML = `<div class="empty-hint">Загружаем треки…</div>`; return; }
+  if (!tracks.length) { list.innerHTML = `<div class="empty-hint">${sharedMusic.tab === 'mine' ? 'У тебя пока нет загруженных треков — загрузи их в Настройки → Библиотека.' : 'В библиотеке пока нет треков. Загрузи первый в Настройки → Библиотека.'}</div>`; return; }
+  list.innerHTML = tracks.map((t) => {
+    const on = sharedMusic.trackId === t.id;
+    return `<button class="sm-track${on ? ' playing' : ''}" data-sm-track="${esc(t.id)}" type="button"><span class="sm-track-ic">${ic(on ? 'music' : 'play', 16)}</span><span class="sm-track-txt"><b>${esc(t.title || 'Без названия')}</b><small>${esc([t.artist || '', musicFmtSize(t.size_bytes)].filter(Boolean).join(' · '))}</small></span></button>`;
+  }).join('');
+  $$('[data-sm-track]', w).forEach((b) => b.addEventListener('click', () => {
+    const t = sharedMusic.tracks.find((x) => x.id === b.getAttribute('data-sm-track'));
+    if (t) sharedMusicSelect(t);
+  }));
+  sharedMusicUpdateList();
+}
+function sharedMusicStartHeartbeat() {
+  sharedMusicStopHeartbeat();
+  sharedMusic.heartbeat = setInterval(() => {
+    const a = sharedMusic.audio;
+    const cur = sharedMusic.current;
+    if (!a || !cur || a.paused) return;
+    sharedMusicSend({ trackId: cur.id, url: cur.url, title: cur.title, artist: cur.artist || '', playing: true, pos: a.currentTime || 0, at: Date.now() });
+  }, 3000);
+}
+function sharedMusicStopHeartbeat() {
+  if (sharedMusic.heartbeat) { clearInterval(sharedMusic.heartbeat); sharedMusic.heartbeat = null; }
+}
+function sharedMusicSelect(track) {
+  const audio = sharedMusic.audio;
+  if (!audio || !track) return;
+  sharedMusic.trackId = track.id;
+  sharedMusic.current = { id: track.id, url: track.url, title: track.title || 'Без названия', artist: track.artist || '' };
+  try {
+    audio.src = resolveMediaUrl(track.url) || track.url;
+    audio.currentTime = 0;
+  } catch (e) { /* ignore */ }
+  const pr = audio.play();
+  if (pr && pr.catch) pr.catch(() => { toast('Не удалось воспроизвести трек', 'error'); });
+  sharedMusicSend({ trackId: track.id, url: track.url, title: track.title || 'Без названия', artist: track.artist || '', playing: true, pos: 0, at: Date.now() });
+  sharedMusicStartHeartbeat();
+  sharedMusicRenderNow();
+}
+function sharedMusicApplyState(st) {
+  const audio = sharedMusic.audio;
+  const w = sharedMusic.wrap;
+  if (!audio || !w || !st || !st.url) return;
+  if (sharedMusic.trackId !== st.trackId) {
+    sharedMusic.trackId = st.trackId;
+    sharedMusic.current = { id: st.trackId, url: st.url, title: st.title || 'Без названия', artist: st.artist || '' };
+    try { audio.src = resolveMediaUrl(st.url) || st.url; } catch (e) { /* ignore */ }
+  }
+  const drift = st.playing ? Math.max(0, (Date.now() - Number(st.at || Date.now())) / 1000) : 0;
+  const target = Math.max(0, Number(st.pos || 0) + drift);
+  const seek = () => {
+    try { if (Math.abs((audio.currentTime || 0) - target) > 1.2) audio.currentTime = target; } catch (e) { /* ignore */ }
+  };
+  if (audio.readyState >= 1) seek(); else audio.addEventListener('loadedmetadata', seek, { once: true });
+  if (st.playing) {
+    const pr = audio.play();
+    if (pr && pr.catch) pr.catch(() => { /* автозапуск может быть заблокирован до клика */ });
+    if (st.trackId) sharedMusicStartHeartbeat();
+  } else {
+    try { audio.pause(); } catch (e) { /* ignore */ }
+    sharedMusicStopHeartbeat();
+  }
+  sharedMusic.synced = true;
+  sharedMusicRenderNow();
+}
+function sharedMusicCleanup() {
+  sharedMusicStopHeartbeat();
+  if (sharedMusic.watch) { clearInterval(sharedMusic.watch); sharedMusic.watch = null; }
+  if (sharedMusic.audio) {
+    try { sharedMusic.audio.pause(); sharedMusic.audio.removeAttribute('src'); sharedMusic.audio.load(); } catch (e) { /* ignore */ }
+    sharedMusic.audio = null;
+  }
+  try { if (sharedMusic.channel && sb && sb.removeChannel) void sb.removeChannel(sharedMusic.channel); } catch (e) { /* ignore */ }
+  sharedMusic.channel = null;
+  sharedMusic.state = null;
+  sharedMusic.trackId = null;
+  sharedMusic.current = null;
+  sharedMusic.wrap = null;
+  sharedMusic.synced = false;
+  sharedMusic.chatId = null;
+}
+function sharedMusicToggle() {
+  const audio = sharedMusic.audio;
+  const cur = sharedMusic.current;
+  if (!audio || !cur) return;
+  const next = audio.paused;
+  if (next) {
+    const pr = audio.play();
+    if (pr && pr.catch) pr.catch(() => { /* ignore */ });
+    sharedMusicStartHeartbeat();
+  } else {
+    try { audio.pause(); } catch (e) { /* ignore */ }
+    sharedMusicStopHeartbeat();
+  }
+  sharedMusicSend({ trackId: cur.id, url: cur.url, title: cur.title, artist: cur.artist || '', playing: next, pos: audio.currentTime || 0, at: Date.now() });
+  sharedMusicRenderNow();
+}
+function sharedMusicStep(dir) {
+  const tracks = sharedMusic.tracks;
+  if (!tracks.length) return;
+  let idx = tracks.findIndex((t) => t.id === sharedMusic.trackId);
+  if (idx < 0) idx = dir > 0 ? -1 : 0;
+  const next = tracks[(idx + dir + tracks.length) % tracks.length];
+  if (next) sharedMusicSelect(next);
+}
+async function openSharedMusicPlayer() {
+  const chat = state.activeChat;
+  if (!chat || !state.session) return;
+  if (sharedMusic.wrap) sharedMusicCleanup();
+  const wrap = openModal('Общий плеер', sharedMusicHtml(), { wide: false });
+  wrap.classList.add('sm-modal');
+  sharedMusic.wrap = wrap;
+  sharedMusic.chatId = chat.id;
+  sharedMusic.tab = 'all';
+  sharedMusic.synced = false;
+  const audio = new Audio();
+  audio.preload = 'auto';
+  sharedMusic.audio = audio;
+  audio.addEventListener('timeupdate', () => { if (sharedMusic.wrap && sharedMusic.audio === audio) sharedMusicRenderNow(); });
+  audio.addEventListener('play', () => sharedMusicRenderNow());
+  audio.addEventListener('pause', () => sharedMusicRenderNow());
+  audio.addEventListener('ended', () => {
+    if (sharedMusic.audio !== audio) return;
+    const cur = sharedMusic.current;
+    if (!cur) return;
+    sharedMusicStopHeartbeat();
+    sharedMusicSend({ trackId: cur.id, url: cur.url, title: cur.title, artist: cur.artist || '', playing: false, pos: audio.duration || 0, at: Date.now() });
+    sharedMusicRenderNow();
+  });
+  audio.addEventListener('error', () => { if (sharedMusic.audio === audio && sharedMusic.current) toast('Не удалось воспроизвести трек', 'error'); });
+  sharedMusic.watch = setInterval(() => {
+    if (sharedMusic.wrap && !document.body.contains(sharedMusic.wrap)) sharedMusicCleanup();
+  }, 400);
+  try {
+    const ch = sb.channel(`chatmusic-${chat.id}`, { config: { broadcast: { self: true } } });
+    sharedMusic.channel = ch;
+    ch.on('broadcast', { event: 'music' }, (payload) => {
+      const st = payload && payload.state;
+      if (!st) return;
+      if (sharedMusic.state && Number(st.at || 0) < Number(sharedMusic.state.at || 0)) return;
+      sharedMusicApplyState(st);
+    });
+    ch.on('broadcast', { event: 'music_req' }, () => { if (sharedMusic.state) sharedMusicSend(sharedMusic.state); });
+    ch.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        try { void ch.send({ type: 'broadcast', event: 'music_req', payload: {} }); } catch (e) { /* ignore */ }
+      }
+    });
+  } catch (e) { /* без realtime плеер работает локально */ }
+  $$('[data-sm-ctl]', wrap).forEach((b) => b.addEventListener('click', () => {
+    const ctl = b.getAttribute('data-sm-ctl');
+    if (ctl === 'toggle') sharedMusicToggle();
+    else if (ctl === 'prev') sharedMusicStep(-1);
+    else if (ctl === 'next') sharedMusicStep(1);
+  }));
+  $$('[data-sm-tab]', wrap).forEach((b) => b.addEventListener('click', () => {
+    sharedMusic.tab = b.getAttribute('data-sm-tab') || 'all';
+    $$('[data-sm-tab]', wrap).forEach((x) => x.classList.toggle('active', x === b));
+    sharedMusicRenderList();
+  }));
+  sharedMusic.loading = true;
+  sharedMusicRenderList();
+  await musicLoadTracks(true);
+  if (sharedMusic.wrap !== wrap) return;
+  sharedMusic.tracks = musicState.tracks.slice();
+  sharedMusic.loading = false;
+  sharedMusicRenderList();
+  sharedMusicRenderNow();
+}
+
 function openChatMenu() {
   const chat = state.activeChat;
   const uid = state.session.user.id;
@@ -4246,8 +5836,11 @@ function openChatMenu() {
   const subscribed = !!state.chatRole;
   const items = [];
   items.push({ icon: 'search', label: 'Поиск по сообщениям', act: () => openSearchMessagesModal(chat.id) });
+  items.push({ icon: 'folder', label: vxFoldersStore().chatFolders[chat.id] ? 'Папка: ' + vxFoldersStore().chatFolders[chat.id] : 'В папку', act: () => vxChatFolderModal(chat.id) });
+  if (typeof vxTkMenuItems === 'function') { try { for (const it of vxTkMenuItems(chat)) items.push(it); } catch (e) {} }
   items.push({ icon: 'image', label: 'Медиа и файлы', act: () => openChatMediaModal() });
   items.push({ icon: 'palette', label: 'Оформление чата', act: () => void openChatAppearanceModal() });
+  items.push({ icon: 'music', label: 'Общий плеер', act: () => void openSharedMusicPlayer() });
   if (isDirect) {
     items.push({ icon: 'bolt', label: 'Перевести Units', act: () => openUnitsSendModal() });
     items.push({ icon: 'gift', label: 'Подарить NFT', act: () => void openGiftShop() });
@@ -4281,6 +5874,7 @@ function openChatMenu() {
   if (isGroup || isChannel) items.push({ icon: 'users', label: 'Участники', act: () => void openGroupMembersModal() });
   if (isGroup && canManage) items.push({ icon: 'userPlus', label: 'Добавить участника', act: () => openAddMemberModal() });
   if (isChannel) items.push({ icon: 'help', label: canManage ? 'Вопросы подписчиков' : 'Задать анонимный вопрос', act: () => void openChannelQuestionsModal() });
+  if (isChannel && isOwner) items.push({ icon: 'gift', label: 'Розыгрыш', act: () => gwOpenComposer() });
   if (isChannel && !canManage) {
     items.push({
       icon: subscribed ? 'bellOff' : 'bell',
@@ -4341,6 +5935,7 @@ function openChatMenu() {
       },
     });
   }
+  if (typeof window.__vxVrpChatItems === 'function') { try { for (const it of window.__vxVrpChatItems() || []) items.push(it); } catch (e) { /* ignore */ } }
   const wrap = openModal('Чат', `<div class="msg-menu-list">${items
     .map((it, i) => `<button class="menu-row${it.danger ? ' danger' : ''}" data-chat-act="${i}" type="button"><span class="menu-ico">${ic(it.icon, 17)}</span> ${esc(it.label)}</button>`)
     .join('')}</div>`);
@@ -4614,6 +6209,438 @@ function garlandTileHtml(g, current) {
   return `<button class="garland-tile${current === g.id ? ' active' : ''}" data-garland="${esc(g.id)}" type="button" title="${esc(g.hint)}">${preview}<span class="gl-name">${esc(g.name)}</span></button>`;
 }
 
+/* ------------------------------------------------------------------ */
+/*  Voxly Wrapped 2026 — итоги года                                    */
+/* ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------ */
+/*  31.12.2026: отложенные сообщения, обратный отсчёт до НГ, салют,    */
+/*  картинка Voxly Wrapped для шеринга                                  */
+/* ------------------------------------------------------------------ */
+
+function vxSchedPad(n) { return String(n).padStart(2, '0'); }
+function vxSchedFmt(iso) {
+  try {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso || '');
+    const now = new Date();
+    const sameDay = d.toDateString() === now.toDateString();
+    const date = vxSchedPad(d.getDate()) + '.' + vxSchedPad(d.getMonth() + 1);
+    const time = vxSchedPad(d.getHours()) + ':' + vxSchedPad(d.getMinutes());
+    return sameDay ? 'сегодня в ' + time : date + ' в ' + time;
+  } catch {
+    return String(iso || '');
+  }
+}
+function vxSchedToLocalInput(d) {
+  return d.getFullYear() + '-' + vxSchedPad(d.getMonth() + 1) + '-' + vxSchedPad(d.getDate()) + 'T' + vxSchedPad(d.getHours()) + ':' + vxSchedPad(d.getMinutes());
+}
+function vxSchedNextMidnight() {
+  const n = new Date();
+  return new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 0, 0);
+}
+
+async function vxOpenScheduleModal() {
+  const chat = state.activeChat;
+  if (!chat || !state.session) return;
+  if (chat.isChannel) { toast('В каналах отложенная отправка пока недоступна', 'error'); return; }
+  const input = $('#messageInput');
+  const draft = input ? vxApplyAutoEmoji(String(input.value || '').trim()) : '';
+  const def = vxSchedNextMidnight();
+  const wrap = openModal('Отложенная отправка', `<div id="vxSchedBody" class="vx-sched"><div class="empty-hint">Загружаем…</div></div>`);
+  const body = wrap.querySelector('.modal-body');
+
+  const renderSched = async () => {
+    let list = [];
+    try {
+      const { data, error } = await sb.rpc('scheduled_list');
+      if (error) throw error;
+      list = Array.isArray(data) ? data : [];
+    } catch (e) {
+      list = [];
+    }
+    body.innerHTML = `
+      <div class="vx-sched-form">
+        <textarea id="vxSchedText" class="vx-sched-text" rows="3" maxlength="4000" placeholder="Текст сообщения…">${esc(draft)}</textarea>
+        <div class="vx-sched-quick">
+          <button class="btn btn-ghost btn-sm" type="button" data-sched-quick="midnight">${ic('clock', 13)} В полночь (00:00)</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-sched-quick="5">Через 5 мин</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-sched-quick="60">Через час</button>
+        </div>
+        <div class="vx-sched-row">
+          <input id="vxSchedAt" class="vx-sched-at" type="datetime-local" value="${esc(vxSchedToLocalInput(def))}" />
+          <button class="btn btn-primary btn-sm" id="vxSchedGo" type="button">${ic('send', 14)} Запланировать</button>
+        </div>
+        <div class="muted small">Чат: «${esc(chat.name || 'Чат')}». Уйдёт автоматически, даже если приложение закрыто.</div>
+      </div>
+      ${list.length ? `<div class="vx-sched-list"><div class="vx-sched-list-title">Запланированные · ${list.length}</div>${list.map((x) => `<div class="vx-sched-item"><div class="vx-sched-item-main"><div class="vx-sched-item-text">${esc(x.text || '')}</div><div class="vx-sched-item-meta">${esc(x.chat_name || 'Чат')} · ${esc(vxSchedFmt(x.send_at))}</div></div><button class="icon-btn" type="button" data-sched-cancel="${esc(x.id)}" title="Отменить">${ic('trash', 15)}</button></div>`).join('')}</div>` : ''}`;
+    const atEl = $('#vxSchedAt', body);
+    $$('[data-sched-quick]', body).forEach((b) => b.addEventListener('click', () => {
+      const q = b.getAttribute('data-sched-quick');
+      const now = new Date();
+      let d;
+      if (q === 'midnight') d = vxSchedNextMidnight();
+      else if (q === '5') d = new Date(now.getTime() + 5 * 60000);
+      else d = new Date(now.getTime() + 60 * 60000);
+      if (atEl) atEl.value = vxSchedToLocalInput(d);
+    }));
+    $('#vxSchedGo', body)?.addEventListener('click', async () => {
+      const ta = $('#vxSchedText', body);
+      const text = vxApplyAutoEmoji(String(ta ? ta.value : '').trim());
+      const at = atEl && atEl.value ? new Date(atEl.value) : null;
+      if (!text) { toast('Напиши текст сообщения', 'error'); return; }
+      if (!at || isNaN(at.getTime())) { toast('Укажи время отправки', 'error'); return; }
+      if (at.getTime() < Date.now() - 30000) { toast('Это время уже прошло — выбери будущее', 'error'); return; }
+      const btn = $('#vxSchedGo', body);
+      if (btn) btn.disabled = true;
+      try {
+        const { error } = await sb.rpc('scheduled_create', { p_chat: chat.id, p_text: text, p_send_at: at.toISOString() });
+        if (error) throw error;
+        if (input) { input.value = ''; saveDraft(chat.id, ''); try { updateComposerBars(); } catch (e2) { /* ignore */ } }
+        toast('Отправлю ' + vxSchedFmt(at.toISOString()));
+        await renderSched();
+      } catch (e) {
+        toast(e?.message || 'Не удалось запланировать', 'error');
+        if (btn) btn.disabled = false;
+      }
+    });
+    $$('[data-sched-cancel]', body).forEach((b) => b.addEventListener('click', async () => {
+      try {
+        const { error } = await sb.rpc('scheduled_cancel', { p_id: b.getAttribute('data-sched-cancel') });
+        if (error) throw error;
+        toast('Запланированное отменено');
+        await renderSched();
+      } catch (e) {
+        toast(e?.message || 'Не удалось отменить', 'error');
+      }
+    }));
+  };
+  await renderSched();
+}
+
+/* ---------- обратный отсчёт до Нового года и салют в полночь ---------- */
+
+let vxNyTimer = null;
+function vxNyTarget() {
+  const n = new Date();
+  const y = n.getFullYear();
+  let t = new Date(y, 0, 1, 0, 0, 0, 0);
+  if (t.getTime() <= n.getTime()) t = new Date(y + 1, 0, 1, 0, 0, 0, 0);
+  return t;
+}
+function vxNyJustMidnight() {
+  const n = new Date();
+  const ny = new Date(n.getFullYear(), 0, 1, 0, 0, 0, 0);
+  const dt = n.getTime() - ny.getTime();
+  return dt >= 0 && dt < 10000;
+}
+function vxNyTick() {
+  const el = document.getElementById('nyCountdown');
+  if (vxNyJustMidnight()) {
+    vxNewYearFireworks();
+    if (el) el.innerHTML = ic('clock', 12) + ' <b>С Новым годом!</b>';
+    return;
+  }
+  if (!el) return;
+  const diff = Math.max(0, vxNyTarget().getTime() - Date.now());
+  const total = Math.floor(diff / 1000);
+  const dd = Math.floor(total / 86400);
+  const hh = Math.floor((total % 86400) / 3600);
+  const mm = Math.floor((total % 3600) / 60);
+  const ss = total % 60;
+  const label = (dd > 0 ? dd + ' д ' : '') + vxSchedPad(hh) + ':' + vxSchedPad(mm) + ':' + vxSchedPad(ss);
+  el.innerHTML = ic('clock', 12) + ' <b>до НГ ' + label + '</b>';
+  el.title = 'До Нового года: ' + label;
+}
+function vxShowNySplash() {
+  const old = document.getElementById('vxNySplash');
+  if (old) old.remove();
+  const y = new Date().getFullYear();
+  const el = document.createElement('div');
+  el.id = 'vxNySplash';
+  el.className = 'ny-splash';
+  el.innerHTML = `<div class="ny-splash-year">${esc(String(y))}</div><div class="ny-splash-text">С Новым годом!</div>`;
+  document.body.appendChild(el);
+  setTimeout(() => el.classList.add('out'), 4500);
+  setTimeout(() => el.remove(), 5300);
+}
+function vxNewYearFireworks() {
+  const n = new Date();
+  const key = 'vx_ny_fired_' + n.getFullYear();
+  try {
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, '1');
+  } catch (e) { /* ignore */ }
+  const nm = (state.profile && (state.profile.name || state.profile.handle)) || '';
+  fireEffect('confetti');
+  setTimeout(() => fireEffect('stars'), 400);
+  setTimeout(() => fireEffect('confetti'), 900);
+  setTimeout(() => fireEffect('stars'), 1400);
+  setTimeout(() => fireEffect('fire'), 1900);
+  toast('С Новым годом' + (nm ? ', ' + nm : '') + '!');
+  try { vxPlayNotifySound(); } catch (e) { /* ignore */ }
+  vxShowNySplash();
+}
+function vxStartNyCountdown() {
+  if (vxNyTimer) clearInterval(vxNyTimer);
+  vxNyTick();
+  vxNyTimer = setInterval(vxNyTick, 1000);
+}
+
+/* ---------- картинка Voxly Wrapped для шеринга ---------- */
+
+function vxWrappedRoundRect(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+function vxWrappedFit(ctx, text, maxW) {
+  let t = String(text == null ? '' : text);
+  if (ctx.measureText(t).width <= maxW) return t;
+  while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+  return t + '…';
+}
+function vxWrappedCanvas(d) {
+  const W = 1080;
+  const H = 1350;
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const ctx = cv.getContext('2d');
+  const F = '"Inter", "Segoe UI", Arial, sans-serif';
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#160c33');
+  g.addColorStop(0.5, '#3b1e7a');
+  g.addColorStop(1, '#0e7490');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  const rg = ctx.createRadialGradient(860, 140, 10, 860, 140, 560);
+  rg.addColorStop(0, 'rgba(34,211,238,.42)');
+  rg.addColorStop(1, 'rgba(34,211,238,0)');
+  ctx.fillStyle = rg;
+  ctx.fillRect(0, 0, W, H);
+  const rg2 = ctx.createRadialGradient(120, 1220, 10, 120, 1220, 580);
+  rg2.addColorStop(0, 'rgba(167,139,250,.36)');
+  rg2.addColorStop(1, 'rgba(167,139,250,0)');
+  ctx.fillStyle = rg2;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  ctx.font = '700 30px ' + F;
+  ctx.fillText('VOXLY WRAPPED', 80, 132);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 190px ' + F;
+  ctx.fillText(String(d.year || 2026), 72, 322);
+  ctx.font = '700 52px ' + F;
+  ctx.fillText(vxWrappedFit(ctx, d.name || '@' + (d.handle || ''), W - 160), 80, 398);
+  ctx.fillStyle = 'rgba(255,255,255,.72)';
+  ctx.font = '500 30px ' + F;
+  ctx.fillText(vxWrappedFit(ctx, '@' + (d.handle || ''), W - 160), 80, 444);
+
+  const hy = 492;
+  const hh = 150;
+  ctx.fillStyle = 'rgba(255,255,255,.12)';
+  vxWrappedRoundRect(ctx, 72, hy, W - 144, hh, 34);
+  ctx.fill();
+  const hero = [
+    [wrappedNum(d.messages), 'сообщений'],
+    [wrappedNum(d.chats), 'чатов'],
+    [wrappedNum(d.active_days), 'активных дней'],
+  ];
+  hero.forEach((h, i) => {
+    const cx = 72 + ((W - 144) * (i + 0.5)) / 3;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 58px ' + F;
+    ctx.fillText(h[0], cx, hy + 82);
+    ctx.fillStyle = 'rgba(255,255,255,.72)';
+    ctx.font = '500 25px ' + F;
+    ctx.fillText(h[1], cx, hy + 120);
+  });
+  ctx.textAlign = 'left';
+
+  const tiles = [
+    ['Лучший день', d.best_day ? wrappedDayMonth(d.best_day.date) : '—', d.best_day ? wrappedNum(d.best_day.count) + ' сообщений' : ''],
+    ['Ночная сова', wrappedNum(d.night), 'сообщений после полуночи'],
+    ['Стикеры', wrappedNum(d.stickers), 'медиа: ' + wrappedNum(d.media)],
+    ['Реакции', wrappedNum(d.reactions), d.top_reaction ? d.top_reaction.emoji + ' × ' + wrappedNum(d.top_reaction.count) : ''],
+    ['Любимый чат', d.top_chat ? d.top_chat.name : '—', d.top_chat ? wrappedNum(d.top_chat.count) + ' сообщений' : ''],
+    ['Лучший друг', d.top_friend ? d.top_friend.name : '—', d.top_friend ? '@' + d.top_friend.handle : ''],
+  ];
+  const tw = (W - 144 - 20) / 2;
+  const th = 150;
+  tiles.forEach((t, i) => {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    const x = 72 + col * (tw + 20);
+    const y = 672 + row * (th + 16);
+    ctx.fillStyle = 'rgba(255,255,255,.09)';
+    vxWrappedRoundRect(ctx, x, y, tw, th, 28);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.16)';
+    ctx.lineWidth = 2;
+    vxWrappedRoundRect(ctx, x, y, tw, th, 28);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.62)';
+    ctx.font = '600 24px ' + F;
+    ctx.fillText(t[0], x + 28, y + 44);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 44px ' + F;
+    ctx.fillText(vxWrappedFit(ctx, t[1], tw - 56), x + 28, y + 99);
+    ctx.fillStyle = 'rgba(255,255,255,.66)';
+    ctx.font = '500 24px ' + F;
+    if (t[2]) ctx.fillText(vxWrappedFit(ctx, t[2], tw - 56), x + 28, y + 134);
+  });
+
+  ctx.fillStyle = 'rgba(255,255,255,.72)';
+  ctx.font = '500 26px ' + F;
+  const foot = (Number(d.chars) ? wrappedNum(d.chars) + ' символов · ' : '') + (d.since ? 'в Voxly с ' + wrappedDateRu(d.since) : '');
+  ctx.fillText(vxWrappedFit(ctx, foot, W - 340), 76, 1296);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(255,255,255,.55)';
+  ctx.font = '700 24px ' + F;
+  ctx.fillText('voxly.qurty.ru', W - 76, 1296);
+  ctx.textAlign = 'left';
+  return cv;
+}
+function vxWrappedDownload(d) {
+  try {
+    const cv = vxWrappedCanvas(d || {});
+    const dataUrl = cv.toDataURL('image/png');
+    const year = (d && d.year) || 2026;
+    cv.toBlob((blob) => {
+      if (blob) {
+        try {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'voxly-wrapped-' + year + '.png';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 6000);
+        } catch (e) { /* ignore */ }
+      }
+      try {
+        const w = openModal('Voxly Wrapped ' + year + ' — картинка', `<div class="wrapped-img-wrap"><img class="wrapped-img" src="${dataUrl}" alt="Voxly Wrapped ${year}"><div class="wrapped-img-actions"><a class="wrapped-share-btn" href="${dataUrl}" download="voxly-wrapped-${year}.png">Скачать PNG</a><button class="wrapped-share-btn wrapped-save-btn" id="wrappedImgBack" type="button">Назад к итогам</button></div><div class="muted small">PNG 1080×1350 · в ПК-версии сохраняется в «Загрузки»</div></div>`);
+        w.querySelector('#wrappedImgBack')?.addEventListener('click', () => void openWrappedModal());
+      } catch (e) { /* ignore */ }
+      toast('Картинка сохранена');
+    }, 'image/png');
+  } catch (e) {
+    toast('Не удалось собрать картинку', 'error');
+  }
+}
+
+function wrappedNum(n) {
+  return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+function wrappedDayMonth(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+  return m ? m[3] + '.' + m[2] : '';
+}
+function wrappedDateRu(iso) {
+  try {
+    const d = new Date(iso);
+    return isNaN(d.getTime()) ? String(iso || '') : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+  } catch {
+    return String(iso || '');
+  }
+}
+function wrappedShareText(d) {
+  const lines = [
+    `Voxly Wrapped ${d.year || 2026} — ${d.name || ''} (@${d.handle || ''})`,
+    `Сообщений за год: ${wrappedNum(d.messages)} (${wrappedNum(d.words)} слов)`,
+    `Чатов: ${wrappedNum(d.chats)} · активных дней: ${wrappedNum(d.active_days)}`,
+  ];
+  if (d.top_chat) lines.push(`Любимый чат: ${d.top_chat.name} — ${wrappedNum(d.top_chat.count)} сообщений`);
+  if (d.top_friend) lines.push(`Лучший друг: ${d.top_friend.name} (@${d.top_friend.handle}) — ${wrappedNum(d.top_friend.count)} сообщений`);
+  if (d.best_day) lines.push(`Лучший день: ${wrappedDayMonth(d.best_day.date)} — ${wrappedNum(d.best_day.count)} сообщений`);
+  if (Number(d.nfts) > 0) lines.push(`NFT в коллекции: ${wrappedNum(d.nfts)}${d.rarest_nft ? ' (' + d.rarest_nft.name + ')' : ''}`);
+  lines.push(`В Voxly уже ${wrappedNum(d.days)} дн.`);
+  lines.push(`https://voxly.qurty.ru/user/@${d.handle || ''}`);
+  return lines.join('\n');
+}
+async function openWrappedModal() {
+  const wrap = openModal('Voxly Wrapped 2026', `<div class="wrapped-wrap"><div class="empty-hint">Считаем твой год в Voxly…</div></div>`);
+  if (!wrap) return;
+  const bodyEl = wrap.querySelector('.modal-body');
+  let d;
+  try {
+    const { data, error } = await sb.rpc('voxly_wrapped_2026');
+    if (error) throw error;
+    d = data || {};
+  } catch (e) {
+    bodyEl.innerHTML = `<div class="empty-hint">Не удалось загрузить итоги: ${esc(e?.message || 'сеть')}</div>`;
+    return;
+  }
+  const topFriend = d.top_friend || null;
+  const topChat = d.top_chat || null;
+  const bestDay = d.best_day || null;
+  const topReaction = d.top_reaction || null;
+  const rarest = d.rarest_nft || null;
+  const badges = Array.isArray(d.badges) ? d.badges : [];
+  const tiles = [
+    { icon: 'clock', color: '#f97316', val: bestDay ? wrappedDayMonth(bestDay.date) : '—', lbl: 'Лучший день', sub: bestDay ? `${wrappedNum(bestDay.count)} сообщений` : '' },
+    { icon: 'star', color: '#8b5cf6', val: wrappedNum(d.night), lbl: 'Ночная сова', sub: 'сообщений после полуночи' },
+    { icon: 'sparkles', color: '#22d3ee', val: wrappedNum(d.stickers), lbl: 'Стикеров', sub: `медиа: ${wrappedNum(d.media)}` },
+    { icon: 'heart', color: '#ec4899', val: wrappedNum(d.reactions), lbl: 'Реакций получено', sub: topReaction ? `${topReaction.emoji} × ${wrappedNum(topReaction.count)}` : '' },
+    { icon: 'users', color: '#22c55e', val: wrappedNum(d.friends), lbl: 'Друзей', sub: Number(d.new_friends) ? `+${wrappedNum(d.new_friends)} новых` : '' },
+    { icon: 'diamond', color: '#a78bfa', val: wrappedNum(d.nfts), lbl: 'NFT в коллекции', sub: rarest ? rarest.name : '' },
+    { icon: 'trophy', color: '#f59e0b', val: wrappedNum(badges.length), lbl: 'Бейджей', sub: badges.length ? badges.slice(0, 2).join(' · ') : 'пока без бейджей' },
+    { icon: 'bolt', color: '#eab308', val: wrappedNum(d.units_earned), lbl: 'Юнитов заработано', sub: '' },
+  ];
+  bodyEl.innerHTML = `
+    <div class="wrapped-wrap">
+      <div class="wrapped-hero">
+        <div class="wrapped-cap">VOXLY WRAPPED</div>
+        <div class="wrapped-year">${esc(String(d.year || 2026))}</div>
+        <div class="wrapped-name">${esc(d.name || '@' + (d.handle || ''))}</div>
+        <div class="wrapped-handle">@${esc(d.handle || '')}</div>
+        <div class="wrapped-hero-row">
+          <div class="wrapped-hero-stat"><b>${wrappedNum(d.messages)}</b><span>сообщений</span></div>
+          <div class="wrapped-hero-div"></div>
+          <div class="wrapped-hero-stat"><b>${wrappedNum(d.chats)}</b><span>чатов</span></div>
+          <div class="wrapped-hero-div"></div>
+          <div class="wrapped-hero-stat"><b>${wrappedNum(d.active_days)}</b><span>активных дней</span></div>
+        </div>
+      </div>
+      ${topFriend ? `<div class="wrapped-row"><span class="wrapped-row-ico" style="background:rgba(236,72,153,.16);color:#ec4899">${ic('heart', 18)}</span><div class="wrapped-row-copy"><div class="wrapped-row-lbl">Лучший друг года</div><div class="wrapped-row-val">${esc(topFriend.name)} <span>@${esc(topFriend.handle)}</span></div></div><b class="wrapped-row-num">${wrappedNum(topFriend.count)}</b></div>` : ''}
+      ${topChat ? `<div class="wrapped-row"><span class="wrapped-row-ico" style="background:rgba(34,211,238,.16);color:#22d3ee">${ic('message', 18)}</span><div class="wrapped-row-copy"><div class="wrapped-row-lbl">Любимый чат</div><div class="wrapped-row-val">${esc(topChat.name)}</div></div><b class="wrapped-row-num">${wrappedNum(topChat.count)}</b></div>` : ''}
+      <div class="wrapped-grid">
+        ${tiles.map((t) => `<div class="wrapped-tile"><span class="wrapped-tile-ico" style="background:${t.color}22;color:${t.color}">${ic(t.icon, 16)}</span><b class="wrapped-tile-val">${esc(t.val)}</b><span class="wrapped-tile-lbl">${esc(t.lbl)}</span>${t.sub ? `<span class="wrapped-tile-sub">${esc(t.sub)}</span>` : ''}</div>`).join('')}
+      </div>
+      <div class="wrapped-foot">${Number(d.chars) ? wrappedNum(d.chars) + ' символов · ' : ''}${d.since ? 'в Voxly с ' + esc(wrappedDateRu(d.since)) + ' · ' + wrappedNum(d.days) + ' дн.' : ''}</div>
+      <div class="wrapped-share-row">
+        <button class="wrapped-share-btn" id="wrappedShareBtn" type="button">Поделиться итогами</button>
+        <button class="wrapped-share-btn wrapped-save-btn" id="wrappedSaveBtn" type="button">Сохранить картинку</button>
+      </div>
+    </div>`;
+  const shareBtn = bodyEl.querySelector('#wrappedShareBtn');
+  if (shareBtn) shareBtn.addEventListener('click', async () => {
+    const text = wrappedShareText(d);
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Voxly Wrapped 2026', text }); return; }
+    } catch {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Итоги скопированы — вставляй в чат');
+    } catch {
+      toast('Не удалось скопировать', 'error');
+    }
+  });
+  const saveBtn = bodyEl.querySelector('#wrappedSaveBtn');
+  if (saveBtn) saveBtn.addEventListener('click', () => vxWrappedDownload(d));
+}
+
 async function openProfileModal(userId) {
   if (!userId) return;
   const wrap = openModal('Профиль', `<div class="empty-hint">Загружаем профиль…</div>`);
@@ -4666,7 +6693,7 @@ async function openProfileModal(userId) {
     } catch {
       nfts = [];
     }
-    const wallpaper = pr.profile_wallpaper || '';
+    const wallpaper = vxProxyUrl(pr.profile_wallpaper || '');
     const wallpaperUrl = wallpaper ? resolveMediaUrl(wallpaper) || wallpaper : '';
     bodyEl.innerHTML = `<div class="profile-modal${wallpaperUrl ? ' has-wallpaper' : ''}">
       ${wallpaperUrl ? `<div class="profile-modal-wall"><img src="${esc(wallpaperUrl)}" alt="" /></div>` : ''}
@@ -4678,6 +6705,17 @@ async function openProfileModal(userId) {
         ${pr.game_status && pr.game_status.game ? `<div class="status" style="margin-top:4px">🎮 Играет в ${esc(pr.game_status.game)}</div>` : ''}
 ${pr.bio ? `<p class="bio">${esc(pr.bio)}</p>` : ''}
       </div>
+      ${
+        isMe
+          ? `<button class="profile-wrapped-card" id="profileWrappedBtn" type="button">
+              <span class="pwc-ico">${ic('sparkles', 22)}</span>
+              <span style="flex:1;min-width:0">
+                <div class="pwc-title">Voxly Wrapped 2026</div>
+                <div class="pwc-sub">Твои итоги года: сообщения, друзья, NFT</div>
+              </span>
+            </button>`
+          : ''
+      }
       ${profileNftsHtml(nfts, isPlus)}
       ${
         isMe && isPlus
@@ -4704,6 +6742,7 @@ ${pr.bio ? `<p class="bio">${esc(pr.bio)}</p>` : ''}
       }
     </div>`;
     bindProfileNftStrip(nfts);
+    $('#profileWrappedBtn', bodyEl)?.addEventListener('click', () => void openWrappedModal());
     $$('[data-garland]', bodyEl).forEach((btn) => btn.addEventListener('click', () => void applyGarland(btn.getAttribute('data-garland'))));
     $$('[data-profile-wall]', bodyEl).forEach((btn) => btn.addEventListener('click', () => void applyWallpaper(btn.getAttribute('data-profile-wall'))));
     $('#profileWriteBtn', wrap)?.addEventListener('click', async () => {
@@ -5094,12 +7133,216 @@ function scrollMessagesBottom() {
   if (box) box.scrollTop = box.scrollHeight;
 }
 
+/* ===== Voxly: умное поле ввода (калькулятор, слэш-команды, смайлики, счётчик) ===== */
+const VX_EMOJI_TOKENS = {
+  ':)': '🙂', ':-)': '🙂', '=)': '🙂',
+  ':(': '🙁', ':-(': '🙁', '=(': '🙁',
+  ';)': '😉', ';-)': '😉',
+  ':D': '😀', ':-D': '😀', 'xD': '😆', 'XD': '😆',
+  ':P': '😛', ':-P': '😛', ':p': '😛', ':-p': '😛',
+  ':O': '😮', ':-O': '😮', ':o': '😮', ':-o': '😮',
+  ':*': '😘', ':-*': '😘', '<3': '❤️', '^^': '😊', ':/': '😕', ':-/': '😕',
+  ':3': '😊', '8)': '😎', 'B)': '😎', '>:(': '😠', ':S': '😖', ':-S': '😖', ':T': '😐',
+};
+
+function vxApplyAutoEmoji(text) {
+  const src = String(text || '');
+  if (!src) return src;
+  return src
+    .split(/(\s+)/)
+    .map((part) => {
+      if (!part || /^\s+$/.test(part)) return part;
+      return VX_EMOJI_TOKENS[part] || VX_EMOJI_TOKENS[part.toLowerCase()] || part;
+    })
+    .join('');
+}
+
+function vxEvalArithmetic(expr) {
+  const s = String(expr || '').replace(/,/g, '.').trim();
+  if (!s || s.length > 120) return null;
+  if (!/^[-+*/%().\d\s]+$/.test(s)) return null;
+  if (!/\d/.test(s) || !/[+\-*/%]/.test(s)) return null;
+  try {
+    const v = Function('"use strict";return (' + s + ')')();
+    return typeof v === 'number' && Number.isFinite(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function vxFmtCalcNumber(v) {
+  if (Number.isInteger(v)) return String(v);
+  const fixed = v.toFixed(6).replace(/0+$/, '').replace(/\.$/, '');
+  return fixed || String(v);
+}
+
+function vxRandomPassword(len) {
+  const n = Math.max(8, Math.min(64, Math.round(len) || 16));
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%*-_';
+  let out = '';
+  for (let i = 0; i < n; i += 1) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+function vxSmartSuggestion(raw) {
+  const text = String(raw || '').trim();
+  if (!text || text.length > 140) return null;
+  const v = vxEvalArithmetic(text);
+  if (v !== null) return { label: `= ${vxFmtCalcNumber(v)}`, value: vxFmtCalcNumber(v) };
+  return null;
+}
+
+function vxInputStats(raw) {
+  const text = String(raw || '');
+  const chars = text.length;
+  const trimmed = text.trim();
+  const words = trimmed ? trimmed.split(/\s+/).length : 0;
+  return { chars, words, show: chars >= 80 };
+}
+
+function vxUpdateSmartHint(input) {
+  if (!input || !input.closest) return;
+  const wrap = input.closest('.composer-wrap');
+  if (!wrap) return;
+  let box = wrap.querySelector('.vx-smart-hint');
+  if (!box) {
+    box = document.createElement('div');
+    box.className = 'vx-smart-hint';
+    const form = wrap.querySelector('form.composer');
+    if (form) wrap.insertBefore(box, form);
+    else wrap.appendChild(box);
+  }
+  const val = input.value || '';
+  const sug = vxSmartSuggestion(val);
+  const stats = vxInputStats(val);
+  if (!sug && !stats.show) {
+    box.style.display = 'none';
+    box.innerHTML = '';
+    box.removeAttribute('data-vx-value');
+    return;
+  }
+  box.style.display = '';
+  let html = '';
+  if (sug) html += `<button type="button" class="vx-smart-chip" data-vx-smart-accept="1">${ic('sparkles', 13)}<span>${esc(sug.label)}</span></button>`;
+  if (stats.show) html += `<span class="vx-smart-stat">${stats.chars} симв. · ${stats.words} слов</span>`;
+  box.innerHTML = html;
+  if (sug) box.setAttribute('data-vx-value', sug.value);
+  else box.removeAttribute('data-vx-value');
+}
+
+document.addEventListener(
+  'input',
+  (e) => {
+    const el = e.target;
+    if (el && el.id === 'messageInput') vxUpdateSmartHint(el);
+  },
+  true,
+);
+document.addEventListener(
+  'click',
+  (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('[data-vx-smart-accept]') : null;
+    if (!btn) return;
+    const box = btn.closest('.vx-smart-hint');
+    const input = document.getElementById('messageInput');
+    if (!box || !input) return;
+    const val = box.getAttribute('data-vx-value');
+    if (val == null) return;
+    e.preventDefault();
+    input.value = val;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus();
+    vxUpdateSmartHint(input);
+  },
+  true,
+);
+
+/* ===== Voxly: стикеры (наш пак из 120 SVG в Supabase Storage) ===== */
+const VX_STICKER_BASE = SUPABASE_URL + '/storage/v1/object/public/attachments/stickers/voxly-set-2026/';
+const VX_STICKER_COUNT = 120;
+function vxStickerUrl(i) { return VX_STICKER_BASE + 'st-' + String(i).padStart(2, '0') + '.svg'; }
+function vxToggleStickerPanel() {
+  const wrap = document.getElementById('composerWrap');
+  if (!wrap) return;
+  const existing = document.getElementById('vxStickerPanel');
+  if (existing) { existing.remove(); return; }
+  const panel = document.createElement('div');
+  panel.id = 'vxStickerPanel';
+  panel.className = 'vx-sticker-panel';
+  let html = '<div class="vx-sticker-head">Стикеры <span>· ' + VX_STICKER_COUNT + '</span></div><div class="vx-sticker-grid">';
+  for (let i = 1; i <= VX_STICKER_COUNT; i += 1) {
+    const u = vxStickerUrl(i);
+    html += '<button type="button" class="vx-sticker-item" data-vx-sticker="' + u + '" title="Стикер ' + i + '"><img src="' + u + '" loading="lazy" alt=""></button>';
+  }
+  html += '</div>';
+  panel.innerHTML = html;
+  wrap.appendChild(panel);
+}
+function vxCloseStickerPreview() { const el = document.getElementById('vxStickerPreview'); if (el) el.remove(); }
+function vxPreviewSticker(url) {
+  if (!url) return;
+  vxCloseStickerPreview();
+  const wrap = document.createElement('div');
+  wrap.id = 'vxStickerPreview';
+  wrap.className = 'vx-sticker-preview';
+  wrap.setAttribute('data-vx-sticker-url', url);
+  wrap.innerHTML = '<div class="vx-sticker-preview-card"><img src="' + url + '" alt="Стикер"><div class="vx-sticker-preview-actions"><button type="button" class="btn btn-ghost btn-sm" data-vx-sticker-cancel="1">Отмена</button><button type="button" class="btn btn-primary btn-sm" data-vx-sticker-send="1">Отправить</button></div></div>';
+  document.body.appendChild(wrap);
+  wrap.addEventListener('mousedown', (ev) => { if (ev.target === wrap) vxCloseStickerPreview(); });
+}
+async function vxSendSticker(url) {
+  const chat = state.activeChat;
+  if (!chat || !state.session || !url) return;
+  if (chat.isChannel) { toast('Стикеры в каналах пока недоступны', 'error'); return; }
+  try {
+    const uid = state.session.user.id;
+    const stamp = new Date().toISOString();
+    const name = String(url).split('/').pop() || 'sticker.svg';
+    const { error } = await sb.from('messages').insert({
+      chat_id: chat.id, sender_id: uid, text: '', reply_to_id: state.replyTo ? state.replyTo.id : null,
+      attachment_url: url, attachment_name: name, attachment_type: 'image/svg+xml',
+    }).select('*').single();
+    if (error) throw error;
+    sb.from('chats').update({ last_message: 'Стикер', last_message_at: stamp }).eq('id', chat.id).then(() => {}, () => {});
+    sb.from('chat_members').update({ last_read_at: stamp }).eq('chat_id', chat.id).eq('profile_id', uid).then(() => {}, () => {});
+    state.replyTo = null;
+    try { updateComposerBars(); } catch (e) { /* ignore */ }
+    const rows = await fetchMessages(chat.id);
+    state.messages = rows;
+    renderMessages();
+    scrollMessagesBottom();
+  } catch (e) {
+    toast((e && e.message) || 'Не удалось отправить стикер', 'error');
+  }
+}
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  if (t.closest('[data-vx-sticker-cancel]')) { e.preventDefault(); vxCloseStickerPreview(); return; }
+  if (t.closest('[data-vx-sticker-send]')) {
+    e.preventDefault();
+    const pv = document.getElementById('vxStickerPreview');
+    const u2 = pv ? pv.getAttribute('data-vx-sticker-url') : '';
+    vxCloseStickerPreview();
+    if (u2) void vxSendSticker(u2);
+    return;
+  }
+  const item = t.closest('[data-vx-sticker]');
+  if (item) {
+    e.preventDefault();
+    vxPreviewSticker(item.getAttribute('data-vx-sticker'));
+    return;
+  }
+  if (t.closest('#stickerBtn')) { e.preventDefault(); vxToggleStickerPanel(); }
+  if (t.closest('#schedBtn')) { e.preventDefault(); vxOpenScheduleModal(); }
+});
+
 async function onSendMessage(e) {
   e.preventDefault();
   const input = $('#messageInput');
   const chat = state.activeChat;
   if (!input || !chat || state.sending) return;
-  const text = input.value.trim();
+  const text = vxApplyAutoEmoji(input.value.trim());
   if (!text) return;
   state.sending = true;
   const btn = e.target.querySelector('button[type="submit"]');
@@ -5365,10 +7608,21 @@ async function openServer(serverId, channelId = null) {
   const pane = $('#chatPane');
   if (pane) pane.innerHTML = `<div class="chat-empty"><div class="muted">Загружаем сервер…</div></div>`;
   try {
-    const [details, channels] = await Promise.all([fetchServerDetails(serverId), fetchServerChannels(serverId)]);
+    const [details, channels, membersRes] = await Promise.all([
+      fetchServerDetails(serverId),
+      fetchServerChannels(serverId),
+      (async () => {
+        try {
+          return await sb.rpc('list_server_members', { p_server: serverId });
+        } catch {
+          return { data: null };
+        }
+      })(),
+    ]);
     if (!details) throw new Error('Сервер не найден');
     state.server = details;
     state.serverChannels = channels;
+    state.serverMembers = Array.isArray(membersRes?.data) ? membersRes.data : [];
     history.replaceState(null, '', url('/app?server=' + encodeURIComponent(serverId)));
     renderSidebar();
     document.getElementById('messenger')?.classList.add('chat-open');
@@ -5382,6 +7636,7 @@ async function openServer(serverId, channelId = null) {
   } catch (e) {
     toast(e?.message || 'Не удалось открыть сервер', 'error');
     state.server = null;
+    state.serverMembers = [];
     renderSidebar();
     if (pane) {
       pane.innerHTML = `<div class="chat-empty">
@@ -5404,6 +7659,7 @@ function closeServer() {
   state.serverChannels = [];
   state.serverChannel = null;
   state.serverMessages = [];
+  state.serverMembers = [];
   state.searchQuery = '';
   history.replaceState(null, '', url('/app'));
   renderSidebar();
@@ -5418,6 +7674,7 @@ async function openServerChannel(channelId, noHistory = false) {
   stopServerPolling();
   state.serverChannel = ch;
   state.serverMessages = [];
+  state.serverReplyTo = null;
   const pane = $('#chatPane');
   if (pane) pane.innerHTML = `<div class="chat-empty"><div class="muted">Загружаем ветку…</div></div>`;
   try {
@@ -5471,38 +7728,53 @@ function renderServerPane() {
   const srv = state.server;
   const ch = state.serverChannel;
   if (!pane || !srv || !ch) return;
+  pane.classList.add('srv-pane');
   const p = serverPermissions();
+  const lv = serverLevelInfo(srv);
   const readOnly = ch.kind === 'voice' || ch.special === 'rules' || (ch.restricted && !p.canBypassRestricted);
   const ico = ch.kind === 'voice' ? ic('volume', 15) : ch.special === 'rules' ? ic('scroll', 15) : ch.restricted ? ic('lock', 15) : ic('hash', 15);
+  const total = Math.max(Number(srv.members_count || 0), Array.isArray(state.serverMembers) ? state.serverMembers.length : 0);
+  const rankSub = lv.next ? `${lv.messages}/${lv.next.messages} сообщ.` : 'максимум';
   pane.innerHTML = `
-    <header class="chat-header">
+    <header class="chat-header srv-chat-header">
       <button class="back-btn" id="backBtn" type="button" aria-label="Назад">${ic('arrowLeft', 20)}</button>
-      ${avatarHtml({ name: srv.name, handle: srv.username, initials: serverInitials(srv), tone: 'indigo', avatar_url: srv.avatar_url }, 40)}
+      <span class="srv-chat-ava">${avatarHtml({ name: srv.name, handle: srv.username, initials: serverInitials(srv), tone: 'indigo', avatar_url: srv.avatar_url }, 40)}</span>
       <div class="chat-title">
-        <div class="chat-title-name">${ico} ${esc(ch.name)}</div>
-        <div class="chat-title-sub">${esc(srv.name)} · @!${esc(srv.username)}${ch.kind === 'voice' ? ` · ${Number(ch.voice_count || 0)}/${Number(ch.max_users || 0)}` : ''}</div>
+        <div class="chat-title-name"><span class="srv-chat-chan">${ico}</span>${esc(ch.name)}</div>
+        <div class="chat-title-sub"><span class="srv-sub-name">${esc(srv.name)}</span><span class="srv-sub-dot">·</span><span>@!${esc(srv.username)}</span><span class="srv-sub-dot">·</span><span>${total} ${gwPlural(total, 'участник', 'участника', 'участников')}</span>${ch.kind === 'voice' ? `<span class="srv-sub-dot">·</span><span>${Number(ch.voice_count || 0)}/${Number(ch.max_users || 0)} в голосовой</span>` : ''}</div>
       </div>
-      <button class="btn btn-ghost btn-sm" id="serverInfoBtn" type="button">О сервере</button>
+      <button class="srv-rank-chip" id="serverInfoBtn" type="button" title="Ранг сервера — подробности и настройки">
+        <span class="srv-rank-trophy">${ic('trophy', 14)}</span>
+        <span class="srv-rank-txt"><span class="srv-rank-lvl">Ур. ${lv.level}</span><span class="srv-rank-sub">${rankSub}</span></span>
+        <span class="srv-rank-bar"><i style="width:${lv.msgPct}%"></i></span>
+      </button>
+      <button class="icon-btn srv-hdr-ico" id="serverMembersBtn2" type="button" title="Участники сервера" aria-label="Участники сервера">${ic('users', 17)}</button>
+      ${p.canManageServer ? `<button class="icon-btn srv-hdr-ico" id="serverSettingsBtn2" type="button" title="Настройки сервера" aria-label="Настройки сервера">${ic('settings', 17)}</button>` : ''}
     </header>
+    <div class="srv-board-host" id="srvBoardHost" style="display:none"></div>
     ${
       ch.kind === 'voice'
-        ? `<div class="messages" id="messagesList">${voiceChannelHtml(ch)}</div>
+        ? `<div class="messages srv-messages" id="messagesList">${voiceChannelHtml(ch)}</div>
            <div class="composer composer-readonly">Голосовые ветки — в приложении Voxly. Здесь можно смотреть, кто в голосовой.</div>`
-        : `<div class="messages" id="messagesList"></div>
+        : `<div class="messages srv-messages" id="messagesList"></div>
            ${
              readOnly
                ? `<div class="composer composer-readonly">${ch.special === 'rules' ? 'Ветка правил — только чтение.' : 'Писать в этой ветке могут только администраторы и модераторы.'}</div>`
-               : `<form class="composer" id="serverComposerForm">
+               : `<div class="srv-composer-box"><div class="srv-reply-host" id="serverReplyBar" hidden></div><form class="composer srv-composer" id="serverComposerForm">
                     <input id="serverMessageInput" class="composer-input" placeholder="Сообщение в #${esc(ch.name)}…" autocomplete="off" maxlength="2000" />
                     <button class="btn btn-primary send-btn" type="submit" aria-label="Отправить">${ic('send', 17)}</button>
-                  </form>`
+                  </form></div>`
            }`
     }
   `;
   $('#backBtn')?.addEventListener('click', closeServer);
   $('#serverInfoBtn')?.addEventListener('click', () => void openServerInfoModal());
+  $('#serverMembersBtn2')?.addEventListener('click', () => void openServerMembersModal());
+  $('#serverSettingsBtn2')?.addEventListener('click', () => void openServerSettingsModal());
+  vxLoadServerBoard(srv);
   if (ch.kind === 'text') {
     renderServerMessages();
+    updateServerReplyBar();
     const form = $('#serverComposerForm');
     if (form) form.addEventListener('submit', onSendServerMessage);
   }
@@ -5510,16 +7782,24 @@ function renderServerPane() {
 
 function voiceChannelHtml(ch) {
   const people = Array.isArray(ch.voice_people) ? ch.voice_people : [];
-  if (!people.length) {
-    return `<div class="empty-hint">В голосовой пока никого нет. Максимум участников: ${Number(ch.max_users || 0)}.</div>`;
-  }
-  return `<div class="voice-list">
-    <div class="voice-title">В голосовой (${people.length}/${Number(ch.max_users || 0)})</div>
-    ${people
-      .map(
-        (v) => `<div class="voice-person">${avatarHtml(v, 32)}<span>${esc(v.name || 'Участник')}</span></div>`,
-      )
-      .join('')}
+  const max = Number(ch.max_users || 0);
+  return `<div class="vroom">
+    <div class="vroom-card">
+      <div class="vroom-ico">${ic('volume', 22)}</div>
+      <div class="vroom-meta">
+        <div class="vroom-title">Голосовая ветка</div>
+        <div class="vroom-sub">${people.length} из ${max} в голосовой · подключиться можно в приложении Voxly</div>
+      </div>
+    </div>
+    ${
+      people.length
+        ? `<div class="vroom-people">${people
+            .map(
+              (v) => `<div class="vroom-person">${avatarHtml(v, 36)}<span class="vroom-name">${esc(v.name || 'Участник')}</span><span class="vroom-live">в голосовой</span></div>`,
+            )
+            .join('')}</div>`
+        : `<div class="vroom-empty">${ic('mic', 18)} <span>Пока никого нет — зайди первым из приложения Voxly</span></div>`
+    }
   </div>`;
 }
 
@@ -5530,33 +7810,102 @@ function renderServerMessages() {
   const rows = state.serverMessages || [];
   const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
   if (!rows.length) {
-    box.innerHTML = `<div class="empty-hint">${state.serverChannel?.special === 'rules' ? 'Правил пока нет.' : 'Сообщений пока нет — напиши первым.'}</div>`;
+    const isRules = state.serverChannel?.special === 'rules';
+    box.innerHTML = `<div class="srv-empty">
+      <div class="srv-empty-ico">${isRules ? ic('scroll', 26) : ic('message', 26)}</div>
+      <div class="srv-empty-title">${isRules ? 'Правил пока нет' : 'Сообщений пока нет'}</div>
+      <div class="srv-empty-sub">${isRules ? 'Владелец или админ может добавить правила в настройках сервера.' : 'Напиши первым — начни разговор в этой ветке.'}</div>
+    </div>`;
     return;
   }
   let html = '';
   let lastDay = '';
+  let prevId = '';
+  let prevTime = 0;
   for (const m of rows) {
     const day = m.created_at ? new Date(m.created_at).toDateString() : '';
     if (day && day !== lastDay) {
       lastDay = day;
       html += `<div class="day-sep"><span>${esc(fmtDay(m.created_at))}</span></div>`;
+      prevId = '';
+      prevTime = 0;
     }
     const mine = m.sender_id === uid;
+    const t = m.created_at ? new Date(m.created_at).getTime() : 0;
+    const cont = !!(prevId && prevId === m.sender_id && t && prevTime && t - prevTime < 5 * 60000);
     const role = m.role || '';
-    const roleLabel =
-      role === 'owner' ? 'владелец' : role === 'admin' ? 'админ' : role === 'moderator' ? 'модер' : role === 'bot' ? 'бот' : '';
-    const flags = `${roleLabel ? `<span class="role-badge">${roleLabel}</span>` : ''}`;
-    html += `<div class="msg${mine ? ' mine' : ''}">
-      <div class="msg-author">${esc(m.name || 'Участник')}${m.handle ? ` <span class="muted">@${esc(m.handle)}</span>` : ''} ${flags}${m.title ? ` <span class="msg-title">${esc(m.title)}</span>` : ''}</div>
-      <div class="bubble">
-        ${m.text ? `<div class="bubble-text">${esc(m.text)}</div>` : ''}
-        ${attachmentHtml(m.attachment_url, m.attachment_type, m.attachment_name)}
-        <span class="msg-time">${esc(fmtTime(m.created_at))}</span>
+    const roleLabel = role === 'owner' ? 'владелец' : role === 'admin' ? 'админ' : role === 'moderator' ? 'модер' : role === 'bot' || m.is_bot ? 'бот' : '';
+    const ava = avatarHtml({ name: m.name, handle: m.handle, avatar_url: m.avatar_url, initials: m.initials, tone: m.tone }, 32);
+    html += `<div class="smsg${mine ? ' mine' : ''}${cont ? ' cont' : ''}">
+      <div class="smsg-ava">${cont || mine ? '' : ava}</div>
+      <div class="smsg-main">
+        ${
+          cont || mine
+            ? ''
+            : `<div class="smsg-head"><span class="smsg-author">${esc(m.name || 'Участник')}</span>${m.handle ? `<span class="smsg-handle">@${esc(m.handle)}</span>` : ''}${roleLabel ? `<span class="role-badge${role === 'owner' ? ' owner' : ''}">${roleLabel}</span>` : ''}${m.title ? `<span class="msg-title">${esc(m.title)}</span>` : ''}</div>`
+        }
+        <div class="bubble">
+          ${m.reply_to_id ? `<div class="srv-quote">${ic('reply', 11)} <b>${esc(m.reply_author || 'Участник')}</b> ${esc(String(m.reply_preview || 'сообщение').slice(0, 120))}</div>` : ''}
+          ${m.text ? `<div class="bubble-text">${esc(m.text)}</div>` : ''}
+          ${attachmentHtml(m.attachment_url, m.attachment_type, m.attachment_name)}
+          <span class="msg-time">${esc(fmtTime(m.created_at))}</span>
+        </div>
+        <div class="smsg-foot">
+          <button class="srv-react-btn${m.reacted_by_me ? ' on' : ''}" data-srv-react="${esc(m.id)}" type="button" title="Нравится">${ic('heart', 13)}${Number(m.reactions_count || 0) > 0 ? `<span>${Number(m.reactions_count || 0)}</span>` : ''}</button>
+          <button class="srv-reply-btn" data-srv-reply="${esc(m.id)}" type="button" title="Ответить">${ic('reply', 13)}</button>
+        </div>
       </div>
     </div>`;
+    prevId = m.sender_id;
+    prevTime = t;
   }
   box.innerHTML = html;
+  $$('[data-srv-react]', box).forEach((el) => el.addEventListener('click', (e) => { e.stopPropagation(); void srvToggleReaction(el.getAttribute('data-srv-react')); }));
+  $$('[data-srv-reply]', box).forEach((el) => el.addEventListener('click', (e) => { e.stopPropagation(); srvStartReply(el.getAttribute('data-srv-reply')); }));
   if (nearBottom) scrollMessagesBottom();
+}
+
+async function srvToggleReaction(messageId) {
+  const m = (state.serverMessages || []).find((x) => x.id === messageId);
+  try {
+    const { data, error } = await sb.rpc('toggle_server_reaction', { p_message: messageId });
+    if (error) throw error;
+    if (m) {
+      m.reactions_count = Number(data == null ? (m.reactions_count || 0) : data);
+      m.reacted_by_me = !m.reacted_by_me;
+    }
+    renderServerMessages();
+  } catch (e) {
+    toast(e?.message || 'Не удалось поставить реакцию', 'error');
+  }
+}
+function srvStartReply(messageId) {
+  const m = (state.serverMessages || []).find((x) => x.id === messageId);
+  if (!m || !state.serverChannel || state.serverChannel.kind !== 'text') return;
+  state.serverReplyTo = m;
+  updateServerReplyBar();
+  const inp = $('#serverMessageInput');
+  if (inp) inp.focus();
+}
+function srvClearReply() {
+  state.serverReplyTo = null;
+  updateServerReplyBar();
+}
+function updateServerReplyBar() {
+  const host = $('#serverReplyBar');
+  if (!host) return;
+  const m = state.serverReplyTo;
+  if (!m) {
+    host.innerHTML = '';
+    host.hidden = true;
+    return;
+  }
+  const who = m.name || 'Участник';
+  const txt = String(m.text || '').trim() || (m.attachment_url ? 'вложение' : 'сообщение');
+  host.hidden = false;
+  host.innerHTML = `<div class="srv-reply-bar">${ic('reply', 13)}<span class="srv-reply-to">Ответ <b>${esc(who)}</b>: ${esc(txt.slice(0, 90))}</span><button class="srv-reply-cancel" id="srvReplyCancel" type="button" title="Отмена">${ic('x', 14)}</button></div>`;
+  const c = $('#srvReplyCancel');
+  if (c) c.addEventListener('click', srvClearReply);
 }
 
 async function onSendServerMessage(e) {
@@ -5570,7 +7919,11 @@ async function onSendServerMessage(e) {
   const btn = e.target.querySelector('button[type="submit"]');
   if (btn) btn.disabled = true;
   try {
-    await sendServerMessage(ch.id, text);
+    const replyTo = state.serverReplyTo;
+    if (replyTo && replyTo.id) await sendServerReply(ch.id, text, replyTo.id);
+    else await sendServerMessage(ch.id, text);
+    state.serverReplyTo = null;
+    updateServerReplyBar();
     input.value = '';
     state.serverMessages = await fetchServerMessages(ch.id);
     renderServerMessages();
@@ -5592,10 +7945,8 @@ function startServerPolling(channelId) {
     try {
       const rows = await fetchServerMessages(channelId);
       const prev = state.serverMessages || [];
-      const lastA = prev[prev.length - 1];
-      const lastB = rows[rows.length - 1];
-      const same = rows.length === prev.length && (lastA?.id || '') === (lastB?.id || '') && String(lastA?.text || '') === String(lastB?.text || '');
-      if (same) return;
+      const sig = (arr) => (arr || []).map((x) => [x.id, x.text || '', x.reactions_count || 0, x.reacted_by_me ? 1 : 0, x.reply_to_id || '', x.reply_preview || '', x.attachment_url || ''].join('|')).join('~');
+      if (sig(rows) === sig(prev)) return;
       state.serverMessages = rows;
       renderServerMessages();
     } catch {
@@ -5962,12 +8313,22 @@ function openJoinServerModal() {
     submit.disabled = true;
     submit.textContent = 'Входим…';
     try {
-      const isCode = /^[A-Za-z0-9]{6}$/.test(raw) && !raw.startsWith('@');
-      const params = isCode
-        ? { p_username: null, p_code: raw.toUpperCase(), p_server: null }
-        : { p_username: stripServerRef(raw), p_code: null, p_server: null };
-      const { data, error } = await sb.rpc('join_server', params);
-      if (error || !data) throw error || new Error('Не удалось войти на сервер');
+      let data = null;
+      const isRef = raw.startsWith('@');
+      if (!isRef) {
+        const ri = await sb.rpc('redeem_server_invite', { p_code: raw.toUpperCase() });
+        if (!ri.error && ri.data && ri.data.server_id) data = ri.data;
+        else if (ri.error && /исчерпан|истёк|недействительн|забанен/i.test(String(ri.error.message || ''))) throw ri.error;
+      }
+      if (!data) {
+        const isCode = /^[A-Za-z0-9]{6}$/.test(raw);
+        const params = isCode
+          ? { p_username: null, p_code: raw.toUpperCase(), p_server: null }
+          : { p_username: stripServerRef(raw), p_code: null, p_server: null };
+        const rj = await sb.rpc('join_server', params);
+        if (rj.error || !rj.data) throw rj.error || new Error('Не удалось войти на сервер');
+        data = rj.data;
+      }
       closeModal();
       toast(`Добро пожаловать на «${data.name}»`);
       try {
@@ -5991,41 +8352,166 @@ function openJoinServerModal() {
   setTimeout(() => input.focus(), 30);
 }
 
+/* ===== Доска сервера и статистика по дням ===== */
+async function vxLoadServerBoard(srv) {
+  const host = document.getElementById('srvBoardHost');
+  if (!host || !srv) return;
+  try {
+    const { data, error } = await sb.rpc('server_announcement_get', { p_server: srv.id });
+    if (error || !data || data.error) { host.style.display = 'none'; return; }
+    const text = data.announcement || '';
+    const canEdit = serverPermissions().canManageServer;
+    if (!text && !canEdit) { host.style.display = 'none'; return; }
+    host.style.display = '';
+    host.innerHTML = text
+      ? `<div class="srv-board"><div class="srv-board-ico">${ic('megaphone', 16)}</div><div class="srv-board-body"><div class="srv-board-title">Доска сервера${data.at ? ' · ' + esc(data.at) : ''}</div><div class="srv-board-text">${esc(text)}</div></div>${canEdit ? `<button class="btn btn-ghost btn-sm" id="srvBoardEdit" type="button">${ic('pencil', 13)} Изменить</button>` : ''}</div>`
+      : `<div class="srv-board srv-board-empty"><div class="srv-board-ico">${ic('megaphone', 16)}</div><div class="srv-board-body"><div class="srv-board-text">Доска сервера пуста — админ может добавить объявление.</div></div><button class="btn btn-ghost btn-sm" id="srvBoardEdit" type="button">${ic('pencil', 13)} Добавить</button></div>`;
+    $('#srvBoardEdit', host)?.addEventListener('click', () => vxEditServerBoard(srv, text));
+  } catch { host.style.display = 'none'; }
+}
+
+function vxEditServerBoard(srv, current) {
+  openModal('Доска сервера', `<div class="srv-board-edit"><p class="muted small">Объявление видят все участники сервера в шапке любой ветки. Оставь пустым, чтобы убрать.</p><label class="field"><span>Текст объявления</span><textarea id="srvBoardInput" maxlength="600" rows="4" placeholder="Например: в пятницу в 20:00 общий созвон…">${esc(current || '')}</textarea></label><button class="btn btn-primary btn-block" id="srvBoardSave" type="button">Сохранить</button></div>`);
+  $('#srvBoardSave')?.addEventListener('click', async () => {
+    const btn = $('#srvBoardSave');
+    if (btn) btn.disabled = true;
+    try {
+      const { data, error } = await sb.rpc('server_set_announcement', { p_server: srv.id, p_text: String($('#srvBoardInput')?.value || '') });
+      if (error || !data || data.error) throw new Error(data?.error === 'forbidden' ? 'Нужны права управления сервером.' : (error?.message || 'Не удалось сохранить'));
+      closeModal();
+      toast(data.announcement ? 'Объявление на доске обновлено' : 'Объявление убрано');
+      state.server.announcement = data.announcement || null;
+      vxLoadServerBoard(state.server);
+    } catch (e) { toast(e?.message || 'Ошибка', 'error'); if (btn) btn.disabled = false; }
+  });
+}
+
+async function vxFillServerDailyStats(wrap, serverId) {
+  const box = wrap ? wrap.querySelector('#srvDailyStats') : null;
+  if (!box) return;
+  try {
+    const { data, error } = await sb.rpc('server_stats_daily', { p_server: serverId, p_days: 14 });
+    if (error || !Array.isArray(data)) { box.remove(); return; }
+    const days = data.map((d) => ({ day: String(d.day || ''), messages: Number(d.messages || 0), authors: Number(d.authors || 0) }));
+    const max = Math.max(1, ...days.map((d) => d.messages));
+    const totalMsgs = days.reduce((s, d) => s + d.messages, 0);
+    const best = days.reduce((a, b) => (b.messages > a.messages ? b : a), { day: '', messages: 0 });
+    box.innerHTML = `<div class="srv-box-title">${ic('trophy', 14)} Активность за 14 дней</div>
+      <div class="srv-chart">${days.map((d) => `<div class="srv-chart-col" title="${esc(d.day)} · ${d.messages} сообщ. · ${d.authors} авт."><i style="height:${Math.round((d.messages / max) * 100)}%"></i></div>`).join('')}</div>
+      <div class="srv-chart-foot"><span>Всего: ${totalMsgs} сообщ.</span><span>Пик: ${best.messages ? esc(best.day.split('-').reverse().join('.')) + ' · ' + best.messages : '—'}</span></div>`;
+  } catch { box.remove(); }
+}
+
 async function openServerInfoModal() {
   const srv = state.server;
   if (!srv) return;
   const p = serverPermissions();
+  const lv = serverLevelInfo(srv);
+  const total = Math.max(Number(srv.members_count || 0), Array.isArray(state.serverMembers) ? state.serverMembers.length : 0);
+  const levelsHtml = SERVER_LEVELS.map((l) => {
+    const reached = lv.level >= l.level;
+    const claimed = lv.claimed.includes(l.level);
+    const cur = lv.level === l.level;
+    return `<div class="lvl-row${reached ? ' reached' : ''}${cur ? ' current' : ''}${claimed ? ' claimed' : ''}">
+      <span class="lvl-num">${l.level}</span>
+      <span class="lvl-req">${l.messages} сообщ. <i>+</i> ${l.reactions} реакц.</span>
+      <span class="lvl-reward">${ic('gift', 12)} Plus на ${l.rewardDays} дн.</span>
+      <span class="lvl-mark">${claimed ? ic('check', 13) : reached ? ic('sparkles', 13) : ''}</span>
+    </div>`;
+  }).join('');
+  const roleTag = p.isOwner
+    ? `<span class="srv-tag tag-owner">${ic('shield', 12)} владелец</span>`
+    : p.isAdmin
+      ? `<span class="srv-tag tag-admin">${ic('shield', 12)} админ</span>`
+      : '';
   const wrap = openModal(
     srv.name || 'Сервер',
-    `<div class="srv-info">
-      <div class="srv-info-head">
-        ${avatarHtml({ name: srv.name, handle: srv.username, initials: serverInitials(srv), tone: 'indigo', avatar_url: srv.avatar_url }, 56)}
-        <div>
+    `<div class="srv-info srv-info2">
+      <div class="srv-hero">
+        <div class="srv-hero-ava">${avatarHtml({ name: srv.name, handle: srv.username, initials: serverInitials(srv), tone: 'indigo', avatar_url: srv.avatar_url }, 64)}</div>
+        <div class="srv-hero-meta">
           <div class="srv-info-name">${esc(srv.name)}</div>
-          <div class="person-handle">@!${esc(srv.username)} · ${esc(categoryLabel(srv.category))}</div>
-          <div class="person-handle">${Number(srv.members_count || 0)} участников · уровень ${Number(srv.level || 0)}</div>
+          <div class="srv-hero-handle">@!${esc(srv.username || '')}</div>
+          <div class="srv-hero-tags">
+            <span class="srv-tag">${ic('grid', 12)} ${esc(categoryLabel(srv.category))}</span>
+            <span class="srv-tag tag-lvl">${ic('trophy', 12)} Ур. ${lv.level}</span>
+            ${roleTag}
+          </div>
         </div>
       </div>
-      ${srv.description ? `<p class="channel-desc">${esc(srv.description)}</p>` : ''}
-      ${srv.rules ? `<h4>Правила</h4><pre class="rules-pre">${esc(srv.rules)}</pre>` : ''}
+      <div class="srv-stats">
+        <div class="srv-stat"><div class="srv-stat-ico">${ic('users', 16)}</div><b>${total}</b><span>участников</span></div>
+        <div class="srv-stat"><div class="srv-stat-ico">${ic('message', 16)}</div><b>${lv.messages}</b><span>сообщений</span></div>
+        <div class="srv-stat"><div class="srv-stat-ico">${ic('sparkles', 16)}</div><b>${lv.reactions}</b><span>реакций</span></div>
+        <div class="srv-stat"><div class="srv-stat-ico">${ic('wallet', 16)}</div><b>${lv.donations}</b><span>в казне</span></div>
+      </div>
+      <div class="srv-lvl-card">
+        <div class="srv-lvl-head">
+          <div class="srv-lvl-title">${ic('trophy', 15)} Ранг сервера <b>Ур. ${lv.level}</b></div>
+          <div class="srv-lvl-next">${lv.next ? `дальше — ур. ${lv.next.level}: ${ic('gift', 12)} Plus всем на ${lv.next.rewardDays} дн.` : 'максимальный уровень'}</div>
+        </div>
+        <div class="srv-prog"><div class="srv-prog-lbl"><span>Сообщения</span><span>${lv.messages}${lv.next ? ` / ${lv.next.messages}` : ' · максимум'}</span></div><div class="srv-bar"><i style="width:${lv.msgPct}%"></i></div></div>
+        <div class="srv-prog"><div class="srv-prog-lbl"><span>Реакции</span><span>${lv.reactions}${lv.next ? ` / ${lv.next.reactions}` : ' · максимум'}</span></div><div class="srv-bar pink"><i style="width:${lv.rctPct}%"></i></div></div>
+        <div class="srv-levels">${levelsHtml}</div>
+        ${lv.canClaim ? `<button class="btn ${p.isOwner ? 'btn-primary' : 'btn-ghost'} btn-sm srv-claim-btn" id="srvClaimBtn" type="button"${p.isOwner ? '' : ' disabled'}>${ic('gift', 14)} Забрать награду за уровень ${lv.level}${p.isOwner ? '' : ' — только владелец'}</button>` : ''}
+        <div class="srv-lvl-note">Уровень растёт от сообщений и реакций на сервере. За достижение уровня все участники получают Unit Plus на указанный срок.</div>
+      </div>
+      ${srv.description ? `<div class="srv-desc">${esc(srv.description)}</div>` : ''}
+      ${srv.rules ? `<div class="srv-rules-box"><div class="srv-box-title">${ic('scroll', 14)} Правила</div><pre class="rules-pre">${esc(srv.rules)}</pre></div>` : ''}
       ${
         srv.invite_code
-          ? `<div class="invite-row"><span>Код приглашения:</span> <code>${esc(srv.invite_code)}</code> <button class="btn btn-ghost btn-sm" id="copyCodeBtn" type="button">Скопировать</button></div>
-             <div class="invite-row"><span>Ссылка:</span> <code>${esc(location.origin + url('/server/@!' + srv.username))}</code></div>`
+          ? `<div class="srv-invite-box">
+               <div class="srv-box-title">${ic('link', 14)} Пригласить на сервер</div>
+               <div class="srv-invite-row"><code>@!${esc(srv.username)}</code><button class="btn btn-secondary btn-sm" id="copyUserBtn" type="button">${ic('copy', 13)} Юзернейм</button></div>
+               <div class="srv-invite-row"><code>${esc(srv.invite_code)}</code><button class="btn btn-secondary btn-sm" id="copyCodeBtn" type="button">${ic('key', 13)} Код</button></div>
+               <div class="srv-invite-row"><code class="srv-invite-link">${esc(location.origin + url('/server/@!' + srv.username))}</code><button class="btn btn-secondary btn-sm" id="copyLinkBtn" type="button">${ic('link', 13)} Ссылка</button></div>
+             </div>`
           : ''
       }
+      <div class="srv-daily" id="srvDailyStats"><div class="muted small">Загружаем статистику…</div></div>
       <div class="srv-info-actions">
-        <button class="btn btn-secondary btn-sm" id="infoMembersBtn" type="button">Участники</button>
-        ${p.canManageServer ? `<button class="btn btn-secondary btn-sm" id="infoSettingsBtn" type="button">Настройки</button>` : ''}
-        ${p.isOwner ? `<button class="btn btn-ghost btn-sm danger" id="infoDeleteBtn" type="button">Удалить сервер</button>` : `<button class="btn btn-ghost btn-sm danger" id="infoLeaveBtn" type="button">Покинуть сервер</button>`}
+        <button class="btn btn-secondary btn-sm" id="infoEventsBtn" type="button">${ic('clock', 14)} События</button>
+        <button class="btn btn-secondary btn-sm" id="infoMembersBtn" type="button">${ic('users', 14)} Участники</button>
+        ${p.canManageMembers ? `<button class="btn btn-secondary btn-sm" id="infoInvitesBtn" type="button">${ic('key', 14)} Приглашения</button>` : ''}
+        ${p.canManageServer ? `<button class="btn btn-secondary btn-sm" id="infoWelcomeBtn" type="button">${ic('sparkles', 14)} Приветствие</button>` : ''}
+        ${p.canManageServer ? `<button class="btn btn-primary btn-sm" id="infoSettingsBtn" type="button">${ic('settings', 14)} Настройки</button>` : ''}
+        ${p.isOwner ? `<button class="btn btn-ghost btn-sm danger" id="infoDeleteBtn" type="button">${ic('trash', 14)} Удалить сервер</button>` : `<button class="btn btn-ghost btn-sm danger" id="infoLeaveBtn" type="button">${ic('leave', 14)} Покинуть сервер</button>`}
       </div>
     </div>`,
   );
-  $('#copyCodeBtn', wrap)?.addEventListener('click', () => {
-    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(srv.invite_code).then(() => toast('Код скопирован'), () => {});
-  });
+  const copy = (text, ok) => {
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => toast(ok), () => toast(String(text)));
+    else toast(String(text));
+  };
+  $('#copyCodeBtn', wrap)?.addEventListener('click', () => copy(srv.invite_code || '', 'Код приглашения скопирован'));
+  $('#copyUserBtn', wrap)?.addEventListener('click', () => copy('@!' + (srv.username || ''), 'Юзернейм скопирован'));
+  $('#copyLinkBtn', wrap)?.addEventListener('click', () => copy(location.origin + url('/server/@!' + srv.username), 'Ссылка скопирована'));
   $('#infoMembersBtn', wrap)?.addEventListener('click', () => void openServerMembersModal());
-  $('#infoSettingsBtn', wrap)?.addEventListener('click', () => void openServerSettingsModal());
+  $('#infoSettingsBtn', wrap)?.addEventListener('click', () => {
+    closeModal();
+    void openServerSettingsModal();
+  });
+  $('#infoEventsBtn', wrap)?.addEventListener('click', () => { closeModal(); void openServerEventsModal(); });
+  $('#infoInvitesBtn', wrap)?.addEventListener('click', () => { closeModal(); void openServerInvitesModal(); });
+  $('#infoWelcomeBtn', wrap)?.addEventListener('click', () => { closeModal(); void openServerWelcomeModal(); });
+  void vxFillServerDailyStats(wrap, srv.id);
+  $('#srvClaimBtn', wrap)?.addEventListener('click', async () => {
+    const btn = $('#srvClaimBtn', wrap);
+    if (btn) btn.disabled = true;
+    try {
+      const { data, error } = await sb.rpc('claim_server_reward', { p_server: srv.id });
+      if (error) throw error;
+      const days = Number(data?.days ?? 0) || 0;
+      toast(days ? `Награда получена: Unit Plus всем на ${days} дн.` : 'Награда получена');
+      state.server = await fetchServerDetails(srv.id);
+      closeModal();
+      renderSidebar();
+      renderServerPane();
+    } catch (e) {
+      toast(e?.message || 'Не удалось получить награду', 'error');
+      if (btn) btn.disabled = false;
+    }
+  });
   $('#infoLeaveBtn', wrap)?.addEventListener('click', async () => {
     try {
       const { error } = await sb.rpc('leave_server', { p_server: srv.id });
@@ -6039,6 +8525,253 @@ async function openServerInfoModal() {
     }
   });
   $('#infoDeleteBtn', wrap)?.addEventListener('click', () => void deleteCurrentServer());
+}
+
+/* ---------- 29.12.2026: события сервера, приветствие/автороль, приглашения ---------- */
+function fmtSrvDateTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + ', ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+}
+function toLocalInputValue(ms) {
+  const d = new Date(ms);
+  if (isNaN(d.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function srvCopyText(text, okMsg) {
+  const t = String(text || '');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => toast(okMsg || 'Скопировано'), () => toast(t));
+  else toast(t);
+}
+
+async function openServerEventsModal() {
+  const srv = state.server;
+  if (!srv) return;
+  const p = serverPermissions();
+  const wrap = openModal(
+    'События сервера',
+    `<div class="ev-wrap">
+      <div class="ev-form">
+        <div class="ev-form-title">${ic('plus', 14)} Новое событие</div>
+        <input id="evTitle" class="input-area" maxlength="80" placeholder="Название (например, Сходка отряда)" />
+        <input id="evWhen" class="input-area" type="datetime-local" value="${toLocalInputValue(Date.now() + 3600000)}" />
+        <textarea id="evDesc" class="input-area" rows="2" maxlength="1000" placeholder="Описание (необязательно)"></textarea>
+        <div class="form-error" id="evErr" hidden></div>
+        <button class="btn btn-primary btn-sm" id="evCreate" type="button">Добавить в календарь</button>
+      </div>
+      <div class="ev-list" id="evList"><div class="empty-hint">Загружаем события…</div></div>
+    </div>`,
+  );
+  const list = $('#evList', wrap);
+  const err = $('#evErr', wrap);
+  let items = [];
+  async function reload() {
+    try {
+      const { data, error } = await sb.rpc('list_server_events', { p_server: srv.id });
+      if (error) throw error;
+      items = Array.isArray(data) ? data : [];
+    } catch (e) {
+      list.innerHTML = `<div class="empty-hint">Ошибка: ${esc(e?.message || 'сеть')}</div>`;
+      return;
+    }
+    if (!items.length) { list.innerHTML = `<div class="empty-hint">Событий пока нет — добавь первое.</div>`; return; }
+    const now = Date.now();
+    list.innerHTML = items.map((ev) => {
+      const ts = ev.starts_at ? new Date(ev.starts_at).getTime() : 0;
+      const past = ts && ts < now;
+      const mine = ev.created_by === (state.session && state.session.user && state.session.user.id);
+      const canDel = mine || p.canManageServer || p.canManageChannels;
+      return `<div class="ev-row${past ? ' past' : ''}">
+        <div class="ev-when">${ic('clock', 13)} ${esc(fmtSrvDateTime(ev.starts_at))}${past ? ' · прошло' : ''}</div>
+        <div class="ev-title">${esc(ev.title)}</div>
+        ${ev.description ? `<div class="ev-desc">${esc(ev.description)}</div>` : ''}
+        <div class="ev-foot"><span>${esc(ev.created_name || 'Участник')}</span>${canDel ? `<button class="ev-del" data-ev-del="${esc(ev.id)}" type="button">${ic('trash', 12)} Удалить</button>` : ''}</div>
+      </div>`;
+    }).join('');
+    $$('[data-ev-del]', list).forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm('Удалить это событие?')) return;
+      b.disabled = true;
+      try {
+        const { error } = await sb.rpc('delete_server_event', { p_event: b.getAttribute('data-ev-del') });
+        if (error) throw error;
+        toast('Событие удалено');
+        await reload();
+      } catch (e) {
+        toast(e?.message || 'Не удалось удалить', 'error');
+        b.disabled = false;
+      }
+    }));
+  }
+  $('#evCreate', wrap)?.addEventListener('click', async () => {
+    err.hidden = true;
+    const title = ($('#evTitle', wrap).value || '').trim();
+    const whenRaw = ($('#evWhen', wrap).value || '').trim();
+    const desc = ($('#evDesc', wrap).value || '').trim();
+    if (!title) { err.textContent = 'Введи название события.'; err.hidden = false; return; }
+    const when = whenRaw ? new Date(whenRaw) : null;
+    if (!when || isNaN(when.getTime())) { err.textContent = 'Укажи дату и время.'; err.hidden = false; return; }
+    const btn = $('#evCreate', wrap);
+    if (btn) { btn.disabled = true; btn.textContent = 'Сохраняем…'; }
+    try {
+      const { error } = await sb.rpc('create_server_event', { p_server: srv.id, p_title: title, p_description: desc, p_starts_at: when.toISOString() });
+      if (error) throw error;
+      $('#evTitle', wrap).value = '';
+      $('#evDesc', wrap).value = '';
+      toast('Событие добавлено');
+      await reload();
+    } catch (e) {
+      err.textContent = e?.message || 'Не удалось создать событие';
+      err.hidden = false;
+    }
+    if (btn) { btn.disabled = false; btn.textContent = 'Добавить в календарь'; }
+  });
+  await reload();
+}
+
+async function openServerInvitesModal() {
+  const srv = state.server;
+  if (!srv) return;
+  const wrap = openModal(
+    'Приглашения на сервер',
+    `<div class="inv-wrap">
+      <div class="inv-form">
+        <div class="ev-form-title">${ic('link', 14)} Новая ссылка-приглашение</div>
+        <div class="inv-form-row">
+          <label class="inv-field"><span>Лимит входов (0 — без лимита)</span><input id="invMax" class="input-area" type="number" min="0" max="100000" value="0" /></label>
+          <label class="inv-field"><span>Срок действия</span><select id="invExp" class="input-select"><option value="0">Бессрочно</option><option value="30">30 минут</option><option value="60">1 час</option><option value="1440">24 часа</option><option value="10080">7 дней</option></select></label>
+        </div>
+        <div class="form-error" id="invErr" hidden></div>
+        <button class="btn btn-primary btn-sm" id="invCreate" type="button">Создать приглашение</button>
+      </div>
+      <div class="inv-section-title">${ic('key', 14)} Мои приглашения</div>
+      <div class="inv-list" id="invList"><div class="empty-hint">Загружаем…</div></div>
+      <div class="inv-section-title">${ic('users', 14)} Кто кого пригласил</div>
+      <div class="inv-stats" id="invStats"><div class="empty-hint">Загружаем…</div></div>
+    </div>`,
+  );
+  const list = $('#invList', wrap);
+  const stats = $('#invStats', wrap);
+  const err = $('#invErr', wrap);
+  async function reload() {
+    try {
+      const [ri, rs] = await Promise.all([
+        sb.rpc('list_server_invites', { p_server: srv.id }),
+        sb.rpc('server_invite_stats', { p_server: srv.id }),
+      ]);
+      if (ri.error) throw ri.error;
+      const invs = Array.isArray(ri.data) ? ri.data : [];
+      if (!invs.length) list.innerHTML = `<div class="empty-hint">Приглашений пока нет — создай ссылку.</div>`;
+      else
+        list.innerHTML = invs.map((iv) => {
+          const lim = iv.expires_at ? `до ${esc(fmtSrvDateTime(iv.expires_at))}` : 'бессрочно';
+          const uses = `${Number(iv.uses || 0)}${Number(iv.max_uses || 0) > 0 ? ' / ' + Number(iv.max_uses) : ''}`;
+          const stateLbl = iv.active ? `<span class="inv-badge on">активно</span>` : iv.revoked ? `<span class="inv-badge off">отозвано</span>` : `<span class="inv-badge off">неактивно</span>`;
+          return `<div class="inv-row${iv.active ? '' : ' off'}">
+            <div class="inv-code" data-inv-code="${esc(iv.code)}" title="Скопировать код"><code>${esc(iv.code)}</code><button class="inv-copy" type="button" data-inv-copy="${esc(iv.code)}">${ic('copy', 12)}</button></div>
+            <div class="inv-meta">${stateLbl}<span>${ic('users', 11)} ${uses}</span><span>${ic('clock', 11)} ${lim}</span></div>
+            ${iv.active ? `<button class="ev-del" data-inv-revoke="${esc(iv.id)}" type="button">${ic('x', 12)} Отозвать</button>` : ''}
+          </div>`;
+        }).join('');
+      $$('[data-inv-copy]', list).forEach((b) => b.addEventListener('click', () => srvCopyText(b.getAttribute('data-inv-copy'), 'Код приглашения скопирован')));
+      $$('[data-inv-revoke]', list).forEach((b) => b.addEventListener('click', async () => {
+        b.disabled = true;
+        try {
+          const { error } = await sb.rpc('revoke_server_invite', { p_invite: b.getAttribute('data-inv-revoke') });
+          if (error) throw error;
+          toast('Приглашение отозвано');
+          await reload();
+        } catch (e) {
+          toast(e?.message || 'Не удалось отозвать', 'error');
+          b.disabled = false;
+        }
+      }));
+      const st = Array.isArray(rs.data) ? rs.data : [];
+      stats.innerHTML = st.length
+        ? st.map((x) => `<div class="inv-stat-row">${avatarHtml(x, 26)}<span class="inv-stat-name">${esc(x.name || 'Участник')}${x.handle ? ` <em>@${esc(x.handle)}</em>` : ''}</span><b>${Number(x.invites || 0)}</b></div>`).join('')
+        : `<div class="empty-hint">Пока никого не приглашали.</div>`;
+    } catch (e) {
+      list.innerHTML = `<div class="empty-hint">Ошибка: ${esc(e?.message || 'сеть')}</div>`;
+      stats.innerHTML = '';
+    }
+  }
+  $('#invCreate', wrap)?.addEventListener('click', async () => {
+    err.hidden = true;
+    const maxUses = Math.max(0, parseInt($('#invMax', wrap).value, 10) || 0);
+    const expMin = Math.max(0, parseInt($('#invExp', wrap).value, 10) || 0);
+    const btn = $('#invCreate', wrap);
+    if (btn) { btn.disabled = true; btn.textContent = 'Создаём…'; }
+    try {
+      const { data, error } = await sb.rpc('create_server_invite', { p_server: srv.id, p_max_uses: maxUses, p_expires_minutes: expMin });
+      if (error) throw error;
+      if (data && data.code) {
+        const link = location.origin + url('/app?invite=' + data.code);
+        srvCopyText(data.code, 'Приглашение создано: ' + data.code + ' (код скопирован)');
+      }
+      await reload();
+    } catch (e) {
+      err.textContent = e?.message || 'Не удалось создать приглашение';
+      err.hidden = false;
+    }
+    if (btn) { btn.disabled = false; btn.textContent = 'Создать приглашение'; }
+  });
+  await reload();
+}
+
+async function openServerWelcomeModal() {
+  const srv = state.server;
+  if (!srv) return;
+  const wrap = openModal(
+    'Приветствие новичков',
+    `<div class="wel-wrap">
+      <p class="muted small">Когда новый участник входит по приглашению, в общий чат отправляется сообщение от «Voxly Bot» и новичку выдаётся выбранная роль.</p>
+      <label class="field"><span>Текст приветствия</span><textarea id="welMsg" class="input-area" rows="4" maxlength="500" placeholder="Например: Добро пожаловать на сервер! Ознакомься с правилами в ветке #rules."></textarea></label>
+      <label class="field"><span>Автороль новичка</span><select id="welRole" class="input-select"><option value="">Без роли</option></select></label>
+      <label class="field wel-check"><input type="checkbox" id="welEnabled" checked /> <span>Приветствие включено</span></label>
+      <div class="form-error" id="welErr" hidden></div>
+      <button class="btn btn-primary btn-sm" id="welSave" type="button">Сохранить</button>
+    </div>`,
+  );
+  const err = $('#welErr', wrap);
+  try {
+    const [rw, rr] = await Promise.all([
+      sb.rpc('get_server_welcome', { p_server: srv.id }),
+      sb.rpc('list_server_roles', { p_server: srv.id }),
+    ]);
+    const w = rw && rw.data && typeof rw.data === 'object' ? rw.data : {};
+    const roleSel = $('#welRole', wrap);
+    const rolesRaw = rr && !rr.error && rr.data ? rr.data : [];
+    const roles = Array.isArray(rolesRaw) ? rolesRaw : (Array.isArray(rolesRaw.roles) ? rolesRaw.roles : []);
+    if (roleSel) {
+      roleSel.innerHTML = `<option value="">Без роли</option>` + roles.map((r) => `<option value="${esc(r.id)}">${esc(r.name || 'Роль')}</option>`).join('');
+      roleSel.value = w.auto_role || '';
+    }
+    const msgEl = $('#welMsg', wrap);
+    if (msgEl) msgEl.value = w.message || '';
+    const enEl = $('#welEnabled', wrap);
+    if (enEl) enEl.checked = w.enabled !== false;
+  } catch (e) {
+    /* оставляем пустую форму */
+  }
+  $('#welSave', wrap)?.addEventListener('click', async () => {
+    err.hidden = true;
+    const message = ($('#welMsg', wrap).value || '').trim();
+    const autoRole = ($('#welRole', wrap).value || '').trim() || null;
+    const enabled = !!$('#welEnabled', wrap).checked;
+    const btn = $('#welSave', wrap);
+    if (btn) { btn.disabled = true; btn.textContent = 'Сохраняем…'; }
+    try {
+      const { error } = await sb.rpc('set_server_welcome', { p_server: srv.id, p_message: message, p_auto_role: autoRole, p_enabled: enabled });
+      if (error) throw error;
+      toast('Приветствие сохранено');
+      closeModal();
+    } catch (e) {
+      err.textContent = e?.message || 'Не удалось сохранить';
+      err.hidden = false;
+    }
+    if (btn) { btn.disabled = false; btn.textContent = 'Сохранить'; }
+  });
 }
 
 async function deleteCurrentServer() {
@@ -6348,14 +9081,19 @@ const SETTINGS_SECTIONS = [
   { id: 'ux', label: 'Удобство', icon: 'settings' },
   { id: 'notifications', label: 'Уведомления', icon: 'bell' },
   { id: 'privacy', label: 'Конфиденциальность', icon: 'shield' },
+  { id: 'security', label: 'Безопасность', icon: 'lock' },
   { id: 'promo', label: 'Промокоды', icon: 'gift' },
+  { id: 'library', label: 'Библиотека', icon: 'music' },
+  { id: 'extensions', label: 'Расширения', icon: 'puzzle' },
   { id: 'apps', label: 'Приложения', icon: 'grid' },
   { id: 'dev', label: 'Режим разработчика', icon: 'code' },
+  { id: 'bots', label: 'Боты', icon: 'bot' },
   { id: 'data', label: 'Данные и память', icon: 'scroll' },
+  { id: 'whatsnew', label: 'Что нового', icon: 'sparkles' },
   { id: 'about', label: 'О приложении', icon: 'info' },
 ];
 
-const settingsState = { open: false, section: 'profile', privacy: null, privacyBusy: false };
+const settingsState = { open: false, section: 'profile', privacy: null, privacyBusy: false, security: null, securityBusy: false };
 
 function webPrefsKey() {
   const uid = state.session?.user?.id || state.profile?.id || 'anon';
@@ -6455,6 +9193,7 @@ function openSettings(section) {
   }
   renderSettings();
   if (settingsState.section === 'privacy') void loadPrivacySettings();
+  if (settingsState.section === 'security') void loadSecuritySettings();
 }
 
 async function loadPrivacySettings() {
@@ -6545,7 +9284,10 @@ function settingsProfileHtml(p, isPlus) {
       ${p.bio ? `<div class="set-preview-bio">${esc(p.bio)}</div>` : ''}
       ${chosenMeta.length ? `<div class="set-preview-badges">${chosenMeta.map((b) => `<span class="set-preview-badge" style="--bc:${b.color}"><i></i>${esc(b.label)}</span>`).join('')}</div>` : ''}
     </div>
-    <button class="btn btn-ghost btn-sm" id="setOpenMyProfile" type="button">${ic('user', 14)} Открыть полный профиль</button>
+    <div class="set-profile-actions">
+      <button class="btn btn-ghost btn-sm" id="setOpenMyProfile" type="button">${ic('user', 14)} Открыть полный профиль</button>
+      <button class="btn btn-primary btn-sm" id="setOpenWrapped" type="button">${ic('sparkles', 14)} Итоги года 2026</button>
+    </div>
   </section>
   <section class="set-card">
     <div class="set-card-title">Данные профиля</div>
@@ -6567,7 +9309,7 @@ function settingsProfileHtml(p, isPlus) {
 }
 
 function settingsAppearanceHtml(p, prefs, isPlus) {
-  const wall = p.profile_wallpaper || '';
+  const wall = vxProxyUrl(p.profile_wallpaper || '');
   return `
   <section class="set-card">
     <div class="set-card-title">Тема</div>
@@ -6584,7 +9326,7 @@ function settingsAppearanceHtml(p, prefs, isPlus) {
   <section class="set-card">
     <div class="set-card-title">Текст сообщений</div>
     <div class="segmented">${[['small', 'Мелкий'], ['normal', 'Обычный'], ['large', 'Крупный']].map(([id, label]) => `<button class="segmented-btn${prefs.textSize === id ? ' active' : ''}" data-text-size="${id}" type="button">${label}</button>`).join('')}</div>
-    <div class="set-text-demo"><span>Привет! Так выглядит сообщение в чате 🎄</span></div>
+    <div class="set-text-demo"><span>Привет! Так выглядит сообщение в чате</span></div>
   </section>
   <section class="set-card">
     <div class="set-card-title">Гирлянды <span class="plus-hint">Unit Plus</span></div>
@@ -6686,7 +9428,7 @@ async function loadPromoHistory() {
     if (!rows.length) { host.innerHTML = '<div class="empty-hint">Ты пока не активировал(а) ни одного промокода.</div>'; return; }
     host.innerHTML = rows.map((r) => {
       const parts = [];
-      if (Number(r.units) > 0) parts.push('+' + Number(r.units) + ' ⚡');
+      if (Number(r.units) > 0) parts.push('+' + Number(r.units) + ' юнитов');
       if (Number(r.plus_days) > 0) parts.push('Plus на ' + Number(r.plus_days) + ' дн.');
       if (r.nft_serial != null) parts.push('NFT #' + r.nft_serial);
       const when = r.created_at ? new Date(r.created_at).toLocaleDateString('ru-RU') : '';
@@ -6726,7 +9468,7 @@ async function activatePromoWeb() {
     input.value = '';
     try { const { data: prof } = await sb.from('profiles').select('balance,tier,tier_until').eq('id', state.session.user.id).maybeSingle(); if (prof && state.profile) { state.profile.balance = prof.balance; state.profile.tier = prof.tier; state.profile.tier_until = prof.tier_until; } } catch (e) { /* ignore */ }
     const parts = [];
-    if (Number(r.units) > 0) parts.push('+' + Number(r.units) + ' ⚡');
+    if (Number(r.units) > 0) parts.push('+' + Number(r.units) + ' юнитов');
     if (Number(r.plus_days) > 0) parts.push('Unit Plus на ' + Number(r.plus_days) + ' дн.' + (r.plus_until ? ' (до ' + new Date(r.plus_until).toLocaleDateString('ru-RU') + ')' : ''));
     if (r.nft_token_id) parts.push('NFT «' + (r.nft_name || '') + '» #' + (r.nft_serial ?? ''));
     if (resEl) {
@@ -6736,7 +9478,7 @@ async function activatePromoWeb() {
     toast('Промокод активирован');
     void loadPromoHistory();
     const menuItem = document.querySelector('.settings-menu .settings-menu-item[data-settings-section="promo"]');
-    if (menuItem) { const badge = document.createElement('span'); badge.className = 'muted small'; badge.textContent = '✓'; menuItem.appendChild(badge); }
+    if (menuItem) { const badge = document.createElement('span'); badge.className = 'muted small'; badge.innerHTML = ic('check', 14); badge.style.display = 'inline-flex'; badge.style.alignItems = 'center'; badge.style.marginLeft = '6px'; menuItem.appendChild(badge); }
   } catch (e) {
     if (errEl) { errEl.textContent = e?.message || 'Не удалось активировать'; errEl.hidden = false; }
     else toast(e?.message || 'Не удалось активировать');
@@ -6767,6 +9509,239 @@ function settingsPrivacyHtml() {
       ${toggleRowHtml('pv_nftVisible', 'Показывать мои NFT', 'Коллекция в профиле', pv.nftVisible)}
     </div>
   </section>`;
+}
+
+/* ===== Настройки → Безопасность: 2FA, коды восстановления, журнал ===== */
+
+async function loadSecuritySettings() {
+  if (settingsState.securityBusy) return;
+  settingsState.securityBusy = true;
+  try {
+    const st = await sb.rpc('security_2fa_status');
+    if (st.error) throw st.error;
+    let ev = [];
+    try {
+      const r = await sb.rpc('security_events_list', { p_limit: 40 });
+      ev = Array.isArray(r.data) ? r.data : [];
+    } catch { /* журнал не критичен */ }
+    const status = st.data || {};
+    if (status.error) throw new Error(String(status.error));
+    settingsState.security = { status, events: ev, error: '' };
+  } catch (e) {
+    settingsState.security = { status: null, events: [], error: e?.message || 'Не удалось загрузить данные' };
+  } finally {
+    settingsState.securityBusy = false;
+  }
+  if (settingsState.open && settingsState.section === 'security') renderSettings();
+}
+
+function secEventLabel(action) {
+  switch (action) {
+    case '2fa_enabled': return 'Двухфакторная защита включена';
+    case '2fa_disabled': return 'Двухфакторная защита отключена';
+    case '2fa_new_authenticator': return 'Привязан новый телефон-аутентификатор';
+    case 'recovery_regenerated': return 'Коды восстановления перегенерированы';
+    case 'recovery_code_used': return 'Использован код восстановления';
+    case 'login_verified': return 'Подтверждён вход с устройства';
+    case 'qr_login_approved': return 'Вход по QR-коду подтверждён';
+    case 'cloud_pass_set': return 'Облачный пароль изменён';
+    case 'cloud_pass_removed': return 'Облачный пароль удалён';
+    case 'session_revoked': return 'Сеанс устройства завершён';
+    default: return 'Событие безопасности';
+  }
+}
+
+function settingsSecurityHtml() {
+  const s = settingsState.security;
+  if (!s) return '<section class="set-card"><div class="set-card-title">Безопасность</div><div class="empty-hint">Загружаем…</div></section>';
+  if (s.error) {
+    return `<section class="set-card"><div class="set-card-title">Безопасность</div><div class="empty-hint">${esc(s.error)}</div><div class="set-actions"><button class="btn btn-ghost btn-sm" id="secReloadBtn" type="button">${ic('refresh', 14)} Обновить</button></div></section>`;
+  }
+  const st = s.status || {};
+  const on = !!st.totp_enabled;
+  return `
+  <section class="set-card">
+    <div class="set-card-title">${ic('shield', 15)} Двухфакторная защита</div>
+    <div class="set-rows">
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">2FA</span><span class="set-row-sub">${on ? 'Вход подтверждается кодом из приложения-аутентификатора' : 'Код из приложения-аутентификатора при входе не запрашивается'}</span></span><span class="sec-pill${on ? ' sec-pill-on' : ''}">${on ? 'Включена' : 'Выключена'}</span></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Аутентификатор</span><span class="set-row-sub">${on ? 'Привязан' : 'Не привязан'}</span></span></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Коды восстановления</span><span class="set-row-sub">${on ? `Осталось: ${Number(st.recovery_left || 0)} из 10` : 'Появятся после включения 2FA'}</span></span></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Облачный пароль</span><span class="set-row-sub">${st.has_cloud_pass ? 'Установлен — спрашивается при входе' : 'Не установлен'}</span></span></div>
+    </div>
+    <div class="set-actions set-actions-wrap">
+      ${on
+        ? `<button class="btn btn-ghost btn-sm" id="secNewDeviceBtn" type="button">${ic('phone', 14)} Сменить телефон-аутентификатор</button>
+           <button class="btn btn-ghost btn-sm" id="secRegenBtn" type="button">${ic('refresh', 14)} Перегенерировать коды</button>
+           <button class="btn btn-ghost btn-sm sec-danger" id="secDisableBtn" type="button">${ic('x', 14)} Отключить 2FA</button>`
+        : `<button class="btn btn-primary btn-sm" id="secEnableBtn" type="button">${ic('shield', 14)} Включить 2FA</button>`}
+    </div>
+  </section>
+  <section class="set-card">
+    <div class="set-card-title">${ic('scroll', 15)} Журнал событий</div>
+    ${s.events.length
+      ? `<div class="set-rows">${s.events.map((e) => `<div class="set-row"><span class="set-row-copy"><span class="set-row-title">${esc(secEventLabel(e.action))}</span><span class="set-row-sub">${esc(e.at_msk || '')}</span></span></div>`).join('')}</div>`
+      : '<div class="empty-hint">Событий пока нет.</div>'}
+  </section>`;
+}
+
+function bindSecuritySection(host) {
+  $('#secReloadBtn', host)?.addEventListener('click', () => {
+    settingsState.security = null;
+    renderSettings();
+    void loadSecuritySettings();
+  });
+  $('#secEnableBtn', host)?.addEventListener('click', () => void secStartEnable());
+  $('#secNewDeviceBtn', host)?.addEventListener('click', () => secAskCode('Смена телефона-аутентификатора', 'Введи действующий код из старого аутентификатора или один из кодов восстановления. Старые коды восстановления останутся прежними.', async (code) => {
+    const { data, error } = await sb.rpc('security_totp_new_device', { p_code: code });
+    if (error) throw error;
+    if (!data || data.error || !data.otpauth) throw new Error(data?.error === 'bad_code' ? 'Неверный код. Попробуй ещё раз.' : 'Не удалось сменить аутентификатор.');
+    secShowSetupModal({ secret: data.secret, otpauth: data.otpauth }, 'newdev');
+  }));
+  $('#secRegenBtn', host)?.addEventListener('click', () => secAskCode('Новые коды восстановления', 'Введи действующий 6-значный код из аутентификатора. Старые коды восстановления перестанут работать.', async (code) => {
+    const { data, error } = await sb.rpc('security_recovery_regenerate', { p_code: code });
+    if (error) throw error;
+    if (!data || data.error) throw new Error(data?.error === 'bad_code' ? 'Неверный код. Проверь время на телефоне и попробуй снова.' : 'Не удалось перегенерировать коды.');
+    secShowRecoveryModal(data.recovery_codes || []);
+  }));
+  $('#secDisableBtn', host)?.addEventListener('click', () => secAskCode('Отключение 2FA', 'Введи действующий код из аутентификатора или один из кодов восстановления. 2FA и коды восстановления будут удалены.', async (code) => {
+    const { data, error } = await sb.rpc('security_totp_disable', { p_code: code });
+    if (error) throw error;
+    if (!data || data.error) throw new Error(data?.error === 'bad_code' ? 'Неверный код. Попробуй ещё раз.' : 'Не удалось отключить 2FA.');
+    closeModal();
+    toast('Двухфакторная защита отключена');
+    void loadSecuritySettings();
+  }, true));
+}
+
+async function secStartEnable() {
+  try {
+    const { data, error } = await sb.rpc('security_totp_setup');
+    if (error) throw error;
+    if (!data || data.error) throw new Error(data?.error === 'already_enabled' ? '2FA уже включена.' : 'Не удалось создать ключ.');
+    secShowSetupModal({ secret: data.secret, otpauth: data.otpauth }, 'enable');
+  } catch (e) {
+    toast(e?.message || 'Ошибка', 'error');
+  }
+}
+
+function secShowSetupModal(setup, kind) {
+  const title = kind === 'enable' ? 'Включение 2FA' : 'Новый аутентификатор';
+  openModal(title, `
+    <div class="sec-setup">
+      <p class="muted small">${kind === 'enable' ? 'Шаг 1. Добавь ключ в приложение-аутентификатор (Microsoft Authenticator, Google Authenticator и др.): отсканируй QR-код или введи ключ вручную.' : 'Отсканируй QR-код новым телефоном и привяжи его в приложении-аутентификаторе. Старые коды восстановления останутся прежними.'}</p>
+      <div class="sec-qr">${secQrSvg(setup.otpauth, 220)}</div>
+      <div class="sec-secret" id="secSecretText">${esc(setup.secret)}</div>
+      <div class="set-actions set-actions-wrap" style="justify-content:center">
+        <button class="btn btn-ghost btn-sm" id="secCopySecret" type="button">${ic('copy', 14)} Скопировать ключ</button>
+      </div>
+      ${kind === 'enable'
+        ? `<p class="muted small" style="margin-top:12px">Шаг 2. Введи 6-значный код из приложения:</p>
+           <label class="field"><span>Код из аутентификатора</span><input id="secSetupCode" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" /></label>
+           <div class="form-error" id="secSetupError" hidden></div>
+           <button class="btn btn-primary btn-block" id="secSetupConfirm" type="button">Включить 2FA</button>`
+        : `<button class="btn btn-primary btn-block" id="secSetupDone" type="button" style="margin-top:12px">Готово</button>`}
+    </div>
+  `);
+  $('#secCopySecret')?.addEventListener('click', () => {
+    try { void navigator.clipboard.writeText(setup.secret).then(() => toast('Ключ скопирован'), () => toast('Не удалось скопировать')); } catch { toast('Не удалось скопировать'); }
+  });
+  if (kind === 'enable') {
+    const submit = async () => {
+      const code = String($('#secSetupCode')?.value || '').trim();
+      const err = $('#secSetupError');
+      const btn = $('#secSetupConfirm');
+      if (err) err.hidden = true;
+      if (!/^\d{6}$/.test(code)) {
+        if (err) { err.textContent = 'Введи 6-значный код из приложения.'; err.hidden = false; }
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Проверяем…'; }
+      try {
+        const { data, error } = await sb.rpc('security_totp_enable', { p_code: code });
+        if (error) throw error;
+        if (!data || data.error) {
+          if (err) { err.textContent = 'Неверный код. Проверь время на телефоне и введи новый.'; err.hidden = false; }
+          if (btn) { btn.disabled = false; btn.textContent = 'Включить 2FA'; }
+          return;
+        }
+        secShowRecoveryModal(data.recovery_codes || []);
+      } catch (e) {
+        if (err) { err.textContent = e?.message || 'Ошибка'; err.hidden = false; }
+        if (btn) { btn.disabled = false; btn.textContent = 'Включить 2FA'; }
+      }
+    };
+    $('#secSetupConfirm')?.addEventListener('click', () => void submit());
+    $('#secSetupCode')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); void submit(); } });
+    setTimeout(() => $('#secSetupCode')?.focus(), 60);
+  } else {
+    $('#secSetupDone')?.addEventListener('click', () => { closeModal(); void loadSecuritySettings(); });
+  }
+}
+
+function secShowRecoveryModal(codes) {
+  const list = (codes || []).map((c, i) => `<div class="sec-code"><span class="sec-code-n">${i + 1}.</span><span>${esc(c)}</span></div>`).join('');
+  const text = ['Voxly — коды восстановления', 'Дата: ' + new Date().toLocaleString('ru-RU'), '', ...(codes || []).map((c, i) => `${i + 1}. ${c}`), '', 'Каждый код одноразовый. Храни в надёжном месте.'].join('\r\n');
+  openModal('Коды восстановления', `
+    <div class="sec-recovery">
+      <div class="sec-warn">${ic('shield', 16)}<span>Сохрани коды прямо сейчас: сфотографируй или сделай скриншот экрана, либо скачай файл .txt. Если потеряешь телефон-аутентификатор, войти помогут только эти коды.</span></div>
+      <div class="sec-codes">${list}</div>
+      <div class="set-actions set-actions-wrap">
+        <button class="btn btn-ghost btn-sm" id="secCodesTxt" type="button">${ic('download', 14)} Скачать .txt</button>
+        <button class="btn btn-ghost btn-sm" id="secCodesCopy" type="button">${ic('copy', 14)} Скопировать</button>
+      </div>
+      <label class="sec-check"><input type="checkbox" id="secCodesSaved" /><span>Я сохранил коды в надёжном месте</span></label>
+      <button class="btn btn-primary btn-block" id="secCodesDone" type="button" disabled>Готово</button>
+    </div>
+  `);
+  $('#secCodesTxt')?.addEventListener('click', () => {
+    try {
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `voxly-recovery-${Date.now()}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast('Файл сохранён в «Загрузки»');
+    } catch { toast('Не удалось сохранить файл — сделай скриншот'); }
+  });
+  $('#secCodesCopy')?.addEventListener('click', () => {
+    try { void navigator.clipboard.writeText(text).then(() => toast('Коды скопированы'), () => toast('Не удалось скопировать')); } catch { toast('Не удалось скопировать'); }
+  });
+  const chk = $('#secCodesSaved');
+  const done = $('#secCodesDone');
+  chk?.addEventListener('change', () => { if (done) done.disabled = !chk.checked; });
+  done?.addEventListener('click', () => { closeModal(); void loadSecuritySettings(); });
+}
+
+function secAskCode(title, hint, run, danger = false) {
+  openModal(title, `
+    <div class="sec-setup">
+      <p class="muted small">${esc(hint)}</p>
+      <label class="field"><span>Код из аутентификатора или код восстановления</span><input id="secPromptCode" maxlength="24" placeholder="123456" autocomplete="one-time-code" spellcheck="false" /></label>
+      <div class="form-error" id="secPromptError" hidden></div>
+      <button class="btn ${danger ? 'btn-ghost' : 'btn-primary'} btn-block${danger ? ' sec-danger' : ''}" id="secPromptGo" type="button">Подтвердить</button>
+    </div>
+  `);
+  const submit = async () => {
+    const code = String($('#secPromptCode')?.value || '').trim();
+    const err = $('#secPromptError');
+    const btn = $('#secPromptGo');
+    if (err) err.hidden = true;
+    if (!code) { if (err) { err.textContent = 'Введи код.'; err.hidden = false; } return; }
+    if (btn) { btn.disabled = true; btn.textContent = 'Проверяем…'; }
+    try {
+      await run(code);
+    } catch (e) {
+      if (err) { err.textContent = e?.message || 'Ошибка'; err.hidden = false; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Подтвердить'; }
+    }
+  };
+  $('#secPromptGo')?.addEventListener('click', () => void submit());
+  $('#secPromptCode')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); void submit(); } });
+  setTimeout(() => $('#secPromptCode')?.focus(), 60);
 }
 
 function settingsDataHtml() {
@@ -6810,6 +9785,305 @@ function settingsDataHtml() {
   </section>`;
 }
 
+const VX_WHATS_NEW = [
+  ['sparkles', 'Умное поле ввода', 'Набери арифметику (например, 2+2*3) — над полем появится готовый результат, клик вставит его. Автозамена текстовых смайликов (:), :D, ;), <3…) на эмодзи и счётчик символов и слов при длинном тексте.'],
+  ['lock', 'Облачный пароль — один раз при входе', 'После подтверждения устройство запоминается; при выходе из аккаунта проверка снова запросится.'],
+  ['shield', 'Двухфакторная защита (2FA)', 'Вход по коду из приложения-аутентификатора и 10 одноразовых кодов восстановления. Настраивается в «Настройки → Безопасность».'],
+  ['phone', 'Вход по QR-коду', 'На телефоне: «Ещё → Устройства → Войти по QR-коду», отсканируй код с экрана ПК или веб-версии — аккаунт откроется сразу.'],
+  ['settings', 'Модальные окна поверх настроек', 'Окна подтверждения (2FA, коды восстановления) больше не прячутся под страницей настроек.'],
+];
+
+function settingsWhatsNewHtml() {
+  return `<section class="set-card">
+    <div class="set-card-title">${ic('sparkles', 15)} Что нового в Voxly</div>
+    <div class="set-rows">
+      ${VX_WHATS_NEW.map(([icon, title, text]) => `<div class="set-row vx-wn-row"><span class="vx-wn-ico">${ic(icon, 18)}</span><span class="set-row-copy"><span class="set-row-title">${esc(title)}</span><span class="set-row-sub">${esc(text)}</span></span></div>`).join('')}
+    </div>
+    <p class="muted small">Обновление от 30 декабря 2026</p>
+  </section>`;
+}
+
+
+function settingsBotsHtml() {
+  return `
+  <div class="vx-bots-tabs">
+    <button class="vx-bots-tab active" data-bots-tab="mine" type="button">${ic('bot', 14)} Мои боты</button>
+    <button class="vx-bots-tab" data-bots-tab="hub" type="button">${ic('grid', 14)} Voxly Hub · каталог</button>
+  </div>
+  <div id="botsTabMine">
+  <section class="set-card">
+    <div class="set-card-title">${ic('bot', 15)} Мои боты</div>
+    <p class="muted small">Создай бота — он получит секретный токен из 18 символов (буквы, цифры и @ ! # % * ?). Этот токен — API-ключ бота: через него твой код читает входящие сообщения и отправляет текст в чаты, как Bot API в Telegram. Можно добавить кнопки (callback_data, url, web_app), команды и webhook.</p>
+    <div class="set-rows">
+      <div class="set-row" style="gap:8px;flex-wrap:wrap">
+        <input class="set-input" id="botDevName" type="text" placeholder="Имя бота" maxlength="48" autocomplete="off" style="flex:2;min-width:160px" />
+        <input class="set-input" id="botDevHandle" type="text" placeholder="@username" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" style="flex:1;min-width:130px" />
+      </div>
+      <div class="set-row" style="gap:8px">
+        <input class="set-input" id="botDevDesc" type="text" placeholder="Описание (необязательно)" maxlength="120" autocomplete="off" style="flex:1" />
+        <button class="btn btn-primary btn-sm" id="botDevCreate" type="button">${ic('plus', 14)} Создать бота</button>
+      </div>
+    </div>
+    <div class="set-error" id="botDevError" hidden></div>
+    <div id="botDevList"><div class="empty-hint">Загружаем…</div></div>
+  </section>
+  <section class="set-card">
+    <div class="set-card-title">${ic('code', 15)} Bot API</div>
+    <p class="muted small">Каждый метод — POST-запрос на <code>${esc(VX_BOT_API_RPC)}botapi_&lt;метод&gt;</code> с заголовками <code>apikey: &lt;anon-ключ Voxly&gt;</code> и <code>Content-Type: application/json</code>; токен передаётся в теле как <code>p_token</code>. Пример с готовым токеном — кнопка ниже.</p>
+    <div class="set-rows">
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">getMe</span><span class="set-row-sub">Проверить токен и получить данные бота (включая команды)</span></span></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">getUpdates</span><span class="set-row-sub">Новые сообщения и нажатия кнопок (callback_query) из чатов, где есть бот: p_offset = последний update_id + 1, p_limit, p_timeout (до 20 с). При активном webhook вернёт 409</span></span></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">sendMessage</span><span class="set-row-sub">Отправить текст: p_chat_id, p_text, p_reply_to, p_markup — инлайн-кнопки [[{text, callback_data} | {text, url} | {text, web_app}]]</span></span></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">editMessageText</span><span class="set-row-sub">Изменить своё сообщение и его кнопки: p_message_id, p_text, p_markup (пустой массив убирает кнопки)</span></span></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">answerCallbackQuery</span><span class="set-row-sub">Ответить на нажатие кнопки всплывающим уведомлением: p_callback_id, p_text, p_show_alert</span></span></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">deleteMessage</span><span class="set-row-sub">Удалить своё сообщение: p_message_id</span></span></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">getChat · getChatMembers</span><span class="set-row-sub">Данные чата и список участников: p_chat_id</span></span></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">setMyCommands · getMyCommands</span><span class="set-row-sub">Меню команд бота: [{command, description}] — до 20 команд, показываются в каталоге и при вводе «/»</span></span></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">setWebhook · deleteWebhook · getWebhookInfo</span><span class="set-row-sub">Доставка апдейтов POST-запросом на ваш URL (заголовок X-Voxly-Bot-Api-Secret) вместо getUpdates</span></span></div>
+    </div>
+    <pre class="vx-bot-code" id="botApiExample"></pre>
+    <div class="set-row" style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="botDevCopyCurl" type="button">${ic('copy', 14)} Скопировать пример curl</button></div>
+    <p class="muted small">Чтобы бот получал сообщения, добавь его в чат (в меню чата, в каталоге Voxly Hub или по ссылке voxly://bot/@username). Токен никому не показывай — с ним можно писать от имени бота.</p>
+  </section>
+  </div>
+  <div id="botsTabHub" hidden>
+    <section class="set-card">
+      <div class="set-card-title">${ic('grid', 15)} Voxly Hub — боты и мини-приложения</div>
+      <p class="muted small">Каталог всех включённых ботов. Можно добавить бота в свой чат или открыть мини-приложение (боты с веб-страницей).</p>
+      <input class="set-input" id="botsHubSearch" type="text" placeholder="Поиск: название, @юзернейм или описание" maxlength="60" autocomplete="off" />
+      <div class="vx-hub-chips" id="botsHubChips">${BOT_CATEGORIES.map(([id, label]) => `<button class="vx-hub-chip${id === 'all' ? ' active' : ''}" data-hub-cat="${id}" type="button">${esc(label)}</button>`).join('')}</div>
+      <div id="botsHubList"><div class="empty-hint">Загружаем каталог…</div></div>
+    </section>
+  </div>`;
+}
+
+function botApiCurlExample(token) {
+  const t = token || '<ТОКЕН>';
+  const a = SUPABASE_ANON_KEY;
+  return 'curl -X POST "' + VX_BOT_API_RPC + 'botapi_getupdates" \\\n  -H "apikey: ' + a + '" -H "Authorization: Bearer ' + a + '" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"p_token":"' + t + '","p_offset":0,"p_timeout":10}\'';
+}
+
+function renderBotsList() {
+  const host = document.getElementById('botDevList');
+  if (!host) return;
+  const list = botsDevState.list;
+  if (list == null) return;
+  if (!list.length) {
+    host.innerHTML = '<div class="empty-hint">Пока нет ботов. Создай первого — его токен появится здесь.</div>';
+    return;
+  }
+  host.innerHTML = list.map((b) => `
+    <div class="vx-bot-item" data-bot-id="${esc(b.id)}">
+      <div class="vx-bot-head">
+        <span class="vx-bot-ava">${esc(b.initials || 'B')}</span>
+        <span class="set-row-copy">
+          <span class="set-row-title">${esc(b.name || 'Бот')} <span class="muted small">@${esc(b.handle || '')}</span>${b.webhook_url ? '<span class="vx-hub-tag">Webhook</span>' : ''}</span>
+          <span class="set-row-sub">${esc(b.description || 'Без описания')} · ${b.enabled ? 'включён' : 'выключен'}${b.last_used_at ? ' · API: ' + esc(new Date(b.last_used_at).toLocaleString('ru-RU')) : ' · API ещё не вызывался'}</span>
+        </span>
+      </div>
+      <div class="vx-bot-token-row">
+        <code class="vx-bot-token">${esc(b.token || '')}</code>
+        <button class="btn btn-ghost btn-sm" data-bot-copy type="button">${ic('copy', 13)} Копировать</button>
+      </div>
+      <div class="vx-bot-webhook-row">
+        <input class="set-input" data-bot-webhook-input type="text" placeholder="Webhook URL (https://…)" value="${esc(b.webhook_url || '')}" autocomplete="off" spellcheck="false" />
+        <button class="btn btn-ghost btn-sm" data-bot-save-webhook type="button">Сохранить</button>
+        <select class="set-input vx-bot-cat" data-bot-category title="Категория в Voxly Hub">
+          ${BOT_CATEGORIES.filter(([id]) => id !== 'all').map(([id, label]) => `<option value="${id}"${(b.category || 'other') === id ? ' selected' : ''}>${esc(label)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="vx-bot-actions">
+        <button class="btn btn-ghost btn-sm" data-bot-toggle type="button">${b.enabled ? 'Выключить' : 'Включить'}</button>
+        <button class="btn btn-ghost btn-sm" data-bot-reset type="button">Сбросить токен</button>
+        <button class="btn btn-ghost btn-sm danger" data-bot-delete type="button">${ic('trash', 13)} Удалить</button>
+      </div>
+    </div>`).join('');
+}
+
+async function loadMyBots() {
+  const host = document.getElementById('botDevList');
+  if (!host) return;
+  try {
+    const { data, error } = await sb.rpc('my_bots_list');
+    if (error) throw error;
+    botsDevState.list = Array.isArray(data) ? data : [];
+  } catch (e) {
+    botsDevState.list = null;
+    host.innerHTML = '<div class="empty-hint">Не удалось загрузить ботов: ' + esc(String((e && e.message) || e)) + '</div>';
+    return;
+  }
+  renderBotsList();
+}
+
+async function createBotFromDev() {
+  const nameEl = document.getElementById('botDevName');
+  const handleEl = document.getElementById('botDevHandle');
+  const descEl = document.getElementById('botDevDesc');
+  const errEl = document.getElementById('botDevError');
+  const btn = document.getElementById('botDevCreate');
+  if (!nameEl || !btn) return;
+  if (errEl) errEl.hidden = true;
+  const name = String(nameEl.value || '').trim();
+  const handle = String(handleEl ? handleEl.value : '').trim().replace(/^@+/, '');
+  const desc = String(descEl ? descEl.value : '').trim();
+  if (name.length < 2) { if (errEl) { errEl.textContent = 'Имя бота: минимум 2 символа'; errEl.hidden = false; } return; }
+  btn.disabled = true;
+  try {
+    const { data, error } = await sb.rpc('my_bot_create', { p_name: name, p_handle: handle, p_description: desc });
+    if (error) throw error;
+    if (data && data.handle) toast('Бот @' + data.handle + ' создан — токен в списке ниже');
+    nameEl.value = ''; if (handleEl) handleEl.value = ''; if (descEl) descEl.value = '';
+    await loadMyBots();
+  } catch (e) {
+    if (errEl) { errEl.textContent = String((e && e.message) || e); errEl.hidden = false; }
+  } finally { btn.disabled = false; }
+}
+
+function bindBotsSection(host) {
+  const exEl = document.getElementById('botApiExample');
+  if (exEl) exEl.textContent = botApiCurlExample('<ТОКЕН>');
+  host.querySelectorAll('[data-bots-tab]').forEach((tab) => tab.addEventListener('click', () => {
+    const name = tab.getAttribute('data-bots-tab');
+    host.querySelectorAll('[data-bots-tab]').forEach((t) => t.classList.toggle('active', t === tab));
+    const mine = document.getElementById('botsTabMine');
+    const hub = document.getElementById('botsTabHub');
+    if (mine) mine.hidden = name !== 'mine';
+    if (hub) hub.hidden = name !== 'hub';
+    if (name === 'hub') void loadBotsHub();
+  }));
+  document.getElementById('botDevCreate')?.addEventListener('click', () => void createBotFromDev());
+  ['botDevName', 'botDevHandle', 'botDevDesc'].forEach((id) => document.getElementById(id)?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); void createBotFromDev(); } }));
+  document.getElementById('botDevCopyCurl')?.addEventListener('click', () => {
+    const t = botsDevState.list && botsDevState.list[0] ? botsDevState.list[0].token : '<ТОКЕН>';
+    const txt = botApiCurlExample(t);
+    navigator.clipboard.writeText(txt).then(() => toast('Пример curl скопирован'), () => toast('Не удалось скопировать'));
+  });
+  const listEl = document.getElementById('botDevList');
+  if (listEl && !listEl.dataset.bound) {
+    listEl.dataset.bound = '1';
+    listEl.addEventListener('click', async (e) => {
+      const t = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (!t) return;
+      const item = t.closest('.vx-bot-item');
+      const id = item ? item.getAttribute('data-bot-id') : '';
+      const b = (botsDevState.list || []).find((x) => x.id === id);
+      if (!b) return;
+      if (t.hasAttribute('data-bot-copy')) {
+        navigator.clipboard.writeText(b.token || '').then(() => toast('Токен @' + b.handle + ' скопирован'), () => toast('Не удалось скопировать'));
+        return;
+      }
+      if (t.hasAttribute('data-bot-save-webhook')) {
+        const inp = item.querySelector('[data-bot-webhook-input]');
+        const url = inp ? String(inp.value || '').trim() : '';
+        if (url && !/^https?:\/\//i.test(url)) { toast('Webhook URL должен начинаться с http(s)://'); return; }
+        try {
+          const { error } = await sb.rpc('my_bot_update', { p_bot: b.id, p_name: b.name, p_description: b.description || '', p_enabled: !!b.enabled, p_webhook_url: url, p_category: b.category || 'other' });
+          if (error) throw error;
+          toast(url ? ('Webhook для @' + b.handle + ' сохранён') : ('Webhook для @' + b.handle + ' удалён'));
+          await loadMyBots();
+        } catch (err) { toast(String((err && err.message) || err)); }
+        return;
+      }
+      if (t.hasAttribute('data-bot-reset')) {
+        if (!confirm('Сбросить токен @' + b.handle + '? Старый токен перестанет работать.')) return;
+        try {
+          const { error } = await sb.rpc('my_bot_reset_token', { p_bot: b.id });
+          if (error) throw error;
+          toast('Токен @' + b.handle + ' обновлён');
+          await loadMyBots();
+        } catch (err) { toast(String((err && err.message) || err)); }
+        return;
+      }
+      if (t.hasAttribute('data-bot-delete')) {
+        if (!confirm('Удалить бота @' + b.handle + '? Это действие необратимо.')) return;
+        try {
+          const { error } = await sb.rpc('my_bot_delete', { p_bot: b.id });
+          if (error) throw error;
+          toast('Бот @' + b.handle + ' удалён');
+          await loadMyBots();
+        } catch (err) { toast(String((err && err.message) || err)); }
+        return;
+      }
+      if (t.hasAttribute('data-bot-toggle')) {
+        try {
+          const { error } = await sb.rpc('my_bot_update', { p_bot: b.id, p_name: b.name, p_description: b.description || '', p_enabled: !b.enabled, p_webhook_url: b.webhook_url || '', p_category: b.category || 'other' });
+          if (error) throw error;
+          toast(b.enabled ? ('Бот @' + b.handle + ' выключен') : ('Бот @' + b.handle + ' включён'));
+          await loadMyBots();
+        } catch (err) { toast(String((err && err.message) || err)); }
+        return;
+      }
+    });
+    listEl.addEventListener('change', async (e) => {
+      const sel = e.target && e.target.closest ? e.target.closest('[data-bot-category]') : null;
+      if (!sel) return;
+      const item = sel.closest('.vx-bot-item');
+      const id = item ? item.getAttribute('data-bot-id') : '';
+      const b = (botsDevState.list || []).find((x) => x.id === id);
+      if (!b) return;
+      try {
+        const { error } = await sb.rpc('my_bot_update', { p_bot: b.id, p_name: b.name, p_description: b.description || '', p_enabled: !!b.enabled, p_webhook_url: b.webhook_url || '', p_category: sel.value || 'other' });
+        if (error) throw error;
+        toast('Категория @' + b.handle + ' обновлена');
+        await loadMyBots();
+      } catch (err) { toast(String((err && err.message) || err)); }
+    });
+  }
+  const hubHost = document.getElementById('botsHubList');
+  if (hubHost && !hubHost.dataset.bound) {
+    hubHost.dataset.bound = '1';
+    hubHost.addEventListener('click', async (e) => {
+      const t = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (!t) return;
+      const item = t.closest('.vx-hub-item');
+      const id = item ? item.getAttribute('data-hub-id') : '';
+      const hb = (botsHubState.list || []).find((x) => x.id === id);
+      if (!hb) return;
+      if (t.hasAttribute('data-hub-open')) {
+        openMiniApp(hb.page_url, hb.name || 'Мини-приложение');
+        return;
+      }
+      if (t.hasAttribute('data-hub-add')) {
+        const sel = item ? item.querySelector('[data-hub-chat]') : null;
+        const chatId = sel ? sel.value : '';
+        if (!chatId) { toast('Нет доступных чатов — создай или открой чат, затем повтори'); return; }
+        t.disabled = true;
+        try {
+          const { data, error } = await sb.rpc('attach_bot', { p_chat: chatId, p_bot: hb.id });
+          if (error) throw error;
+          if (data === false) toast('Не удалось добавить бота в этот чат');
+          else toast('Бот @' + hb.handle + ' добавлен в чат');
+        } catch (err) { toast(String((err && err.message) || err)); }
+        finally { t.disabled = false; }
+      }
+    });
+  }
+  const search = document.getElementById('botsHubSearch');
+  if (search && !search.dataset.bound) {
+    search.dataset.bound = '1';
+    search.addEventListener('input', () => {
+      botsHubState.query = String(search.value || '').trim();
+      clearTimeout(botsHubState.timer);
+      botsHubState.timer = setTimeout(() => void loadBotsHub(), 250);
+    });
+  }
+  const chips = document.getElementById('botsHubChips');
+  if (chips && !chips.dataset.bound) {
+    chips.dataset.bound = '1';
+    chips.addEventListener('click', (e) => {
+      const chip = e.target && e.target.closest ? e.target.closest('[data-hub-cat]') : null;
+      if (!chip) return;
+      botsHubState.category = chip.getAttribute('data-hub-cat') || 'all';
+      chips.querySelectorAll('[data-hub-cat]').forEach((c) => c.classList.toggle('active', c === chip));
+      void loadBotsHub();
+    });
+  }
+  void loadMyBots();
+}
+
+const VX_BOT_API_RPC = 'https://bqantrmbiidxtkygoxbx.supabase.co/rest/v1/rpc/';
+const botsDevState = { list: null, loading: false };
+
 function settingsAboutHtml(isPlus) {
   const p = state.profile || {};
   return `
@@ -6817,7 +10091,7 @@ function settingsAboutHtml(isPlus) {
     <div class="set-card-title">О Voxly</div>
     <div class="about-brand"><img src="assets/icon.png" alt="" /><div><b>Voxly</b><div class="muted small">Настольное приложение Voxly</div></div></div>
     <div class="set-rows">
-      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Аккаунт</span><span class="set-row-sub">@${esc(p.handle || '')} · ${isPlus ? 'Unit Plus активен' : 'бесплатный тариф'}${p.balance !== undefined ? ' · ' + Number(p.balance || 0) + ' ⚡' : ''}</span></span></div>
+      <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Аккаунт</span><span class="set-row-sub">@${esc(p.handle || '')} · ${isPlus ? 'Unit Plus активен' : 'бесплатный тариф'}${p.balance !== undefined ? ' · ' + ic('bolt', 11) + ' ' + Number(p.balance || 0) : ''}</span></span></div>
       <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Ссылка на профиль</span><span class="set-row-sub">localhost/user/@${esc(p.handle || '')}</span></span><button class="btn btn-ghost btn-sm" id="setCopyProfileLink" type="button">${ic('copy', 14)} Копировать</button></div>
       <div class="set-row"><span class="set-row-copy"><span class="set-row-title">Мобильное приложение</span><span class="set-row-sub">APK для Android</span></span><a class="btn btn-primary btn-sm" href="${esc(APP_DOWNLOAD_URL)}" target="_blank" rel="noopener">${ic('phone', 14)} Скачать</a></div>
     </div>
@@ -6832,7 +10106,7 @@ function wcStreamDefaults() {
   return { enabled: false, tomatoes: true, chatFilter: true, background: 'none', reminder: true, title: '', category: 'game', countdown: 3, showChat: true, showViewers: true, alerts: true, hidePersonal: false, muteSounds: false, watermark: true, tomatoLimit: 0 };
 }
 function wcGameDefaults() {
-  return { enabled: false, autostatus: true, autoreply: false, autoreplyText: 'Сейчас в игре, отвечу позже 🙂', reminder: true, dnd: false, startMuted: false, hotkeys: true, overlay: true, compactScene: false, showTimer: true, showActivity: true, showWidgets: true, accent: 'indigo', favoriteGame: '' };
+  return { enabled: false, autostatus: true, autoreply: false, autoreplyText: 'Сейчас в игре, отвечу позже', reminder: true, dnd: false, startMuted: false, hotkeys: true, overlay: true, compactScene: false, showTimer: true, showActivity: true, showWidgets: true, accent: 'indigo', favoriteGame: '' };
 }
 function wcStreamCfg() {
   const d = wcStreamDefaults();
@@ -6960,10 +10234,15 @@ function renderSettings() {
   else if (sec === 'ux') content = settingsUxHtml(prefs);
   else if (sec === 'notifications') content = settingsNotificationsHtml(prefs);
   else if (sec === 'privacy') content = settingsPrivacyHtml();
+  else if (sec === 'security') content = settingsSecurityHtml();
   else if (sec === 'promo') content = settingsPromoHtml();
+  else if (sec === 'library') content = settingsMusicHtml();
+  else if (sec === 'extensions') content = (typeof vrpSettingsHtml === 'function' ? vrpSettingsHtml() : '');
   else if (sec === 'apps') content = window.__vxApps?.settingsHtml('apps') || '';
   else if (sec === 'dev') content = window.__vxApps?.settingsHtml('dev') || '';
+  else if (sec === 'bots') content = settingsBotsHtml();
   else if (sec === 'data') content = settingsDataHtml();
+  else if (sec === 'whatsnew') content = settingsWhatsNewHtml();
   else content = settingsAboutHtml(isPlus);
   host.innerHTML = `<div class="settings-shell">
     <header class="settings-top">
@@ -6982,7 +10261,7 @@ function renderSettings() {
           </span>
         </button>
         <nav class="settings-menu">
-          ${SETTINGS_SECTIONS.map((s) => `<button class="settings-menu-item${s.id === sec ? ' active' : ''}" data-settings-section="${s.id}" type="button"><span class="settings-menu-ico">${ic(s.icon, 17)}</span><span>${s.label}</span></button>`).join('')}
+          ${SETTINGS_SECTIONS.filter((s) => s.id !== 'extensions' || typeof vrpSettingsHtml === 'function').map((s) => `<button class="settings-menu-item${s.id === sec ? ' active' : ''}" data-settings-section="${s.id}" type="button"><span class="settings-menu-ico">${ic(s.icon, 17)}</span><span>${s.label}</span></button>`).join('')}
         </nav>
         <button class="settings-menu-item danger settings-logout" id="settingsLogoutBtn" type="button"><span class="settings-menu-ico">${ic('leave', 17)}</span><span>Выйти из аккаунта</span></button>
         <div class="settings-nav-foot">Voxly · 2026</div>
@@ -7007,6 +10286,7 @@ function bindSettings() {
       settingsState.section = b.getAttribute('data-settings-section');
       renderSettings();
       if (settingsState.section === 'privacy') void loadPrivacySettings();
+      if (settingsState.section === 'security') void loadSecuritySettings();
       window.__vxApps?.onSection(settingsState.section);
     }),
   );
@@ -7014,6 +10294,8 @@ function bindSettings() {
     closeSettings();
     void doLogout();
   });
+  if (settingsState.section === 'security') bindSecuritySection(host);
+  if (settingsState.section === 'bots') bindBotsSection(host);
   host.querySelector('[data-settings-myprofile]')?.addEventListener('click', () => {
     closeSettings();
     void openProfileModal(state.session.user.id);
@@ -7022,11 +10304,17 @@ function bindSettings() {
     closeSettings();
     void openProfileModal(state.session.user.id);
   });
+  $('#setOpenWrapped', host)?.addEventListener('click', () => {
+    closeSettings();
+    void openWrappedModal();
+  });
   if (settingsState.section === 'promo') {
     loadPromoHistory();
     $('#promoActivateBtn', host)?.addEventListener('click', () => void activatePromoWeb());
     $('#promoCodeInput', host)?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); void activatePromoWeb(); } });
   }
+  const musicInput = $('#musicInput', host);
+  if (musicInput && !musicInput.dataset.bound) { musicInput.dataset.bound = '1'; musicSettingsInit(host); }
   $('#setOpenMyNfts', host)?.addEventListener('click', () => {
     closeSettings();
     void openProfileModal(state.session.user.id);
@@ -7467,6 +10755,7 @@ async function wcLoadPeerName(uid) {
 async function wcIncoming(call) {
   if (wc.call || wc.room) return;
   wc.call = call; wc.isCaller = false; wc.to = call.caller_id; wc.room = null; wc.seq = 0;
+  vxRingStart();
   const nm = await wcLoadPeerName(call.caller_id);
   wcRender((call.type === 'video' ? 'Видеозвонок' : 'Звонок') + ' от ' + nm);
   const t = document.getElementById('wcTitle'); if (t) t.textContent = (call.type === 'video' ? 'Видеозвонок' : 'Звонок') + ' от ' + nm;
@@ -7500,6 +10789,7 @@ async function wcStartCall(peerId, video) {
 
 async function wcAccept() {
   if (!wc.call) return;
+  vxRingStop();
   try {
     await sb.from('calls').update({ status: 'active', updated_at: new Date().toISOString() }).eq('id', wc.call.id);
     const video = wc.call.type === 'video';
@@ -7609,6 +10899,7 @@ async function wcToggleScreen() {
 }
 
 async function wcEnd(silent) {
+  vxRingStop();
   if (wc.ringPoll) { clearInterval(wc.ringPoll); wc.ringPoll = null; }
   if (wc.call && !silent) { try { await sb.from('calls').update({ status: 'ended', updated_at: new Date().toISOString() }).eq('id', wc.call.id); } catch (e) { /* ignore */ } if (wc.room) await wcSend(wc.to, 'end', {}); }
   else if (wc.room) { await wcSend(wc.to, 'end', {}); }
@@ -7623,12 +10914,959 @@ async function wcEnd(silent) {
   const el = wcEl(); if (el) el.remove();
 }
 
+/* ================= Голосовые комнаты серверов: WebRTC mesh (веб + десктоп) ================= */
+const vc = { active: false, channel: null, room: '', myId: '', local: null, camStream: null, shareStream: null, peers: new Map(), earlyIce: new Map(), seq: 0, poll: null, pollBusy: false, muted: false, camOn: false, sharing: false, levelTimer: null, speaking: [], peerMuted: new Map(), lastJoin: null };
+
+function vcMod() { return document.getElementById('vcRoom'); }
+
+function vcEnsureOverlay() {
+  let el = vcMod();
+  if (el) return el;
+  el = document.createElement('div');
+  el.id = 'vcRoom';
+  el.className = 'vc-room';
+  el.innerHTML = `
+    <div class="vc-head">
+      <div class="vc-head-ico">${ic('volume', 18)}</div>
+      <div class="vc-head-meta">
+        <div class="vc-title" id="vcTitle">Голосовая ветка</div>
+        <div class="vc-status" id="vcStatus">Подключение…</div>
+      </div>
+      <button class="vc-head-btn" id="vcSettingsBtn" type="button" title="Устройства и настройки">${ic('settings', 16)}</button>
+      <button class="vc-leave" id="vcLeave" type="button" title="Отключиться">${ic('leave', 15)} <span>Выйти</span></button>
+    </div>
+    <div class="vc-settings" id="vcSettings" hidden>
+      <label class="vc-set-row"><span>Микрофон</span><select id="vcMicSel"></select></label>
+      <label class="vc-set-row"><span>Динамики</span><select id="vcSpkSel"></select></label>
+      <label class="vc-set-row"><span>Камера</span><select id="vcCamSel"></select></label>
+      <label class="vc-set-row vc-set-check"><input type="checkbox" id="vcPttChk" /><span>Режим рации (push-to-talk)</span></label>
+      <label class="vc-set-row"><span>Клавиша рации</span><select id="vcPttKey"><option value="Space">Пробел</option><option value="KeyV">V</option><option value="KeyB">B</option><option value="AltLeft">Alt (левый)</option></select></label>
+      <div class="vc-set-note">Mute глобально — Ctrl+Shift+M, запись — Ctrl+Shift+R</div>
+    </div>
+    <div class="vc-live" id="vcLive"></div>
+    <div class="vc-screens" id="vcScreens"></div>
+    <div class="vc-camera" id="vcCamera"><video id="vcLocalCam" autoplay playsinline muted></video></div>
+    <div class="vc-controls">
+      <button class="vc-ctl" id="vcMute" type="button" title="Микрофон">${ic('mic', 17)} <span>Микрофон</span></button>
+      <button class="vc-ctl" id="vcCam" type="button" title="Камера">${ic('video', 17)} <span>Камера</span></button>
+      <button class="vc-ctl" id="vcScreen" type="button" title="Демонстрация экрана">${ic('monitor', 17)} <span>Экран</span></button>
+      <button class="vc-ctl vc-rec" id="vcRec" type="button" title="Записать разговор в файл">${ic('record', 17)} <span>Записать</span></button>
+      <button class="vc-ctl" id="vcTrans" type="button" title="Расшифровать последнюю запись в текст" hidden>${ic('scroll', 17)} <span>В текст</span></button>
+    </div>
+    <div class="vc-rec-bar" id="vcRecBar" hidden></div>`;
+  document.body.appendChild(el);
+  el.querySelector('#vcLeave').addEventListener('click', () => void vcLeaveRoom());
+  el.querySelector('#vcMute').addEventListener('click', () => vcToggleMute());
+  el.querySelector('#vcCam').addEventListener('click', () => void vcToggleCam());
+  el.querySelector('#vcScreen').addEventListener('click', () => void vcToggleScreen());
+  el.querySelector('#vcSettingsBtn').addEventListener('click', () => vcToggleSettings());
+  el.querySelector('#vcRec').addEventListener('click', () => void vcToggleRecord());
+  el.querySelector('#vcTrans').addEventListener('click', () => void vcTranscribeLast());
+  el.querySelector('#vcMicSel').addEventListener('change', (e) => void vcChangeDevice('mic', e.target.value));
+  el.querySelector('#vcSpkSel').addEventListener('change', (e) => { vcSavePrefs({ spkId: e.target.value }); vcApplySpeaker(); });
+  el.querySelector('#vcCamSel').addEventListener('change', (e) => void vcChangeDevice('cam', e.target.value));
+  el.querySelector('#vcPttChk').addEventListener('change', (e) => { vcSavePrefs({ ptt: !!e.target.checked }); vcApplyMic(); vcUpdateButtons(); });
+  el.querySelector('#vcPttKey').addEventListener('change', (e) => vcSavePrefs({ pttKey: e.target.value }));
+  el.querySelector('#vcLive').addEventListener('input', (e) => {
+    const r = e.target && e.target.closest ? e.target.closest('[data-vc-vol]') : null;
+    if (!r) return;
+    const pid = r.getAttribute('data-vc-vol');
+    const vols = vcVols();
+    vols[pid] = Number(r.value) / 100;
+    try { localStorage.setItem('voxly_vc_vols', JSON.stringify(vols)); } catch (err) { /* ignore */ }
+    vcApplyVolumes();
+  });
+  return el;
+}
+
+function vcPersonLabel(id) {
+  for (const c of state.serverChannels || []) {
+    const ppl = Array.isArray(c.voice_people) ? c.voice_people : [];
+    const m = ppl.find((p) => p.profile_id === id);
+    if (m) return m;
+  }
+  const mem = (state.serverMembers || []).find((x) => x.profile_id === id);
+  if (mem) return mem;
+  return { profile_id: id, name: 'Участник', initials: '?' };
+}
+
+function vcRenderLive() {
+  const box = document.getElementById('vcLive');
+  if (!box) return;
+  const ch = state.serverChannels.find((c) => c && c.id === (vc.channel && vc.channel.id)) || vc.channel;
+  const people = (ch && Array.isArray(ch.voice_people) ? ch.voice_people : []).map((p) => ({ ...p }));
+  const meId = vc.myId || (state.session && state.session.user && state.session.user.id) || '';
+  const seen = new Set(people.map((p) => p.profile_id));
+  for (const pid of vc.peers.keys()) {
+    if (!seen.has(pid)) { people.push(vcPersonLabel(pid)); seen.add(pid); }
+  }
+  if (vc.active && !seen.has(meId)) people.unshift({ ...vcPersonLabel(meId), profile_id: meId, name: (state.profile && state.profile.name) || vcPersonLabel(meId).name || 'Ты' });
+  const speaking = new Set(vc.speaking || []);
+  box.innerHTML = people
+    .map((p) => {
+      const id = p.profile_id;
+      const isMe = id === meId;
+      const muted = isMe ? vc.muted : vc.peerMuted.get(id) === true;
+      const sp = speaking.has(id) && !muted;
+      const vv = vcVols()[id];
+      const vol = Math.round((vv != null ? Number(vv) : 1) * 100);
+      return `<div class="vc-person${sp ? ' speaking' : ''}${muted ? ' muted' : ''}${isMe ? ' me' : ''}" data-vc-peer="${esc(id)}">
+        <span class="vc-ava">${avatarHtml(p, 42)}${sp ? '<span class="vc-wave"><i></i><i></i><i></i></span>' : ''}</span>
+        <span class="vc-name">${esc(p.name || 'Участник')}${isMe ? ' <em>ты</em>' : ''}</span>
+        <span class="vc-flag">${muted ? ic('micOff', 14) : ic('mic', 14)}</span>
+        ${isMe ? '' : `<input class="vc-vol" type="range" min="0" max="150" step="5" value="${vol}" data-vc-vol="${esc(id)}" title="Громкость участника" />`}
+      </div>`;
+    })
+    .join('');
+}
+
+function vcSetStatus(txt) {
+  const el = document.getElementById('vcStatus');
+  if (el) el.textContent = txt;
+}
+
+function vcUpdateButtons() {
+  const m = document.getElementById('vcMute');
+  const c = document.getElementById('vcCam');
+  const s = document.getElementById('vcScreen');
+  if (m) { m.classList.toggle('off', vc.muted); m.innerHTML = `${ic(vc.muted ? 'micOff' : 'mic', 17)} <span>${vc.muted ? 'Вкл. микрофон' : 'Выкл. микрофон'}</span>`; }
+  if (c) { c.classList.toggle('on', vc.camOn); c.innerHTML = `${ic('video', 17)} <span>${vc.camOn ? 'Выкл. камеру' : 'Камера'}</span>`; }
+  if (s) { s.classList.toggle('on', vc.sharing); s.innerHTML = `${ic('monitor', 17)} <span>${vc.sharing ? 'Стоп экран' : 'Экран'}</span>`; }
+}
+
+async function vcSignalSend(to, kind, payload) {
+  if (!vc.room) return;
+  try {
+    await sb.rpc('call_signal_send', { p_room: vc.room, p_to: to || null, p_kind: kind, p_payload: payload || {} });
+  } catch { /* сеть */ }
+}
+
+async function vcJoin(channel) {
+  if (vc.active && vc.channel && vc.channel.id === channel.id) return;
+  if (vc.active) await vcLeaveRoom(true);
+  const uid = state.session && state.session.user && state.session.user.id;
+  if (!uid) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    toast('Микрофон недоступен: нужна десктопная версия или HTTPS', 'error');
+    return;
+  }
+  vc.lastJoin = channel.id;
+  vc.active = true;
+  vc.channel = channel;
+  vc.room = 'srv:' + channel.id;
+  vc.myId = uid;
+  vc.seq = 0;
+  vc.peers = new Map();
+  vc.earlyIce = new Map();
+  vc.peerMuted = new Map();
+  vc.muted = false;
+  vc.camOn = false;
+  vc.sharing = false;
+  vc.speaking = [];
+  const ov = vcEnsureOverlay();
+  const t = document.getElementById('vcTitle');
+  if (t) t.textContent = '#' + (channel.name || 'голосовая');
+  vcSetStatus('Подключаемся…');
+  vcUpdateButtons();
+  try {
+    const { data, error } = await sb.rpc('join_server_voice', { p_channel: channel.id });
+    if (error) throw error;
+    if (data && data.max && Number(data.count) > Number(data.max)) throw new Error('Голосовая комната заполнена');
+  } catch (e) {
+    toast(e?.message || 'Не удалось зайти в голосовую', 'error');
+    vc.active = false; vc.channel = null; vc.room = '';
+    ov.classList.remove('show');
+    return;
+  }
+  try {
+    const vpref = vcPrefs();
+    const acons = vpref.micId ? { deviceId: { exact: vpref.micId }, echoCancellation: true, noiseSuppression: true, autoGainControl: true } : { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+    vc.local = await navigator.mediaDevices.getUserMedia({ audio: acons, video: false });
+  } catch (e) {
+    try {
+      vc.local = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    } catch (e2) {
+      toast('Нет доступа к микрофону', 'error');
+      try { await sb.rpc('leave_server_voice', { p_channel: channel.id }); } catch { /* ignore */ }
+      vc.active = false; vc.channel = null; vc.room = '';
+      ov.classList.remove('show');
+      return;
+    }
+  }
+  cvEnsure();
+  ov.classList.add('show');
+  vcUpdateButtons();
+  vcRenderLive();
+  vcSetStatus('В эфире · ждём других участников');
+  try { await sb.rpc('call_join', { p_room: vc.room, p_kind: 'server', p_chat: null, p_channel: channel.id, p_host: false }); } catch { /* ignore */ }
+  try { await sb.rpc('call_set_state', { p_room: vc.room, p_muted: false, p_camera: false, p_screen: false }); } catch { /* ignore */ }
+  vcStartPolling();
+  vcStartLevels();
+  await vcSignalSend(null, 'join', { from: uid });
+  if (typeof vcSyncChannels === 'function') void vcSyncChannels(true);
+  else vcRefreshChannelsSoon();
+}
+
+function vcRefreshChannelsSoon() {
+  const srv = state.server;
+  if (!srv) return;
+  setTimeout(async () => {
+    try {
+      const chs = await fetchServerChannels(srv.id);
+      state.serverChannels = chs;
+      if (vc.channel) { const cur = chs.find((c) => c.id === vc.channel.id); if (cur) vc.channel = cur; }
+      if (state.serverChannel) {
+        if (state.serverChannel.id === (vc.channel && vc.channel.id)) {
+          const cur = chs.find((c) => c.id === state.serverChannel.id);
+          if (cur) state.serverChannel = cur;
+        }
+        renderServerChannelsList();
+        if (state.serverChannel.kind === 'voice' && state.serverChannel.id === (vc.channel && vc.channel.id)) {
+          const box = document.getElementById('messagesList');
+          if (box) { box.innerHTML = voiceChannelHtml(state.serverChannel); }
+        }
+      }
+      vcRenderLive();
+    } catch { /* ignore */ }
+  }, 500);
+}
+
+function vcStartPolling() {
+  if (vc.poll) clearInterval(vc.poll);
+  vc.poll = setInterval(() => {
+    if (vc.pollBusy || !vc.active) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    vc.pollBusy = true;
+    void vcPoll();
+  }, 500);
+}
+
+async function vcPoll() {
+  if (!vc.room || !vc.active) { vc.pollBusy = false; return; }
+  let rows = [];
+  try {
+    const { data, error } = await sb.rpc('call_signals_since', { p_room: vc.room, p_after: vc.seq });
+    if (error) throw error;
+    rows = Array.isArray(data) ? data : [];
+  } catch { vc.pollBusy = false; return; }
+  for (const r of rows) {
+    const id = Number(r.id);
+    if (id > vc.seq) vc.seq = id;
+    const msg = Object.assign({}, r.payload || {}, { kind: r.kind, from: String(r.from || ''), to: r.to || undefined });
+    if (msg.from === vc.myId) continue;
+    try { await vcHandle(msg); } catch { /* ignore */ }
+  }
+  vc.pollBusy = false;
+}
+
+function vcEnsurePeer(peerId) {
+  const existing = vc.peers.get(peerId);
+  if (existing) return existing;
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] });
+  const peer = { pc, remoteTrack: null, screenStream: null, muted: false, pendingIce: vc.earlyIce.get(peerId) || [], hasRemote: false, offerSent: false };
+  vc.earlyIce.delete(peerId);
+  if (vc.local) { try { vc.local.getTracks().forEach((t) => pc.addTrack(t, vc.local)); } catch { /* ignore */ } }
+  pc.onicecandidate = (ev) => {
+    if (!ev.candidate) return;
+    void vcSignalSend(peerId, 'ice', { from: vc.myId, candidate: ev.candidate.candidate, sdpMid: ev.candidate.sdpMid, sdpMLineIndex: ev.candidate.sdpMLineIndex });
+  };
+  pc.ontrack = (ev) => {
+    const track = ev.track;
+    if (!track) return;
+    if (track.kind === 'audio') {
+      peer.remoteTrack = track;
+      track.enabled = !peer.muted;
+      cvEnsure();
+      cvPatch();
+    } else if (track.kind === 'video') {
+      peer.screenStream = ev.streams && ev.streams[0] ? ev.streams[0] : new MediaStream([track]);
+      vcRenderScreens();
+      track.onended = () => { peer.screenStream = null; vcRenderScreens(); };
+    }
+  };
+  pc.onconnectionstatechange = () => {
+    const st = pc.connectionState || pc.iceConnectionState;
+    if (st === 'failed' || st === 'closed') vcClosePeer(peerId);
+  };
+  vc.peers.set(peerId, peer);
+  vcRenderLive();
+  return peer;
+}
+
+function vcClosePeer(peerId) {
+  const peer = vc.peers.get(peerId);
+  if (!peer) return;
+  vc.peers.delete(peerId);
+  try {
+    peer.pc.onicecandidate = null; peer.pc.ontrack = null; peer.pc.onconnectionstatechange = null;
+    peer.pc.close();
+  } catch { /* ignore */ }
+  cvPatch();
+  vcRenderLive();
+  vcRenderScreens();
+}
+
+async function vcInitiateOffer(peerId) {
+  if (!vc.active) return;
+  if (vc.peers.has(peerId)) return;
+  try {
+    const peer = vcEnsurePeer(peerId);
+    if (peer.offerSent) return;
+    peer.offerSent = true;
+    const offer = await peer.pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
+    await peer.pc.setLocalDescription(offer);
+    await vcSignalSend(peerId, 'offer', { from: vc.myId, sdp: offer.sdp });
+  } catch { /* ignore */ }
+}
+
+async function vcHandle(msg) {
+  if (!msg || msg.kind === 'tomato') return;
+  if (msg.to && msg.to !== vc.myId) return;
+  if (msg.kind === 'join') {
+    await vcSignalSend(msg.from, 'hello', { from: vc.myId, to: msg.from });
+    if (vc.myId < msg.from) await vcInitiateOffer(msg.from);
+    return;
+  }
+  if (msg.kind === 'hello') {
+    if (vc.myId < msg.from) await vcInitiateOffer(msg.from);
+    return;
+  }
+  if (msg.kind === 'leave') { vcClosePeer(msg.from); return; }
+  if (msg.kind === 'mute') {
+    const peer = vc.peers.get(msg.from);
+    if (peer) { peer.muted = !!msg.muted; try { if (peer.remoteTrack) peer.remoteTrack.enabled = !msg.muted; } catch { /* ignore */ } }
+    vc.peerMuted.set(msg.from, !!msg.muted);
+    vcRenderLive();
+    return;
+  }
+  if (msg.kind === 'offer') {
+    const peer = vcEnsurePeer(msg.from);
+    try {
+      await peer.pc.setRemoteDescription({ type: 'offer', sdp: msg.sdp });
+      peer.hasRemote = true;
+      const answer = await peer.pc.createAnswer();
+      await peer.pc.setLocalDescription(answer);
+      await vcSignalSend(msg.from, 'answer', { from: vc.myId, sdp: answer.sdp });
+      await vcFlushIce(peer);
+    } catch { /* ignore */ }
+    return;
+  }
+  if (msg.kind === 'answer') {
+    const peer = vc.peers.get(msg.from);
+    if (!peer) return;
+    try { await peer.pc.setRemoteDescription({ type: 'answer', sdp: msg.sdp }); peer.hasRemote = true; await vcFlushIce(peer); } catch { /* ignore */ }
+    return;
+  }
+  if (msg.kind === 'ice') {
+    const cand = { candidate: msg.candidate, sdpMid: msg.sdpMid ?? null, sdpMLineIndex: msg.sdpMLineIndex ?? null };
+    const peer = vc.peers.get(msg.from);
+    if (!peer || !peer.hasRemote) {
+      const list = vc.earlyIce.get(msg.from) || [];
+      list.push(cand);
+      vc.earlyIce.set(msg.from, list);
+      return;
+    }
+    try { await peer.pc.addIceCandidate(cand); } catch { /* ignore */ }
+  }
+}
+
+async function vcFlushIce(peer) {
+  if (!peer || !peer.hasRemote) return;
+  const list = peer.pendingIce.splice(0);
+  for (const c of list) { try { await peer.pc.addIceCandidate(c); } catch { /* ignore */ } }
+}
+
+/* Микширование: удалённые аудиопотоки сводим в один <audio>, иначе WebAudio/Chrome глушит часть потоков */
+const cv = { ctx: null, dst: null, audio: null, nodes: new Map() };
+
+function cvEnsure() {
+  if (!cv.audio) {
+    cv.audio = document.createElement('audio');
+    cv.audio.autoplay = true;
+    cv.audio.style.display = 'none';
+    document.body.appendChild(cv.audio);
+    try { vcApplySpeaker(); } catch { /* ignore */ }
+  }
+  if (!cv.ctx) {
+    try {
+      cv.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      cv.dst = cv.ctx.createMediaStreamDestination();
+      cv.recDst = cv.ctx.createMediaStreamDestination();
+      cv.audio.srcObject = cv.dst.stream;
+      void cv.audio.play().catch(() => {});
+    } catch { cv.ctx = null; }
+  }
+  if (cv.ctx && cv.ctx.state === 'suspended') void cv.ctx.resume().catch(() => {});
+}
+
+function cvPatch() {
+  cvEnsure();
+  if (!cv.ctx || !cv.dst) return;
+  try {
+    const vols = vcVols();
+    for (const [pid, node] of [...cv.nodes]) {
+      const peer = vc.peers.get(pid);
+      if (!peer || peer.remoteTrack !== node.track) {
+        try { node.src.disconnect(); node.gain.disconnect(); } catch { /* ignore */ }
+        cv.nodes.delete(pid);
+      }
+    }
+    for (const [pid, peer] of vc.peers) {
+      if (!peer.remoteTrack || cv.nodes.has(pid)) continue;
+      const src = cv.ctx.createMediaStreamSource(new MediaStream([peer.remoteTrack]));
+      const gain = cv.ctx.createGain();
+      gain.gain.value = vols[pid] != null ? Number(vols[pid]) : 1;
+      src.connect(gain);
+      gain.connect(cv.dst);
+      if (cv.recDst) gain.connect(cv.recDst);
+      cv.nodes.set(pid, { src, gain, track: peer.remoteTrack });
+    }
+    // свой микрофон — только в дорожку записи
+    const localTrack = vc.local ? vc.local.getAudioTracks()[0] : null;
+    if (cv.localNode && cv.localNode.track !== localTrack) {
+      try { cv.localNode.src.disconnect(); } catch { /* ignore */ }
+      cv.localNode = null;
+    }
+    if (localTrack && !cv.localNode && cv.recDst) {
+      const lsrc = cv.ctx.createMediaStreamSource(new MediaStream([localTrack]));
+      lsrc.connect(cv.recDst);
+      cv.localNode = { src: lsrc, track: localTrack };
+    }
+  } catch { /* ignore */ }
+}
+
+function cvReset() {
+  for (const node of cv.nodes.values()) { try { node.src.disconnect(); node.gain.disconnect(); } catch { /* ignore */ } }
+  cv.nodes.clear();
+  if (cv.localNode) { try { cv.localNode.src.disconnect(); } catch { /* ignore */ } cv.localNode = null; }
+  cv.recDst = null;
+  if (cv.audio) { try { cv.audio.srcObject = null; cv.audio.remove(); } catch { /* ignore */ } cv.audio = null; }
+  try { if (cv.ctx) void cv.ctx.close().catch(() => {}); } catch { /* ignore */ }
+  cv.ctx = null; cv.dst = null;
+}
+
+function vcStartLevels() {
+  if (vc.levelTimer) clearInterval(vc.levelTimer);
+  vc.levelTimer = setInterval(async () => {
+    if (!vc.active) return;
+    try {
+      cvEnsure();
+      if (!cv.ctx) return;
+      const live = [];
+      const check = (id, track) => {
+        if (!track || track.readyState === 'ended') return;
+        try {
+          const src = cv.ctx.createMediaStreamSource(new MediaStream([track]));
+          const an = cv.ctx.createAnalyser();
+          an.fftSize = 256;
+          src.connect(an);
+          const buf = new Uint8Array(an.frequencyBinCount);
+          an.getByteFrequencyData(buf);
+          let sum = 0;
+          for (const v of buf) sum += v;
+          try { src.disconnect(); } catch { /* ignore */ }
+          if (sum / buf.length > 20) live.push(id);
+        } catch { /* ignore */ }
+      };
+      if (vc.local && !vc.muted) check(vc.myId, vc.local.getAudioTracks()[0]);
+      for (const [pid, peer] of vc.peers) if (peer.remoteTrack && !peer.muted) check(pid, peer.remoteTrack);
+      const changed = live.length !== vc.speaking.length || live.some((x) => !vc.speaking.includes(x));
+      if (changed) { vc.speaking = live; vcRenderLive(); }
+    } catch { /* ignore */ }
+  }, 700);
+}
+
+function vcToggleMute() {
+  if (!vc.active) return;
+  vc.muted = !vc.muted;
+  vcApplyMic();
+  void vcSignalSend(null, 'mute', { from: vc.myId, muted: vc.muted });
+  try { void sb.rpc('call_set_state', { p_room: vc.room, p_muted: vc.muted }); } catch { /* ignore */ }
+  try { void sb.rpc('server_voice_set_state', { p_channel: vc.channel.id, p_muted: vc.muted }); } catch { /* ignore */ }
+  vcUpdateButtons();
+  vcRenderLive();
+}
+
+async function vcReoffer(pid) {
+  const peer = vc.peers.get(pid);
+  if (!peer) return;
+  try {
+    peer.offerSent = true;
+    const offer = await peer.pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
+    await peer.pc.setLocalDescription(offer);
+    await vcSignalSend(pid, 'offer', { from: vc.myId, sdp: offer.sdp });
+  } catch { /* ignore */ }
+}
+
+async function vcToggleCam() {
+  if (!vc.active) return;
+  const label = document.getElementById('vcLocalCam');
+  const camBox = document.getElementById('vcCamera');
+  if (vc.camOn) {
+    vc.camOn = false;
+    if (vc.camStream) { vc.camStream.getTracks().forEach((t) => t.stop()); vc.camStream = null; }
+    if (label) label.srcObject = null;
+    if (camBox) camBox.classList.remove('show');
+    for (const pid of vc.peers.keys()) {
+      const peer = vc.peers.get(pid);
+      if (!peer) continue;
+      try { peer.pc.getSenders().forEach((s) => { if (s.track && s.track.kind === 'video') peer.pc.removeTrack(s); }); } catch { /* ignore */ }
+      await vcReoffer(pid);
+    }
+    try { void sb.rpc('server_voice_set_state', { p_channel: vc.channel.id, p_camera: false }); } catch { /* ignore */ }
+    vcUpdateButtons();
+    return;
+  }
+  try {
+    const vpCam = vcPrefs();
+    const vcons = { width: 640, height: 360 };
+    if (vpCam.camId) vcons.deviceId = { exact: vpCam.camId };
+    vc.camStream = await navigator.mediaDevices.getUserMedia({ video: vcons, audio: false });
+    vc.camOn = true;
+    if (label) { label.srcObject = vc.camStream; void label.play().catch(() => {}); }
+    if (camBox) camBox.classList.add('show');
+    const camTrack = vc.camStream.getVideoTracks()[0];
+    for (const pid of vc.peers.keys()) {
+      const peer = vc.peers.get(pid);
+      if (!peer) continue;
+      try { if (camTrack) peer.pc.addTrack(camTrack, vc.camStream); } catch { /* ignore */ }
+      await vcReoffer(pid);
+    }
+    try { void sb.rpc('server_voice_set_state', { p_channel: vc.channel.id, p_camera: true }); } catch { /* ignore */ }
+  } catch {
+    toast('Камера недоступна', 'error');
+  }
+  vcUpdateButtons();
+}
+
+function vcRenderScreens() {
+  const box = document.getElementById('vcScreens');
+  if (!box) return;
+  const items = [];
+  for (const [pid, peer] of vc.peers) {
+    if (peer.screenStream) items.push({ id: pid, label: (vcPersonLabel(pid).name || 'Участник') + ' — экран', stream: peer.screenStream, local: false });
+  }
+  if (vc.shareStream) items.push({ id: 'me', label: 'Твой экран — видят все', stream: vc.shareStream, local: true });
+  if (!items.length) { box.innerHTML = ''; box.classList.remove('show'); return; }
+  box.innerHTML = items
+    .map((it) => `<div class="vc-screen${it.local ? ' local' : ''}" data-screen-peer="${esc(it.id)}"><video autoplay playsinline muted></video><span class="vc-screen-lbl">${ic('monitor', 12)} ${esc(it.label)}</span></div>`)
+    .join('');
+  box.classList.add('show');
+  box.querySelectorAll('.vc-screen').forEach((el) => {
+    const v = el.querySelector('video');
+    const it = items.find((x) => x.id === el.getAttribute('data-screen-peer'));
+    if (v && it) { v.srcObject = it.stream; void v.play().catch(() => {}); }
+  });
+}
+
+async function vcToggleScreen() {
+  if (!vc.active) return;
+  if (vc.sharing) {
+    vc.sharing = false;
+    if (vc.shareStream) { vc.shareStream.getTracks().forEach((t) => t.stop()); vc.shareStream = null; }
+    for (const pid of vc.peers.keys()) {
+      const peer = vc.peers.get(pid);
+      if (!peer) continue;
+      try { peer.pc.getSenders().forEach((s) => { if (s.track && s.track.kind === 'video') peer.pc.removeTrack(s); }); } catch { /* ignore */ }
+      if (vc.camOn && vc.camStream && vc.camStream.getVideoTracks()[0]) { try { peer.pc.addTrack(vc.camStream.getVideoTracks()[0], vc.camStream); } catch { /* ignore */ } }
+      await vcReoffer(pid);
+    }
+    try { void sb.rpc('server_voice_set_state', { p_channel: vc.channel.id, p_screen: false }); } catch { /* ignore */ }
+    vcRenderScreens();
+    vcUpdateButtons();
+    return;
+  }
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { toast('Захват экрана недоступен', 'error'); return; }
+    const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30, max: 60 } }, audio: false });
+    vc.shareStream = stream;
+    vc.sharing = true;
+    const track = stream.getVideoTracks()[0];
+    track.onended = () => { if (vc.sharing) void vcToggleScreen(); };
+    for (const pid of vc.peers.keys()) {
+      const peer = vc.peers.get(pid);
+      if (!peer) continue;
+      try { peer.pc.addTrack(track, stream); } catch { /* ignore */ }
+      await vcReoffer(pid);
+    }
+    try { void sb.rpc('server_voice_set_state', { p_channel: vc.channel.id, p_screen: true }); } catch { /* ignore */ }
+    vcRenderScreens();
+    vcUpdateButtons();
+    toast('Экран транслируется в комнате');
+  } catch { toast('Запуск экрана отменён', 'error'); }
+}
+
+async function vcLeaveRoom(silent) {
+  if (!vc.active) return;
+  const room = vc.room;
+  const ch = vc.channel;
+  const myId = vc.myId;
+  vc.active = false;
+  if (typeof vcStopRecording === 'function') vcStopRecording(true);
+  if (vc.poll) { clearInterval(vc.poll); vc.poll = null; }
+  if (vc.levelTimer) { clearInterval(vc.levelTimer); vc.levelTimer = null; }
+  try { await vcSignalSend(null, 'leave', { from: myId }); } catch { /* ignore */ }
+  for (const pid of [...vc.peers.keys()]) vcClosePeer(pid);
+  try { if (vc.local) vc.local.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
+  try { if (vc.camStream) vc.camStream.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
+  try { if (vc.shareStream) vc.shareStream.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
+  cvReset();
+  vc.local = null; vc.camStream = null; vc.shareStream = null; vc.camOn = false; vc.sharing = false; vc.muted = false; vc.speaking = [];
+  vc.channel = null; vc.room = '';
+  const el = vcMod(); if (el) el.classList.remove('show');
+  try { await sb.rpc('call_leave', { p_room: room }); } catch { /* ignore */ }
+  let leftOk = false;
+  for (let attempt = 0; attempt < 2 && !leftOk; attempt += 1) {
+    try {
+      const lr = await sb.rpc('leave_server_voice', { p_channel: ch.id });
+      leftOk = !(lr && lr.error);
+    } catch { leftOk = false; }
+  }
+  if (!silent) toast(leftOk ? 'Ты вышел из голосовой' : 'Не удалось снять присутствие в голосовой — попробуй ещё раз', leftOk ? 'info' : 'error');
+  if (typeof vcSyncChannels === 'function') await vcSyncChannels(true);
+}
+
+function vcInRoom(channelId) { return vc.active && vc.channel && vc.channel.id === channelId; }
+
+/* ---- Голосовая: запись, расшифровка, громкость участников, устройства, push-to-talk ---- */
+let vcSyncTimer = null;
+function vcChannelsSig() {
+  try {
+    return JSON.stringify((state.serverChannels || []).map((c) => [c.id, c.name, c.kind, c.voice_count || 0, (Array.isArray(c.voice_people) ? c.voice_people : []).map((p) => p.profile_id).join(',')]));
+  } catch { return ''; }
+}
+async function vcSyncChannels(force) {
+  try {
+    if (!state.server) return;
+    const before = vcChannelsSig();
+    const chs = await fetchServerChannels(state.server.id);
+    state.serverChannels = chs;
+    if (state.serverChannel) {
+      const cur = chs.find((c) => c.id === state.serverChannel.id);
+      if (cur) state.serverChannel = cur;
+    }
+    const after = vcChannelsSig();
+    const changed = !!force || before !== after;
+    if (changed && state.sidebarTab === 'servers' && state.server) renderServerChannelsList();
+    if (changed && state.server && state.serverChannel && state.serverChannel.kind === 'voice') renderServerPane();
+    if (vc.active) vcRenderLive();
+  } catch { /* ignore */ }
+}
+async function vcLeaveStale(channelId) {
+  try { await sb.rpc('leave_server_voice', { p_channel: channelId }); } catch { /* ignore */ }
+  try { await sb.rpc('call_leave', { p_room: 'srv:' + channelId }); } catch { /* ignore */ }
+  toast('Ты вышел из голосовой');
+  await vcSyncChannels(true);
+}
+function vcStartPresencePoll() {
+  if (vcSyncTimer) clearInterval(vcSyncTimer);
+  vcSyncTimer = setInterval(() => {
+    if (document.hidden) return;
+    if (state.server && state.serverChannel && state.serverChannel.kind === 'voice') void vcSyncChannels();
+    else { clearInterval(vcSyncTimer); vcSyncTimer = null; }
+  }, 3000);
+}
+function vcStopPresencePoll() {
+  if (vcSyncTimer) { clearInterval(vcSyncTimer); vcSyncTimer = null; }
+}
+function vcUnloadLeave() {
+  try {
+    if (typeof vc === 'undefined' || !vc.active || !vc.room) return;
+    const token = state.session && state.session.access_token ? state.session.access_token : '';
+    if (!token) return;
+    const hdr = { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + token };
+    const apiBase = typeof supabaseUrl === 'function' ? supabaseUrl() : SUPABASE_URL;
+    void fetch(apiBase + '/rest/v1/rpc/call_leave', { method: 'POST', headers: hdr, body: JSON.stringify({ p_room: vc.room }), keepalive: true }).catch(() => {});
+    if (vc.channel) void fetch(apiBase + '/rest/v1/rpc/leave_server_voice', { method: 'POST', headers: hdr, body: JSON.stringify({ p_channel: vc.channel.id }), keepalive: true }).catch(() => {});
+  } catch { /* ignore */ }
+}
+
+function vcPrefs() {
+  let p = {};
+  try { p = JSON.parse(localStorage.getItem('voxly_vc_prefs') || '{}') || {}; } catch { p = {}; }
+  return { micId: p.micId || '', spkId: p.spkId || '', camId: p.camId || '', ptt: !!p.ptt, pttKey: p.pttKey || 'Space' };
+}
+function vcSavePrefs(patch) {
+  const next = Object.assign(vcPrefs(), patch || {});
+  try { localStorage.setItem('voxly_vc_prefs', JSON.stringify(next)); } catch { /* ignore */ }
+  return next;
+}
+function vcVols() {
+  try {
+    const v = JSON.parse(localStorage.getItem('voxly_vc_vols') || '{}');
+    return v && typeof v === 'object' ? v : {};
+  } catch { return {}; }
+}
+function vcApplyVolumes() {
+  try {
+    const vols = vcVols();
+    for (const [pid, node] of cv.nodes) {
+      if (!node.gain) continue;
+      const v = vols[pid] != null ? Number(vols[pid]) : 1;
+      node.gain.gain.value = Number.isFinite(v) ? v : 1;
+    }
+  } catch { /* ignore */ }
+}
+function vcApplyMic() {
+  if (!vc.local) return;
+  const p = vcPrefs();
+  const on = !vc.muted && (!p.ptt || !!vc.pttHeld);
+  try { vc.local.getAudioTracks().forEach((t) => { t.enabled = on; }); } catch { /* ignore */ }
+}
+function vcApplySpeaker() {
+  if (!cv.audio) return;
+  const p = vcPrefs();
+  try { if (cv.audio.setSinkId) void cv.audio.setSinkId(p.spkId || 'default').catch(() => {}); } catch { /* ignore */ }
+}
+function vcToggleSettings() {
+  const box = document.getElementById('vcSettings');
+  if (!box) return;
+  box.hidden = !box.hidden;
+  if (!box.hidden) vcFillDevices();
+  const b = document.getElementById('vcSettingsBtn');
+  if (b) b.classList.toggle('on', !box.hidden);
+}
+async function vcFillDevices() {
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    const list = await navigator.mediaDevices.enumerateDevices();
+    const p = vcPrefs();
+    const fill = (id, kind, cur, noneLabel) => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const opts = ['<option value="">' + noneLabel + '</option>'].concat(list.filter((d) => d.kind === kind).map((d, i) => '<option value="' + d.deviceId + '">' + (d.label || (kind === 'audioinput' ? 'Микрофон ' : kind === 'audiooutput' ? 'Динамики ' : 'Камера ') + (i + 1)) + '</option>'));
+      sel.innerHTML = opts.join('');
+      sel.value = cur || '';
+      if (sel.selectedIndex < 0) sel.selectedIndex = 0;
+    };
+    fill('vcMicSel', 'audioinput', p.micId, 'По умолчанию');
+    fill('vcSpkSel', 'audiooutput', p.spkId, 'По умолчанию');
+    fill('vcCamSel', 'videoinput', p.camId, 'По умолчанию');
+    const chk = document.getElementById('vcPttChk');
+    if (chk) chk.checked = p.ptt;
+    const keySel = document.getElementById('vcPttKey');
+    if (keySel) keySel.value = p.pttKey;
+  } catch { /* ignore */ }
+}
+async function vcChangeDevice(kind, deviceId) {
+  if (kind === 'cam') {
+    vcSavePrefs({ camId: deviceId || '' });
+    if (vc.camOn) { await vcToggleCam(); await vcToggleCam(); }
+    return;
+  }
+  vcSavePrefs({ micId: deviceId || '' });
+  if (!vc.active || !vc.local) return;
+  try {
+    const id = deviceId || '';
+    const cons = id ? { deviceId: { exact: id }, echoCancellation: true, noiseSuppression: true, autoGainControl: true } : { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+    const nstream = await navigator.mediaDevices.getUserMedia({ audio: cons, video: false });
+    const nt = nstream.getAudioTracks()[0];
+    const old = vc.local;
+    vc.local = nstream;
+    for (const peer of vc.peers.values()) {
+      try {
+        const s = peer.pc.getSenders().find((x) => x.track && x.track.kind === 'audio');
+        if (s && nt) await s.replaceTrack(nt);
+      } catch { /* ignore */ }
+    }
+    try { if (old) old.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
+    vcApplyMic();
+    cvPatch();
+    toast('Микрофон переключён');
+  } catch {
+    toast('Не удалось переключить микрофон', 'error');
+  }
+}
+function vcPttTyping() {
+  const el = document.activeElement;
+  if (!el) return false;
+  const tag = el.tagName ? el.tagName.toLowerCase() : '';
+  return tag === 'input' || tag === 'textarea' || tag === 'select' || !!el.isContentEditable;
+}
+if (typeof window !== 'undefined' && !window.__vcPttBound) {
+  window.__vcPttBound = true;
+  window.addEventListener('keydown', (e) => {
+    if (!vc.active) return;
+    const p = vcPrefs();
+    if (!p.ptt) return;
+    if (e.code !== p.pttKey) return;
+    if (vcPttTyping()) return;
+    if (e.code === 'Space') e.preventDefault();
+    if (e.repeat) return;
+    vc.pttHeld = true;
+    vcApplyMic();
+  }, true);
+  window.addEventListener('keyup', (e) => {
+    if (!vc.active) return;
+    const p = vcPrefs();
+    if (!p.ptt || e.code !== p.pttKey) return;
+    vc.pttHeld = false;
+    vcApplyMic();
+  }, true);
+  window.addEventListener('blur', () => { vc.pttHeld = false; vcApplyMic(); });
+  try {
+    if (window.voxly && typeof window.voxly.onVoiceHotkey === 'function') {
+      window.voxly.onVoiceHotkey((act) => {
+        if (act === 'mute') vcToggleMute();
+        else if (act === 'record') void vcToggleRecord();
+      });
+    }
+  } catch { /* ignore */ }
+}
+
+const vrec = { rec: null, chunks: [], startedAt: 0, timer: null, last: null, busy: false };
+function vcFmtDur(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function vcRecUi() {
+  const btn = document.getElementById('vcRec');
+  const bar = document.getElementById('vcRecBar');
+  const trans = document.getElementById('vcTrans');
+  if (btn) {
+    const on = !!vrec.rec;
+    btn.classList.toggle('recording', on);
+    btn.innerHTML = on ? ic('stop', 17) + ' <span>Стоп</span>' : ic('record', 17) + ' <span>Записать</span>';
+  }
+  if (trans) trans.hidden = !(vrec.last && vrec.last.blob);
+}
+async function vcToggleRecord() {
+  if (!vc.active) { toast('Сначала зайди в голосовую', 'error'); return; }
+  if (vrec.rec) { vcStopRecording(); return; }
+  try {
+    if (!window.MediaRecorder) { toast('Запись не поддерживается', 'error'); return; }
+    cvEnsure();
+    cvPatch();
+    if (!cv.recDst) { toast('Нет звука для записи', 'error'); return; }
+    const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch { return false; } }) || '';
+    const rec = mime ? new MediaRecorder(cv.recDst.stream, { mimeType: mime, audioBitsPerSecond: 96000 }) : new MediaRecorder(cv.recDst.stream);
+    vrec.chunks = [];
+    rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) vrec.chunks.push(ev.data); };
+    rec.onstop = () => { vcFinishRecording(); };
+    rec.start(1000);
+    vrec.rec = rec;
+    vrec.startedAt = Date.now();
+    const bar = document.getElementById('vcRecBar');
+    if (bar) bar.hidden = false;
+    if (vrec.timer) clearInterval(vrec.timer);
+    vrec.timer = setInterval(() => {
+      const b = document.getElementById('vcRecBar');
+      if (!b || !vrec.rec) return;
+      b.innerHTML = '<span class="rec-dot"></span> Идёт запись · ' + vcFmtDur(Date.now() - vrec.startedAt) + ' · пишутся все голоса комнаты';
+    }, 500);
+    const b0 = document.getElementById('vcRecBar');
+    if (b0) b0.innerHTML = '<span class="rec-dot"></span> Идёт запись · 0:00 · пишутся все голоса комнаты';
+    vcRecUi();
+  } catch (e) {
+    toast('Не удалось начать запись', 'error');
+  }
+}
+function vcStopRecording(silent) {
+  try {
+    if (vrec.timer) { clearInterval(vrec.timer); vrec.timer = null; }
+    if (vrec.rec && vrec.rec.state !== 'inactive') { if (silent) { vrec.rec.onstop = null; vrec.rec.stop(); vrec.rec = null; } else vrec.rec.stop(); }
+  } catch { /* ignore */ }
+  if (silent) {
+    vrec.rec = null; vrec.chunks = [];
+    const bar = document.getElementById('vcRecBar');
+    if (bar) { bar.hidden = true; bar.innerHTML = ''; }
+    try { vcRecUi(); } catch { /* ignore */ }
+  }
+}
+function vcFinishRecording() {
+  const ms = Date.now() - vrec.startedAt;
+  const chunks = vrec.chunks.slice();
+  vrec.chunks = [];
+  const type = (vrec.rec && vrec.rec.mimeType) || 'audio/webm';
+  vrec.rec = null;
+  if (vrec.timer) { clearInterval(vrec.timer); vrec.timer = null; }
+  if (!chunks.length) { const b = document.getElementById('vcRecBar'); if (b) b.hidden = true; vcRecUi(); toast('Запись пустая', 'error'); return; }
+  const blob = new Blob(chunks, { type });
+  const ext = type.indexOf('ogg') >= 0 ? 'ogg' : type.indexOf('mp4') >= 0 ? 'm4a' : 'webm';
+  const d = new Date();
+  const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0') + String(d.getSeconds()).padStart(2, '0');
+  const name = 'voxly-voice-' + (vc.channel ? String(vc.channel.name || 'room').replace(/[^a-zA-Z0-9а-яА-Я_-]+/g, '_') : 'room') + '-' + stamp + '.' + ext;
+  if (vrec.last && vrec.last.url) { try { URL.revokeObjectURL(vrec.last.url); } catch { /* ignore */ } }
+  vrec.last = { blob, url: URL.createObjectURL(blob), name, ms, type };
+  const kb = Math.max(1, Math.round(blob.size / 1024));
+  const bar = document.getElementById('vcRecBar');
+  if (bar) {
+    bar.hidden = false;
+    bar.innerHTML = '<span class="vc-rec-done">' + ic('check', 13) + ' Запись сохранена: ' + esc(name) + ' · ' + vcFmtDur(ms) + ' · ' + kb + ' КБ</span><button class="vc-rec-save" id="vcRecSave" type="button">' + ic('download', 13) + ' Скачать ещё раз</button><button class="vc-rec-save" id="vcRecTrans" type="button">' + ic('scroll', 13) + ' Расшифровать в текст</button>';
+    document.getElementById('vcRecSave')?.addEventListener('click', () => vcDownloadLast());
+    document.getElementById('vcRecTrans')?.addEventListener('click', () => void vcTranscribeLast());
+  }
+  vcDownloadLast();
+  vcRecUi();
+}
+function vcDownloadLast() {
+  if (!vrec.last) return;
+  try {
+    const a = document.createElement('a');
+    a.href = vrec.last.url;
+    a.download = vrec.last.name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => a.remove(), 1500);
+    toast('Файл сохраняется: ' + vrec.last.name);
+  } catch { /* ignore */ }
+}
+async function vcTranscribeLast() {
+  if (!vrec.last || !vrec.last.blob) { toast('Сначала запиши разговор', 'error'); return; }
+  if (vrec.busy) return;
+  if (!state.session || !state.session.user) { toast('Нужно войти в аккаунт', 'error'); return; }
+  if (typeof window.__vxAgentTranscribe !== 'function') { toast('Расшифровка доступна только в ПК-версии Voxly', 'error'); return; }
+  vrec.busy = true;
+  const bar = document.getElementById('vcRecBar');
+  const status = (t) => { if (bar) { const el = document.getElementById('vcRecStatus'); if (el) el.textContent = t; } };
+  try {
+    if (bar && !document.getElementById('vcRecStatus')) {
+      bar.innerHTML = bar.innerHTML + '<span class="vc-rec-status" id="vcRecStatus"></span>';
+    }
+    status('Загружаем запись…');
+    const uid = state.session.user.id;
+    const path = 'voice-recordings/' + uid + '/' + vrec.last.name;
+    const up = await sb.storage.from('attachments').upload(path, vrec.last.blob, { contentType: vrec.last.type || 'audio/webm', upsert: true });
+    if (up && up.error) throw up.error;
+    const pub = sb.storage.from('attachments').getPublicUrl(path);
+    const url = pub && pub.data && pub.data.publicUrl ? pub.data.publicUrl : '';
+    if (!url) throw new Error('Не удалось получить ссылку на запись');
+    status('ИИ расшифровывает запись…');
+    const text = await window.__vxAgentTranscribe(url, vrec.last.type || 'audio/webm');
+    status('Готово');
+    vcShowTranscript(text, vrec.last.name);
+  } catch (e) {
+    status('');
+    toast('Не удалось расшифровать: ' + ((e && e.message) || e), 'error');
+  }
+  vrec.busy = false;
+}
+function vcShowTranscript(text, name) {
+  const html = '<div class="vc-trans-wrap"><div class="vc-trans-sub">' + esc(name || '') + '</div><textarea class="vc-trans-text" id="vcTransText" rows="14" readonly></textarea><div class="vc-trans-actions"><button class="btn btn-primary btn-sm" id="vcTransCopy" type="button">' + ic('copy', 14) + ' Скопировать текст</button></div></div>';
+  const wrap = openModal('Расшифровка записи', html);
+  const ta = document.getElementById('vcTransText');
+  if (ta) ta.value = String(text || 'Нет текста');
+  document.getElementById('vcTransCopy')?.addEventListener('click', () => {
+    const v = (ta && ta.value) || '';
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(() => toast('Текст скопирован'), () => {});
+  });
+  return wrap;
+}
+
+
 window.__vxCall = {
   start: (peerId, video) => void wcStartCall(peerId, video),
   subscribeIncoming: wcSubscribeIncoming,
   end: () => void wcEnd(),
 };
 
+
+window.__vxVoice = {
+  join: (ch) => void vcJoin(ch),
+  leave: () => void vcLeaveRoom(),
+  inRoom: (id) => vcInRoom(id),
+  state: vc,
+};
 
 window.__vx = {
   sb,
@@ -7646,3 +11884,550 @@ window.__vx = {
 };
 
 void boot();
+
+
+/* ============================ Папки чатов: ПК + синхронизация с телефоном ============================ */
+// Таблица public.chat_folders (profile_id, folders jsonb, chat_folders jsonb) + RLS + realtime (v23_chat_folders.sql).
+// Те же папки видны в мобильном Voxly: изменения с телефона приходят сюда через realtime, и наоборот.
+function vxOpenCtx(x, y, items) {
+  if (typeof window.__vxOpenCtx === 'function') return window.__vxOpenCtx(x, y, items);
+  return vxTkMenu(x, y, items);
+}
+
+function vxFoldersStore() {
+  if (!state.chatFoldersStore || typeof state.chatFoldersStore !== 'object') state.chatFoldersStore = { folders: [], chatFolders: {} };
+  if (!Array.isArray(state.chatFoldersStore.folders)) state.chatFoldersStore.folders = [];
+  if (!state.chatFoldersStore.chatFolders || typeof state.chatFoldersStore.chatFolders !== 'object') state.chatFoldersStore.chatFolders = {};
+  return state.chatFoldersStore;
+}
+
+function vxFoldersSanitize(folders, chatFolders) {
+  const list = [];
+  (Array.isArray(folders) ? folders : []).forEach((raw) => {
+    const clean = String(raw == null ? '' : raw).trim().slice(0, 24);
+    if (clean && !list.includes(clean)) list.push(clean);
+  });
+  const map = {};
+  if (chatFolders && typeof chatFolders === 'object') {
+    Object.keys(chatFolders).forEach((id) => {
+      const f = String(chatFolders[id] == null ? '' : chatFolders[id]).trim();
+      if (id && list.includes(f)) map[id] = f;
+    });
+  }
+  return { folders: list, chatFolders: map };
+}
+
+function vxFoldersCounts() {
+  const counts = {};
+  const st = vxFoldersStore();
+  Object.keys(st.chatFolders).forEach((id) => {
+    const f = st.chatFolders[id];
+    counts[f] = (counts[f] || 0) + 1;
+  });
+  return counts;
+}
+
+function vxUnsubscribeChatFolders() {
+  if (!state._foldersChannel) return;
+  try { sb.removeChannel(state._foldersChannel); } catch (e) { /* ignore */ }
+  state._foldersChannel = null;
+}
+
+function vxSubscribeChatFolders(uid) {
+  vxUnsubscribeChatFolders();
+  try {
+    const ch = sb
+      .channel('voxly-folders-' + uid)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_folders', filter: 'profile_id=eq.' + uid }, (payload) => {
+        const row = payload && payload.new;
+        if (!row || payload.eventType === 'DELETE') return;
+        state.chatFoldersStore = vxFoldersSanitize(row.folders, row.chat_folders);
+        if (state.chatFolderTab && !vxFoldersStore().folders.includes(state.chatFolderTab)) state.chatFolderTab = '';
+        renderFolderChips();
+        renderChatsList();
+      })
+      .subscribe();
+    state._foldersChannel = ch;
+  } catch (e) { /* realtime недоступен — работаем локально */ }
+}
+
+async function loadChatFolders(uid) {
+  state.chatFoldersStore = { folders: [], chatFolders: {} };
+  state.chatFolderTab = '';
+  try {
+    const { data, error } = await sb.from('chat_folders').select('folders, chat_folders').eq('profile_id', uid).maybeSingle();
+    if (!error && data) state.chatFoldersStore = vxFoldersSanitize(data.folders, data.chat_folders);
+  } catch (e) { /* офлайн */ }
+  vxSubscribeChatFolders(uid);
+  renderFolderChips();
+  renderChatsList();
+}
+
+let vxFolderSaveTimer = null;
+function vxSaveChatFoldersSoon() {
+  if (vxFolderSaveTimer) clearTimeout(vxFolderSaveTimer);
+  vxFolderSaveTimer = setTimeout(async () => {
+    vxFolderSaveTimer = null;
+    const uid = state.session && state.session.user ? state.session.user.id : null;
+    if (!uid) return;
+    const st = vxFoldersStore();
+    try {
+      const { error } = await sb.from('chat_folders').upsert({ profile_id: uid, folders: st.folders, chat_folders: st.chatFolders }, { onConflict: 'profile_id' });
+      if (error) throw error;
+    } catch (e) {
+      toast('Папки не сохранились: ' + (e && e.message ? e.message : 'ошибка сети'), 'error');
+    }
+  }, 350);
+}
+
+function vxCreateFolder(name, assignChatId) {
+  const clean = String(name == null ? '' : name).trim().slice(0, 24);
+  if (!clean) return false;
+  const st = vxFoldersStore();
+  if (!st.folders.includes(clean)) {
+    if (st.folders.length >= 20) { toast('Максимум 20 папок', 'error'); return false; }
+    st.folders.push(clean);
+  }
+  if (assignChatId) st.chatFolders[assignChatId] = clean;
+  vxSaveChatFoldersSoon();
+  renderFolderChips();
+  renderChatsList();
+  return true;
+}
+
+function vxDeleteFolder(name) {
+  const st = vxFoldersStore();
+  st.folders = st.folders.filter((f) => f !== name);
+  Object.keys(st.chatFolders).forEach((id) => { if (st.chatFolders[id] === name) delete st.chatFolders[id]; });
+  if (state.chatFolderTab === name) state.chatFolderTab = '';
+  vxSaveChatFoldersSoon();
+  renderFolderChips();
+  renderChatsList();
+  toast('Папка «' + name + '» удалена');
+}
+
+function vxSetChatFolder(chatId, folder) {
+  const st = vxFoldersStore();
+  if (!folder) delete st.chatFolders[chatId];
+  else {
+    if (!st.folders.includes(folder)) {
+      if (st.folders.length >= 20) { toast('Максимум 20 папок', 'error'); return; }
+      st.folders.push(folder);
+    }
+    st.chatFolders[chatId] = folder;
+  }
+  vxSaveChatFoldersSoon();
+  renderFolderChips();
+  renderChatsList();
+  toast(folder ? 'Чат в папке «' + folder + '»' : 'Чат убран из папки');
+}
+
+function renderFolderChips() {
+  const host = document.getElementById('folderChips');
+  if (!host) return;
+  const st = vxFoldersStore();
+  const active = state.chatFolderTab || '';
+  const counts = vxFoldersCounts();
+  const chip = (key, label, icon) =>
+    `<button class="folder-chip${active === key ? ' active' : ''}" data-folder-chip="${esc(key)}" type="button" role="tab" aria-selected="${active === key}">${ic(icon, 13)}<span>${esc(label)}</span>${counts[key] ? `<span class="folder-chip-count">${counts[key]}</span>` : ''}</button>`;
+  host.innerHTML =
+    chip('', 'Все', 'chats') +
+    st.folders.map((f) => chip(f, f, 'folder')).join('') +
+    `<button class="folder-chip folder-chip-add" id="folderManageBtn" type="button" title="Папки чатов" aria-label="Папки чатов">${ic('folderPlus', 14)}</button>`;
+  $$('[data-folder-chip]', host).forEach((el) => {
+    el.addEventListener('click', () => {
+      state.chatFolderTab = el.getAttribute('data-folder-chip') || '';
+      renderFolderChips();
+      renderChatsList();
+    });
+    el.addEventListener('contextmenu', (e) => {
+      const key = el.getAttribute('data-folder-chip') || '';
+      if (!key) return;
+      e.preventDefault();
+      e.stopPropagation();
+      vxOpenCtx(e.clientX, e.clientY, [{ label: 'Удалить папку «' + key + '»', icon: 'trash', act: () => vxDeleteFolder(key) }]);
+    });
+  });
+  const mgr = document.getElementById('folderManageBtn', host);
+  if (mgr) mgr.addEventListener('click', () => vxFoldersManagerModal());
+}
+
+function vxFoldersCtxItems(chatId) {
+  const st = vxFoldersStore();
+  const cur = st.chatFolders[chatId] || '';
+  const items = [];
+  st.folders.forEach((f) => {
+    items.push({
+      label: (cur === f ? '✓ ' : '') + 'В папку «' + f + '»',
+      icon: cur === f ? 'check' : 'folder',
+      act: () => vxSetChatFolder(chatId, cur === f ? null : f),
+    });
+  });
+  items.push({ label: 'Новая папка…', icon: 'folderPlus', act: () => vxFolderPromptModal(chatId) });
+  if (cur) items.push({ label: 'Убрать из папки', icon: 'folderMinus', act: () => vxSetChatFolder(chatId, null) });
+  return items;
+}
+
+function vxFolderPromptModal(chatId) {
+  const wrap = openModal(
+    'Новая папка',
+    `<div class="folder-manage"><p class="muted small">${chatId ? 'Чат сразу попадёт в новую папку.' : 'Название папки — до 24 символов. Папки синхронизируются с телефоном.'}</p><div class="folder-manage-add"><input id="folderNewName" class="set-input" type="text" maxlength="24" placeholder="Название папки…" autocomplete="off" /><button class="btn btn-primary btn-sm" id="folderNewBtn" type="button">${ic('plus', 14)} Создать</button></div></div>`,
+  );
+  const input = $('#folderNewName', wrap);
+  const btn = $('#folderNewBtn', wrap);
+  const submit = () => {
+    const name = input ? input.value.trim() : '';
+    if (!name) { if (input) input.focus(); return; }
+    closeModal();
+    vxCreateFolder(name, chatId || null);
+  };
+  if (btn) btn.addEventListener('click', submit);
+  if (input) {
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+    setTimeout(() => input.focus(), 30);
+  }
+}
+
+function vxChatFolderModal(chatId) {
+  const st = vxFoldersStore();
+  const cur = st.chatFolders[chatId] || '';
+  const row = (name, label, icon) =>
+    `<button class="menu-row" data-fold-pick="${esc(name)}" type="button"><span class="menu-ico">${ic(icon, 17)}</span> ${esc(label)}</button>`;
+  const wrap = openModal(
+    'Папка чата',
+    `<div class="msg-menu-list">
+      ${row('', 'Без папки', cur ? 'folderMinus' : 'check')}
+      ${st.folders.map((f) => row(f, f, cur === f ? 'check' : 'folder')).join('')}
+      <div class="folder-manage-add"><input id="foldNewName" class="set-input" type="text" maxlength="24" placeholder="Новая папка…" autocomplete="off" /><button class="btn btn-primary btn-sm" id="foldNewBtn" type="button">${ic('plus', 14)} Создать</button></div>
+    </div>`,
+  );
+  $$('[data-fold-pick]', wrap).forEach((b) =>
+    b.addEventListener('click', () => {
+      const v = b.getAttribute('data-fold-pick') || '';
+      closeModal();
+      vxSetChatFolder(chatId, v || null);
+    }),
+  );
+  const inp = $('#foldNewName', wrap);
+  const btn = $('#foldNewBtn', wrap);
+  const submit = () => {
+    const name = inp ? inp.value.trim() : '';
+    if (!name) { if (inp) inp.focus(); return; }
+    closeModal();
+    vxCreateFolder(name, chatId);
+  };
+  if (btn) btn.addEventListener('click', submit);
+  if (inp) inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+}
+
+function vxFoldersManagerModal() {
+  const st = vxFoldersStore();
+  const counts = vxFoldersCounts();
+  const rows = st.folders.length
+    ? st.folders
+        .map(
+          (f) =>
+            `<div class="folder-manage-row"><span class="folder-manage-ico">${ic('folder', 16)}</span><span class="folder-manage-name">${esc(f)}</span><span class="folder-manage-count">${counts[f] || 0}</span><button class="icon-btn" data-folder-del="${esc(f)}" type="button" title="Удалить папку" aria-label="Удалить папку">${ic('trash', 15)}</button></div>`,
+        )
+        .join('')
+    : '<div class="empty-hint">Папок пока нет. Создай «Работа», «Личное» или любую свою.</div>';
+  const wrap = openModal(
+    'Папки чатов',
+    `<div class="folder-manage"><p class="muted small">Папки синхронизируются с мобильным приложением. Чтобы положить чат в папку: правой кнопкой по чату → «В папку».</p><div class="folder-manage-add"><input id="folderNewName" class="set-input" type="text" maxlength="24" placeholder="Название папки…" autocomplete="off" /><button class="btn btn-primary btn-sm" id="folderNewBtn" type="button">${ic('plus', 14)} Создать</button></div><div class="folder-manage-list">${rows}</div></div>`,
+  );
+  const input = $('#folderNewName', wrap);
+  const btn = $('#folderNewBtn', wrap);
+  const submit = () => {
+    const name = input ? input.value.trim() : '';
+    if (!name) { if (input) input.focus(); return; }
+    vxCreateFolder(name, null);
+    closeModal();
+    vxFoldersManagerModal();
+  };
+  if (btn) btn.addEventListener('click', submit);
+  if (input) {
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+    setTimeout(() => input.focus(), 30);
+  }
+  $$('[data-folder-del]', wrap).forEach((b) =>
+    b.addEventListener('click', () => {
+      const name = b.getAttribute('data-folder-del') || '';
+      vxDeleteFolder(name);
+      closeModal();
+      vxFoldersManagerModal();
+    }),
+  );
+}
+
+
+/* ============================ VOXLY TOOLKIT BLOCK ============================ */
+/* ============================ Voxly Toolkit (веб + ПК): закреплённые/архив/скрытые чаты, теги, закладки, шаблоны, отложка, напоминания, экспорт + серверные инструменты ============================ */
+function vxTkEmpty() { return { pinned: [], archived: [], hidden: [], tags: {}, bookmarks: [], templates: [], scheduled: [], reminders: [], favChannels: {} }; }
+function vxTkUid() { return (state.session && state.session.user && state.session.user.id) || 'anon'; }
+function vxTkKey() { return 'voxly_tk_v1_' + vxTkUid(); }
+function vxTkData() {
+  try {
+    const d = JSON.parse(localStorage.getItem(vxTkKey()) || '{}') || {};
+    const base = vxTkEmpty();
+    return { ...base, ...d, pinned: Array.isArray(d.pinned) ? d.pinned : [], archived: Array.isArray(d.archived) ? d.archived : [], hidden: Array.isArray(d.hidden) ? d.hidden : [], bookmarks: Array.isArray(d.bookmarks) ? d.bookmarks : [], templates: Array.isArray(d.templates) ? d.templates : [], scheduled: Array.isArray(d.scheduled) ? d.scheduled : [], reminders: Array.isArray(d.reminders) ? d.reminders : [], tags: d.tags && typeof d.tags === 'object' ? d.tags : {}, favChannels: d.favChannels && typeof d.favChannels === 'object' ? d.favChannels : {} };
+  } catch (e) { return vxTkEmpty(); }
+}
+function vxTkSave(d) { try { localStorage.setItem(vxTkKey(), JSON.stringify(d)); } catch (e) {} vxTkApplyChats(); }
+function vxTkToast(t, kind) { try { toast(t, kind || 'info'); } catch (e) {} }
+
+function vxTkMenu(x, y, items) {
+  const old = document.getElementById('vxTkMenu'); if (old) old.remove();
+  const m = document.createElement('div'); m.id = 'vxTkMenu';
+  m.style.cssText = 'position:fixed;z-index:100000;min-width:210px;padding:6px;border-radius:14px;background:var(--card,#1b1b29);border:1px solid var(--line,rgba(255,255,255,.12));box-shadow:0 18px 44px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:2px';
+  m.innerHTML = items.map((it, i) => `<button type="button" data-vxtk-i="${i}" style="display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:0;border-radius:9px;background:transparent;color:var(--text,#f4f4fb);font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer;white-space:nowrap">${ic(it.icon || 'check', 16)}<span>${esc(it.label)}</span></button>`).join('');
+  document.body.appendChild(m);
+  const r = m.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(x, window.innerWidth - r.width - 8)) + 'px'; m.style.top = Math.max(8, Math.min(y, window.innerHeight - r.height - 8)) + 'px';
+  m.querySelectorAll('[data-vxtk-i]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const it = items[Number(b.getAttribute('data-vxtk-i'))]; m.remove(); if (it && typeof it.act === 'function') it.act(); }));
+  setTimeout(() => document.addEventListener('pointerdown', function c(ev) { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener('pointerdown', c, true); } }, true), 0);
+  return m;
+}
+
+function vxTkInTab(c, folderTab, fst) {
+  const d = vxTkData();
+  if (folderTab === '__archive__') return d.archived.includes(c.id);
+  if (folderTab === '__hidden__') return d.hidden.includes(c.id);
+  if (!folderTab) return !d.archived.includes(c.id) && !d.hidden.includes(c.id) && (!state.vxTkTag || (d.tags[c.id] || []).includes(state.vxTkTag));
+  return fst && fst.chatFolders && fst.chatFolders[c.id] === folderTab;
+}
+
+function vxTkRenderFolderChipsExtra() {
+  const host = document.getElementById('folderChips'); if (!host) return;
+  const d = vxTkData(); const tab = state.chatFolderTab || '';
+  const mk = (key, label, icon, attr) => `<button class="folder-chip${tab === key ? ' active' : ''}" ${attr}="${esc(key)}" type="button" title="${esc(label)}">${ic(icon, 13)}<span>${esc(label)}</span></button>`;
+  let extra = mk('__archive__', 'Архив', 'folder', 'data-vx-tk-chip') + mk('__hidden__', 'Скрытые', 'eyeOff', 'data-vx-tk-chip');
+  const allTags = Array.from(new Set(Object.values(d.tags || {}).flat()));
+  extra += allTags.map((t) => `<button class="folder-chip${state.vxTkTag === t ? ' active' : ''}" data-vx-tk-tag="${esc(t)}" type="button" title="Тег"><span>#${esc(t)}</span></button>`).join('');
+  host.insertAdjacentHTML('beforeend', extra);
+  host.querySelectorAll('[data-vx-tk-chip]').forEach((el) => el.addEventListener('click', () => { const k = el.getAttribute('data-vx-tk-chip') || ''; state.vxTkTag = null; state.chatFolderTab = state.chatFolderTab === k ? '' : k; state._chatsSig = null; renderFolderChips(); renderChatsList(); }));
+  host.querySelectorAll('[data-vx-tk-tag]').forEach((el) => el.addEventListener('click', () => { const t = el.getAttribute('data-vx-tk-tag') || ''; state.chatFolderTab = ''; state.vxTkTag = state.vxTkTag === t ? null : t; state._chatsSig = null; renderFolderChips(); renderChatsList(); }));
+}
+
+function vxTkApplyChats() {
+  const list = document.getElementById('chatsList'); if (!list || state.sidebarTab === 'servers') return;
+  const d = vxTkData();
+  const items = Array.from(list.querySelectorAll('[data-chat-id]'));
+  if (!items.length) return;
+  const head = list.querySelector('.chat-list-head');
+  const pinnedIds = d.pinned;
+  // отметить закреплённые/теги
+  items.forEach((el) => {
+    const id = el.getAttribute('data-chat-id');
+    const nm = el.querySelector('.chat-name');
+    if (nm && !nm.querySelector('.vxtk-pin')) {
+      if (pinnedIds.includes(id)) nm.insertAdjacentHTML('afterbegin', `<span class="vxtk-pin" title="Закреплён" style="display:inline-flex;vertical-align:-2px;margin-right:3px;opacity:.85">${ic('pin', 11)}</span>`);
+    }
+    const tags = d.tags[id] || [];
+    let box = el.querySelector('.vxtk-tags');
+    if (tags.length && !box) { const meta = el.querySelector('.chat-meta'); if (meta) meta.insertAdjacentHTML('beforeend', `<span class="vxtk-tags" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px;font-size:10.5px;opacity:.85">${tags.map((t) => `<span>#${esc(t)}</span>`).join('')}</span>`); }
+  });
+  // порядок: закреплённые сверху
+  if (pinnedIds.length > 1) {
+    const ordered = pinnedIds.map((id) => items.find((el) => el.getAttribute('data-chat-id') === id)).filter(Boolean);
+    ordered.reverse().forEach((el) => { if (head) head.insertAdjacentElement('afterend', el); else list.insertBefore(el, list.firstChild); });
+  }
+}
+
+let vxTkChatsTimer = null;
+new MutationObserver(() => { if (vxTkChatsTimer) return; vxTkChatsTimer = setTimeout(() => { vxTkChatsTimer = null; try { vxTkApplyChats(); vxTkDecorateServer(); } catch (e) {} }, 30); }).observe(document.body, { childList: true, subtree: true });
+
+const vxTkOrigRenderFolderChips = typeof renderFolderChips === 'function' ? renderFolderChips : null;
+if (vxTkOrigRenderFolderChips) {
+  renderFolderChips = function () { vxTkOrigRenderFolderChips(); try { vxTkRenderFolderChipsExtra(); } catch (e) {} };
+}
+
+/* ---- меню чата ---- */
+function vxTkMenuItems(chat) {
+  const d = vxTkData(); const id = chat.id; const items = [];
+  items.push({ icon: 'pin', label: d.pinned.includes(id) ? 'Открепить чат' : 'Закрепить чат', act: () => { const x = vxTkData(); x.pinned = x.pinned.includes(id) ? x.pinned.filter((v) => v !== id) : [id, ...x.pinned]; vxTkSave(x); state._chatsSig = null; renderChatsList(); vxTkToast(x.pinned.includes(id) ? 'Чат закреплён' : 'Чат откреплён'); } });
+  items.push({ icon: 'folder', label: d.archived.includes(id) ? 'Вернуть из архива' : 'В архив', act: () => { const x = vxTkData(); x.archived = x.archived.includes(id) ? x.archived.filter((v) => v !== id) : [id, ...x.archived]; vxTkSave(x); state._chatsSig = null; renderChatsList(); vxTkToast(x.archived.includes(id) ? 'Чат в архиве' : 'Чат возвращён из архива'); } });
+  items.push({ icon: 'eyeOff', label: d.hidden.includes(id) ? 'Показать чат' : 'Скрыть чат', act: () => { const x = vxTkData(); x.hidden = x.hidden.includes(id) ? x.hidden.filter((v) => v !== id) : [id, ...x.hidden]; vxTkSave(x); state._chatsSig = null; renderChatsList(); vxTkToast(x.hidden.includes(id) ? 'Чат скрыт' : 'Чат показан'); } });
+  items.push({ icon: 'flag', label: 'Теги чата…', act: () => vxTkTagsModal(chat) });
+  items.push({ icon: 'message', label: 'Шаблоны ответов', act: () => vxTkTemplatesModal(chat) });
+  items.push({ icon: 'clock', label: 'Отложенная отправка…', act: () => vxTkScheduleModal(chat) });
+  items.push({ icon: 'scroll', label: 'Закладки (' + d.bookmarks.length + ')', act: () => vxTkBookmarksModal() });
+  items.push({ icon: 'download', label: 'Экспорт переписки', act: () => void vxTkExportChat(chat) });
+  return items;
+}
+
+function vxTkTagsModal(chat) {
+  const render = () => {
+    const d = vxTkData(); const cur = d.tags[chat.id] || [];
+    const wrap = openModal('Теги чата', `<div class="folder-manage"><p class="muted small">До 3 тегов на чат. Нажми на тег в списке чатов, чтобы отфильтровать.</p><div style="display:flex;flex-wrap:wrap;gap:6px">${cur.map((t) => `<button class="folder-chip active" data-vx-tk-del="${esc(t)}" type="button" title="Убрать">#${esc(t)} ✕</button>`).join('') || '<span class="muted small">Тегов пока нет.</span>'}</div><div class="folder-manage-add"><input id="vxTkTagInput" class="set-input" type="text" maxlength="18" placeholder="Например: работа" autocomplete="off" /><button class="btn btn-primary btn-sm" id="vxTkTagAdd" type="button">${ic('plus', 14)} Добавить</button></div></div>`);
+    const inp = $('#vxTkTagInput', wrap);
+    const add = () => { const v = (inp && inp.value || '').trim().replace(/^#/, '').slice(0, 18); if (!v) return; const x = vxTkData(); const list = x.tags[chat.id] || []; if (!list.includes(v)) { if (list.length >= 3) { vxTkToast('Максимум 3 тега', 'error'); return; } x.tags[chat.id] = [...list, v]; vxTkSave(x); } closeModal(); render(); state._chatsSig = null; renderChatsList(); };
+    $('#vxTkTagAdd', wrap)?.addEventListener('click', add);
+    inp?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+    $$('[data-vx-tk-del]', wrap).forEach((b) => b.addEventListener('click', () => { const t = b.getAttribute('data-vx-tk-del'); const x = vxTkData(); x.tags[chat.id] = (x.tags[chat.id] || []).filter((v) => v !== t); if (!x.tags[chat.id].length) delete x.tags[chat.id]; vxTkSave(x); closeModal(); render(); state._chatsSig = null; renderChatsList(); }));
+  };
+  render();
+}
+
+function vxTkTemplatesModal(chat) {
+  const render = () => {
+    const d = vxTkData();
+    const wrap = openModal('Шаблоны быстрых ответов', `<div class="folder-manage"><p class="muted small">Нажми на шаблон — текст подставится в поле ввода. До 30 шаблонов.</p><div class="folder-manage-list">${d.templates.map((t, i) => `<div class="folder-manage-row"><span class="folder-manage-name">${esc(t)}</span><button class="icon-btn" data-vx-tk-tpl-use="${i}" type="button" title="Вставить">${ic('check', 15)}</button><button class="icon-btn" data-vx-tk-tpl-del="${i}" type="button" title="Удалить">${ic('trash', 15)}</button></div>`).join('') || '<div class="empty-hint">Шаблонов пока нет. Добавь несколько фраз — они появятся в меню чата.</div>'}</div><div class="folder-manage-add"><input id="vxTkTplInput" class="set-input" type="text" maxlength="200" placeholder="Текст шаблона…" autocomplete="off" /><button class="btn btn-primary btn-sm" id="vxTkТplAdd" type="button">${ic('plus', 14)} Добавить</button></div></div>`);
+    const inp = $('#vxTkTplInput', wrap); const btn = $('#vxTkTplAdd', wrap);
+    const add = () => { const v = (inp && inp.value || '').trim().slice(0, 200); if (!v) return; const x = vxTkData(); if (!x.templates.includes(v) && x.templates.length < 30) x.templates.push(v); vxTkSave(x); closeModal(); render(); };
+    if (btn) btn.addEventListener('click', add);
+    inp?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+    $$('[data-vx-tk-tpl-use]', wrap).forEach((b) => b.addEventListener('click', () => { const t = d.templates[Number(b.getAttribute('data-vx-tk-tpl-use'))]; closeModal(); const el = document.getElementById('messageInput'); if (el) { el.value = t; el.focus(); el.dispatchEvent(new Event('input', { bubbles: true })); } vxTkToast('Шаблон вставлен'); }));
+    $$('[data-vx-tk-tpl-del]', wrap).forEach((b) => b.addEventListener('click', () => { const x = vxTkData(); x.templates.splice(Number(b.getAttribute('data-vx-tk-tpl-del')), 1); vxTkSave(x); closeModal(); render(); }));
+  };
+  render();
+}
+
+function vxTkScheduleModal(chat) {
+  const cur = document.getElementById('messageInput');
+  const text0 = cur ? cur.value : '';
+  const opts = [['1 час', 3600e3], ['3 часа', 10800e3], ['24 часа', 86400e3], ['Завтра 9:00', 0]];
+  const wrap = openModal('Отложенная отправка', `<div class="folder-manage"><p class="muted small">Сообщение уйдёт в выбранное время, даже если закрыть вкладку/приложение.</p><textarea id="vxTkSchText" class="input-area" rows="3" maxlength="4000" placeholder="Текст сообщения…">${esc(text0)}</textarea><div style="display:flex;flex-wrap:wrap;gap:6px">${opts.map((o, i) => `<button class="folder-chip" data-vx-tk-sch="${i}" type="button">${esc(o[0])}</button>`).join('')}</div><div id="vxTkSchList" class="folder-manage-list"></div></div>`);
+  const list = $('#vxTkSchList', wrap);
+  const renderList = () => { const d = vxTkData(); const mine = d.scheduled.filter((s) => s.chatId === chat.id); list.innerHTML = mine.length ? mine.map((s) => `<div class="folder-manage-row"><span class="folder-manage-name">${esc(s.text)}</span><span class="folder-manage-count">${esc(new Date(s.dueAt).toLocaleString())}</span><button class="icon-btn" data-vx-tk-sch-del="${esc(s.id)}" type="button" title="Отменить">${ic('trash', 15)}</button></div>`).join('') : '<div class="muted small">Запланированных сообщений нет.</div>'; $$('[data-vx-tk-sch-del]', list).forEach((b) => b.addEventListener('click', () => { const x = vxTkData(); x.scheduled = x.scheduled.filter((s) => s.id !== b.getAttribute('data-vx-tk-sch-del')); vxTkSave(x); renderList(); })); };
+  renderList();
+  $$('[data-vx-tk-sch]', wrap).forEach((b) => b.addEventListener('click', () => { const i = Number(b.getAttribute('data-vx-tk-sch')); const ta = $('#vxTkSchText', wrap); const text = (ta && ta.value || '').trim(); if (!text) { ta && ta.focus(); return; } let dueAt = Date.now() + opts[i][1]; if (opts[i][1] === 0) { const n = new Date(); n.setDate(n.getDate() + 1); n.setHours(9, 0, 0, 0); dueAt = n.getTime(); } const x = vxTkData(); x.scheduled.push({ id: 's' + Date.now(), chatId: chat.id, chatName: chat.name || 'Чат', text, dueAt }); vxTkSave(x); renderList(); vxTkToast('Сообщение запланировано на ' + new Date(dueAt).toLocaleString()); }));
+}
+
+function vxTkBookmarksModal() {
+  const d = vxTkData();
+  const wrap = openModal('Избранные сообщения', `<div class="folder-manage"><p class="muted small">Закладывай сообщения через ПКМ (или меню «…») → «В закладки». Нажми на закладку, чтобы перейти в чат.</p><div class="folder-manage-list">${d.bookmarks.map((b, i) => `<div class="folder-manage-row"><span class="folder-manage-ico">${ic('message', 15)}</span><span class="folder-manage-name"><b>${esc(b.chatName || 'Чат')}</b> · ${esc(b.sender || '')}: ${esc(String(b.text || '').slice(0, 120))}</span><button class="icon-btn" data-vx-tk-bm-go="${i}" type="button" title="Открыть чат">${ic('arrowLeft', 15)}</button><button class="icon-btn" data-vx-tk-bm-del="${i}" type="button" title="Удалить">${ic('trash', 15)}</button></div>`).join('') || '<div class="empty-hint">Закладок пока нет.</div>'}</div></div>`);
+  $$('[data-vx-tk-bm-go]', wrap).forEach((b) => b.addEventListener('click', () => { const bm = vxTkData().bookmarks[Number(b.getAttribute('data-vx-tk-bm-go'))]; closeModal(); if (bm) void openChat(bm.chatId); }));
+  $$('[data-vx-tk-bm-del]', wrap).forEach((b) => b.addEventListener('click', () => { const x = vxTkData(); x.bookmarks.splice(Number(b.getAttribute('data-vx-tk-bm-del')), 1); vxTkSave(x); closeModal(); vxTkBookmarksModal(); }));
+}
+
+function vxTkBookmarkMsg(m, chat) { const d = vxTkData(); const c = chat || state.activeChat || {}; const bm = { id: m.id + '-' + Date.now(), chatId: c.id, chatName: c.name || 'Чат', sender: m.sender_name || (m.sender_id === vxTkUid() ? 'Я' : 'Участник'), text: m.text || '', at: Date.now() }; if (d.bookmarks.some((b) => String(b.id).startsWith(m.id + '-'))) { vxTkToast('Уже в закладках'); return; } d.bookmarks.unshift(bm); d.bookmarks = d.bookmarks.slice(0, 200); vxTkSave(d); vxTkToast('Сообщение в закладках'); }
+
+function vxTkRemindModal(m) {
+  const opts = [['Через 1 час', 3600e3], ['Через 3 часа', 10800e3], ['Через 24 часа', 86400e3]];
+  const wrap = openModal('Напомнить о сообщении', `<div class="folder-manage"><p class="muted small">Напоминание сработает в выбранное время${typeof Notification !== 'undefined' && Notification.permission === 'granted' ? '' : ' (разреши уведомления браузера для лучшего эффекта)'}.</p><div style="display:flex;flex-wrap:wrap;gap:6px">${opts.map((o, i) => `<button class="folder-chip" data-vx-tk-rem="${i}" type="button">${esc(o[0])}</button>`).join('')}</div></div>`);
+  $$('[data-vx-tk-rem]', wrap).forEach((b) => b.addEventListener('click', () => { const dueAt = Date.now() + opts[Number(b.getAttribute('data-vx-tk-rem'))][1]; const c = state.activeChat || {}; const x = vxTkData(); x.reminders.push({ id: 'r' + Date.now(), chatId: c.id, chatName: c.name || 'Чат', text: String(m.text || 'Сообщение').slice(0, 160), dueAt }); vxTkSave(x); closeModal(); vxTkToast('Напоминание через ' + Math.round((dueAt - Date.now()) / 60000) + ' мин'); if (typeof Notification !== 'undefined' && Notification.permission === 'default') { try { void Notification.requestPermission(); } catch (e) {} } }));
+}
+
+async function vxTkExportChat(chat) {
+  try {
+    const uid = vxTkUid();
+    const { data: rows, error } = await sb.from('messages').select('id, sender_id, text, created_at, attachment_name, attachment_type, is_deleted').eq('chat_id', chat.id).order('created_at', { ascending: true }).limit(5000);
+    if (error) throw error;
+    const names = new Map();
+    if (typeof state.chatMembers !== 'undefined' && state.chatMembers && typeof state.chatMembers.forEach === 'function') { try { state.chatMembers.forEach((p, k) => { if (p && (p.name || p.handle)) names.set(k, p.name || ('@' + p.handle)); }); } catch (e) {} }
+    names.set(uid, 'Я');
+    const lines = (rows || []).filter((m) => !m.is_deleted).map((m) => { const who = names.get(m.sender_id) || 'Участник'; const t = new Date(m.created_at).toLocaleString(); const att = m.attachment_name ? ' [вложение: ' + m.attachment_name + ']' : ''; return '[' + t + '] ' + who + ': ' + (m.text || '') + att; });
+    const txt = 'Voxly — переписка чата «' + (chat.name || 'Чат') + '»\nЭкспорт: ' + new Date().toLocaleString() + '\nСообщений: ' + lines.length + '\n\n' + lines.join('\n') + '\n';
+    try { const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'voxly-' + String(chat.name || 'chat').replace(/[^\w\-]+/g, '_') + '-' + new Date().toISOString().slice(0, 10) + '.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); vxTkToast('Экспорт сохранён: ' + lines.length + ' сообщений'); } catch (e) { const w = openModal('Экспорт переписки', `<textarea class="input-area" rows="14" style="width:100%">${esc(txt)}</textarea>`); }
+  } catch (e) { vxTkToast(e && e.message ? e.message : 'Не удалось экспортировать', 'error'); }
+}
+
+/* ---- расширение меню сообщения (когда открыто модальное «Действия») ---- */
+let vxTkLastMsgId = null;
+document.addEventListener('contextmenu', (e) => { const t = e.target && e.target.closest ? e.target.closest('.msg[data-msg-id]') : null; if (t) vxTkLastMsgId = t.getAttribute('data-msg-id'); }, true);
+const vxTkModalObs = new MutationObserver(() => {
+  const bd = document.getElementById('modalBackdrop'); if (!bd || bd.getAttribute('data-vxtk') === '1' || !vxTkLastMsgId) return;
+  const list = bd.querySelector('.msg-menu-list'); if (!list) return;
+  const m = (state.messages || []).find((x) => x.id === vxTkLastMsgId); if (!m) return;
+  bd.setAttribute('data-vxtk', '1');
+  const extra = document.createElement('div'); extra.className = 'msg-menu-list'; extra.style.marginTop = '6px';
+  extra.innerHTML = `<button class="menu-row" data-vx-tk-msg="bm" type="button"><span class="menu-ico">${ic('flag', 17)}</span> В закладки</button><button class="menu-row" data-vx-tk-msg="rem" type="button"><span class="menu-ico">${ic('bell', 17)}</span> Напомнить…</button>`;
+  list.parentNode.appendChild(extra);
+  extra.querySelectorAll('[data-vx-tk-msg]').forEach((b) => b.addEventListener('click', () => { const a = b.getAttribute('data-vx-tk-msg'); closeModal(); if (a === 'bm') vxTkBookmarkMsg(m, state.activeChat); else if (a === 'rem') vxTkRemindModal(m); }));
+});
+vxTkModalObs.observe(document.body, { childList: true, subtree: true });
+
+/* ---- таймеры отложенных и напоминаний ---- */
+setInterval(async () => {
+  if (!state.session) return; const d = vxTkData(); const now = Date.now(); let changed = false;
+  for (const s of d.scheduled.slice()) { if (s.dueAt <= now) { try { await sendMessage(s.chatId, s.text); vxTkToast('Отложенное сообщение отправлено' + (s.chatName ? ' в «' + s.chatName + '»' : '')); } catch (e) { vxTkToast('Отложенное не отправилось: ' + (e && e.message || e), 'error'); } d.scheduled = d.scheduled.filter((x) => x.id !== s.id); changed = true; } }
+  for (const r of d.reminders.slice()) { if (r.dueAt <= now) { vxTkToast('Напоминание: ' + (r.chatName || 'Чат') + ' — ' + r.text); try { if (typeof Notification !== 'undefined' && Notification.permission === 'granted') new Notification('Voxly — напоминание', { body: (r.chatName || 'Чат') + ': ' + r.text }); } catch (e) {} d.reminders = d.reminders.filter((x) => x.id !== r.id); changed = true; } }
+  if (changed) vxTkSave(d);
+}, 20000);
+
+/* ---- серверные инструменты: кнопки в шапке сервера + поиск/статистика/закреплённые/медленный режим/опросы/журнал/экспорт/избранные ветки ---- */
+function vxTkSrvHeadButtons() {
+  if (state.sidebarTab !== 'servers' || !state.server) return;
+  const top = document.querySelector('.server-head-top'); if (!top || top.querySelector('#vxSrvTools')) return;
+  const box = document.createElement('span'); box.id = 'vxSrvTools'; box.style.cssText = 'display:inline-flex;gap:2px;align-items:center';
+  const btn = (id, icon, title) => `<button class="srv-head-btn" id="${id}" type="button" title="${title}" aria-label="${title}">${ic(icon, 15)}</button>`;
+  box.innerHTML = btn('vxSrvSearchBtn', 'search', 'Поиск по серверу') + btn('vxSrvStatsBtn', 'trophy', 'Статистика сервера') + btn('vxSrvPinBtn', 'pin', 'Закреплённые сообщения') + btn('vxSrvPollBtn', 'flag', 'Опросы ветки') + btn('vxSrvAuditBtn', 'scroll', 'Журнал действий') + btn('vxSrvExportBtn', 'download', 'Экспорт ветки');
+  const st = document.getElementById('serverSettingsBtn');
+  if (st && st.parentNode) st.parentNode.insertBefore(box, st); else top.appendChild(box);
+  document.getElementById('vxSrvSearchBtn')?.addEventListener('click', () => vxSrvSearchModal());
+  document.getElementById('vxSrvStatsBtn')?.addEventListener('click', () => vxSrvStatsModal());
+  document.getElementById('vxSrvPinBtn')?.addEventListener('click', () => vxSrvPinnedModal());
+  document.getElementById('vxSrvPollBtn')?.addEventListener('click', () => vxSrvPollsModal());
+  document.getElementById('vxSrvAuditBtn')?.addEventListener('click', () => vxSrvAuditModal());
+  document.getElementById('vxSrvExportBtn')?.addEventListener('click', () => void vxSrvExportChannel());
+}
+
+let vxTkSrvTimer = null;
+function vxTkDecorateServer() {
+  if (state.sidebarTab !== 'servers' || !state.server) return;
+  if (!document.querySelector('.server-head-top')) return;
+  vxTkSrvHeadButtons();
+}
+new MutationObserver(() => { if (vxTkSrvTimer) return; vxTkSrvTimer = setTimeout(() => { vxTkSrvTimer = null; try { vxTkDecorateServer(); } catch (e) {} }, 60); }).observe(document.body, { childList: true, subtree: true });
+
+async function vxSrvAudit(action, target) {
+  try { const s = state.server; if (!s) return; await sb.from('server_audit_log').insert({ server_id: s.id, actor_id: vxTkUid(), action, target: String(target || '').slice(0, 200) }); } catch (e) {}
+}
+
+function vxSrvSearchModal() {
+  const wrap = openModal('Поиск по серверу', `<div class="sidebar-search" style="padding:0 0 10px"><input id="vxSrvSearchInput" type="search" placeholder="Текст сообщения во всех ветках…" autocomplete="off" /></div><div id="vxSrvSearchRes"><div class="empty-hint">Введи слово или фразу — поиск пройдёт по всем веткам сервера.</div></div>`, { wide: true });
+  const inp = $('#vxSrvSearchInput', wrap); const res = $('#vxSrvSearchRes', wrap); let timer = null;
+  const run = async () => { const q = (inp.value || '').trim(); if (!q) { res.innerHTML = `<div class="empty-hint">Введи слово или фразу.</div>`; return; } try { const { data, error } = await sb.from('server_messages').select('id, channel_id, sender_id, text, created_at').eq('server_id', state.server.id).ilike('text', '%' + q + '%').order('created_at', { ascending: false }).limit(40); if (error) throw error; const chans = new Map((state.serverChannels || []).map((c) => [c.id, c.name])); const mem = new Map((state.serverMembers || []).map((m) => [m.profile_id || m.id, m.name || m.handle])); res.innerHTML = (data || []).length ? data.map((m) => `<button class="menu-row" data-vx-srv-go="${esc(m.channel_id)}" type="button"><span class="menu-ico">${ic('hash', 15)}</span> <b>${esc(chans.get(m.channel_id) || 'ветка')}</b> · ${esc(mem.get(m.sender_id) || 'участник')}: ${esc(String(m.text || '').slice(0, 140))} <span class="muted small">${esc(new Date(m.created_at).toLocaleString())}</span></button>`).join('') : '<div class="empty-hint">Ничего не найдено.</div>'; $$('[data-vx-srv-go]', res).forEach((b) => b.addEventListener('click', () => { const id = b.getAttribute('data-vx-srv-go'); closeModal(); const ch = (state.serverChannels || []).find((c) => c.id === id); if (ch) void openServerChannel(ch); })); } catch (e) { res.innerHTML = `<div class="set-error">${esc(e && e.message || 'Ошибка поиска')}</div>`; } };
+  inp?.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 350); });
+}
+
+async function vxSrvStatsModal() {
+  const wrap = openModal('Статистика сервера', `<div id="vxSrvStatsBody"><div class="empty-hint">Загружаем…</div></div>`, { wide: true });
+  const body = $('#vxSrvStatsBody', wrap);
+  try {
+    const s = state.server;
+    const { data, error } = await sb.from('server_activity').select('profile_id, messages, reactions, donated').eq('server_id', s.id);
+    if (error) throw error;
+    const rows = (data || []).slice().sort((a, b) => (b.messages || 0) - (a.messages || 0));
+    const totalMsgs = rows.reduce((a, r) => a + Number(r.messages || 0), 0); const totalRx = rows.reduce((a, r) => a + Number(r.reactions || 0), 0); const totalDon = rows.reduce((a, r) => a + Number(r.donated || 0), 0);
+    const mem = new Map((state.serverMembers || []).map((m) => [m.profile_id || m.id, m.name || m.handle || 'Участник']));
+    const card = (t, v) => `<div class="folder-manage-row"><span class="folder-manage-name">${esc(t)}</span><b>${esc(String(v))}</b></div>`;
+    body.innerHTML = `<div class="folder-manage"><div>${card('Участников', (state.serverMembers || []).length)}${card('Веток', (state.serverChannels || []).length)}${card('Сообщений (всего)', totalMsgs)}${card('Реакций', totalRx)}${card('Донатов (Units)', totalDon)}${card('Создан', s.created_at ? new Date(s.created_at).toLocaleDateString() : '—')}</div><h4>Топ участников по сообщениям</h4><div class="folder-manage-list">${rows.slice(0, 10).map((r, i) => `<div class="folder-manage-row"><span class="folder-manage-count">${i + 1}</span><span class="folder-manage-name">${esc(mem.get(r.profile_id) || 'Участник')}</span><span class="folder-manage-count">${Number(r.messages || 0)} сообщ. · ${Number(r.reactions || 0)} реакц.</span></div>`).join('') || '<div class="empty-hint">Активности пока нет.</div>'}</div></div>`;
+  } catch (e) { body.innerHTML = `<div class="set-error">${esc(e && e.message || 'Ошибка загрузки')}</div>`; }
+}
+
+async function vxSrvPinnedModal() {
+  const wrap = openModal('Закреплённые сообщения', `<div id="vxSrvPinsBody"><div class="empty-hint">Загружаем…</div></div>`, { wide: true });
+  const body = $('#vxSrvPinsBody', wrap); const s = state.server; const ch = state.serverChannel;
+  const render = async () => { try { const { data, error } = await sb.from('server_pinned').select('id, channel_id, message_id, created_by, created_at').eq('server_id', s.id).eq('channel_id', ch ? ch.id : '00000000-0000-0000-0000-000000000000').order('created_at', { ascending: false }).limit(30); if (error) throw error; const ids = (data || []).map((r) => r.message_id); let msgs = new Map(); if (ids.length) { const { data: mm } = await sb.from('server_messages').select('id, text, sender_id, created_at').in('id', ids); (mm || []).forEach((m) => msgs.set(m.id, m)); } const mem = new Map((state.serverMembers || []).map((m) => [m.profile_id || m.id, m.name || m.handle || 'Участник'])); body.innerHTML = `<div class="folder-manage"><p class="muted small">Закрепляй сообщения ветки через кнопку ниже или ПКМ. Закреплено: ${(data || []).length} из 20.</p><div class="folder-manage-list">${(data || []).map((r) => { const m = msgs.get(r.message_id) || {}; return `<div class="folder-manage-row"><span class="folder-manage-ico">${ic('pin', 15)}</span><span class="folder-manage-name"><b>${esc(mem.get(m.sender_id) || 'Участник')}</b>: ${esc(String(m.text || 'сообщение').slice(0, 140))}<br><span class="muted small">${esc(r.created_at ? new Date(r.created_at).toLocaleString() : '')}</span></span><button class="icon-btn" data-vx-pin-del="${esc(r.id)}" type="button" title="Открепить">${ic('trash', 15)}</button></div>`; }).join('') || '<div class="empty-hint">В этой ветке пока нет закреплённых сообщений.</div>'}</div>${ch ? `<div class="folder-manage-add"><button class="btn btn-ghost btn-sm" id="vxSrvPinAdd" type="button">${ic('pin', 14)} Закрепить последнее сообщение ветки</button></div>` : ''}</div>`;
+    $$('[data-vx-pin-del]', body).forEach((b) => b.addEventListener('click', async () => { try { await sb.from('server_pinned').delete().eq('id', b.getAttribute('data-vx-pin-del')); void vxSrvAudit('unpin', ch ? ch.name : ''); render(); } catch (e) { vxTkToast(e && e.message || 'Ошибка', 'error'); } }));
+    $('#vxSrvPinAdd', body)?.addEventListener('click', async () => { try { if (!ch) return; const { data: last } = await sb.from('server_messages').select('id').eq('channel_id', ch.id).order('created_at', { ascending: false }).limit(1).maybeSingle(); if (!last) { vxTkToast('В ветке нет сообщений', 'error'); return; } const { count } = await sb.from('server_pinned').select('id', { count: 'exact', head: true }).eq('server_id', s.id); if ((count || 0) >= 20) { vxTkToast('Достигнут лимит 20 закреплённых', 'error'); return; } await sb.from('server_pinned').insert({ server_id: s.id, channel_id: ch.id, message_id: last.id, created_by: vxTkUid() }); void vxSrvAudit('pin', ch.name + ': ' + last.id); vxTkToast('Сообщение закреплено'); render(); } catch (e) { vxTkToast(e && e.message || 'Ошибка', 'error'); } }); } catch (e) { body.innerHTML = `<div class="set-error">${esc(e && e.message || 'Ошибка загрузки')}</div>`; } };
+  await render();
+}
+
+function vxSrvPollsModal() {
+  const s = state.server; const ch = state.serverChannel;
+  const render = async () => {
+    const body = `<div id="vxSrvPollBody"><div class="empty-hint">Загружаем…</div></div>`;
+    const wrap = openModal('Опросы ветки', body, { wide: true }); const host = $('#vxSrvPollBody', wrap); if (!host || !ch) { if (host) host.innerHTML = '<div class="empty-hint">Открой ветку сервера.</div>'; return; }
+    try {
+      const { data: polls, error } = await sb.from('server_polls').select('id, question, options, created_by, created_at').eq('channel_id', ch.id).order('created_at', { ascending: false }).limit(10); if (error) throw error;
+      const ids = (polls || []).map((p) => p.id); let votes = []; if (ids.length) { const r = await sb.from('server_poll_votes').select('poll_id, profile_id, option_index').in('poll_id', ids); votes = r.data || []; }
+      const uid = vxTkUid();
+      host.innerHTML = `<div class="folder-manage">${ch.kind === 'voice' ? '' : `<div class="folder-manage-add"><input id="vxPollQ" class="set-input" type="text" maxlength="160" placeholder="Вопрос опроса…" autocomplete="off" /><input id="vxPollO" class="set-input" type="text" maxlength="60" placeholder="Варианты через запятую" autocomplete="off" /><button class="btn btn-primary btn-sm" id="vxPollCreate" type="button">${ic('plus', 14)} Создать</button></div>`}<div class="folder-manage-list">${(polls || []).map((p) => { const my = votes.find((v) => v.poll_id === p.id && v.profile_id === uid); const opts = Array.isArray(p.options) ? p.options : []; const total = votes.filter((v) => v.poll_id === p.id).length; return `<div class="folder-manage-row" style="flex-direction:column;align-items:stretch;gap:6px"><b>${esc(p.question)}</b>${opts.map((o, i) => { const c = votes.filter((v) => v.poll_id === p.id && Number(v.option_index) === i).length; const pct = total ? Math.round(100 * c / total) : 0; return `<button class="folder-chip${my && Number(my.option_index) === i ? ' active' : ''}" data-vx-vote="${esc(p.id)}:${i}" type="button" style="justify-content:space-between">${esc(o)} — ${c} (${pct}%)</button>`; }).join('')}<span class="muted small">Всего голосов: ${total}</span></div>`; }).join('') || '<div class="empty-hint">Опросов в этой ветке пока нет.</div>'}</div></div>`;
+      $('#vxPollCreate', host)?.addEventListener('click', async () => { const q = ($('#vxPollQ', host) || {}).value || ''; const o = (($('#vxPollO', host) || {}).value || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 10); if (q.trim().length < 2 || o.length < 2) { vxTkToast('Нужны вопрос и минимум 2 варианта', 'error'); return; } try { await sb.from('server_polls').insert({ server_id: s.id, channel_id: ch.id, created_by: uid, question: q.trim().slice(0, 160), options: o }); void vxSrvAudit('poll', q.trim()); vxTkToast('Опрос создан'); render(); } catch (e) { vxTkToast(e && e.message || 'Ошибка', 'error'); } });
+      host.querySelectorAll('[data-vx-vote]').forEach((b) => b.addEventListener('click', async () => { const [pid, idx] = b.getAttribute('data-vx-vote').split(':'); try { await sb.from('server_poll_votes').upsert({ poll_id: pid, profile_id: uid, option_index: Number(idx) }, { onConflict: 'poll_id,profile_id' }); render(); } catch (e) { vxTkToast(e && e.message || 'Ошибка', 'error'); } }));
+    } catch (e) { host.innerHTML = `<div class="set-error">${esc(e && e.message || 'Ошибка')}</div>`; }
+  };
+  void render();
+}
+
+async function vxSrvAuditModal() {
+  const wrap = openModal('Журнал действий сервера', `<div id="vxSrvAuditBody"><div class="empty-hint">Загружаем…</div></div>`, { wide: true }); const body = $('#vxSrvAuditBody', wrap);
+  try { const { data, error } = await sb.from('server_audit_log').select('id, actor_id, action, target, created_at').eq('server_id', state.server.id).order('created_at', { ascending: false }).limit(100); if (error) throw error; const mem = new Map((state.serverMembers || []).map((m) => [m.profile_id || m.id, m.name || m.handle || 'Участник'])); body.innerHTML = `<div class="folder-manage-list">${(data || []).map((r) => `<div class="folder-manage-row"><span class="folder-manage-ico">${ic('scroll', 15)}</span><span class="folder-manage-name"><b>${esc(mem.get(r.actor_id) || 'Участник')}</b> · ${esc(r.action)} ${esc(r.target || '')} <span class="muted small">${esc(new Date(r.created_at).toLocaleString())}</span></span></div>`).join('') || '<div class="empty-hint">Записей пока нет.</div>'}</div>`; } catch (e) { body.innerHTML = `<div class="set-error">${esc(e && e.message || 'Ошибка')}</div>`; }
+}
+
+async function vxSrvExportChannel() {
+  const ch = state.serverChannel; if (!ch) { vxTkToast('Открой ветку сервера', 'error'); return; }
+  try { const { data, error } = await sb.from('server_messages').select('id, sender_id, text, created_at, attachment_name').eq('channel_id', ch.id).order('created_at', { ascending: true }).limit(5000); if (error) throw error; const mem = new Map((state.serverMembers || []).map((m) => [m.profile_id || m.id, m.name || m.handle || 'Участник'])); const lines = (data || []).map((m) => '[' + new Date(m.created_at).toLocaleString() + '] ' + (mem.get(m.sender_id) || 'Участник') + ': ' + (m.text || '') + (m.attachment_name ? ' [вложение: ' + m.attachment_name + ']' : '')); const txt = 'Voxly — сервер «' + (state.server.name || '') + '», ветка «' + ch.name + '»\nЭкспорт: ' + new Date().toLocaleString() + '\nСообщений: ' + lines.length + '\n\n' + lines.join('\n') + '\n'; const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'voxly-server-' + String(ch.name || 'channel').replace(/[^\w\-]+/g, '_') + '-' + new Date().toISOString().slice(0, 10) + '.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); vxTkToast('Ветка экспортирована'); } catch (e) { vxTkToast(e && e.message || 'Ошибка экспорта', 'error'); }
+}
+

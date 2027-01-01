@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Voxly — проверка архива .VMA</title>
+  <link rel="icon" href="assets/icon.png" />
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; background: radial-gradient(1100px 600px at 20% -10%, #2a1f5c 0%, #0b0b12 55%) fixed, #0b0b12; color: #f4f4fb; }
+    a { color: #a78bfa; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 28px 18px 60px; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; letter-spacing: -.3px; color: #fff; text-decoration: none; }
+    .brand b { background: linear-gradient(135deg, #9b6dff, #6c7bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .home-link { font-size: 14px; color: #b9b4d6; text-decoration: none; }
+    h1 { font-size: 28px; margin: 0 0 8px; letter-spacing: -.6px; }
+    .lead { color: #b9b4d6; margin: 0 0 22px; line-height: 1.5; font-size: 15px; }
+    .card { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); border-radius: 20px; padding: 20px; margin-bottom: 16px; }
+    label.fld { display: block; font-size: 12.5px; color: #b9b4d6; margin: 0 0 6px; font-weight: 600; }
+    input[type="text"] { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.16); background: #15151f; color: #fff; font: inherit; font-size: 15px; outline: none; }
+    input[type="text"]:focus { border-color: #8b5cf6; }
+    .drop { margin-top: 16px; border: 1.5px dashed rgba(255,255,255,.22); border-radius: 16px; padding: 26px 16px; text-align: center; color: #b9b4d6; cursor: pointer; transition: border-color .15s, background .15s; }
+    .drop.over { border-color: #8b5cf6; background: rgba(139,92,246,.12); color: #fff; }
+    .drop strong { color: #fff; }
+    .drop small { display: block; margin-top: 6px; opacity: .75; }
+    .row { display: flex; gap: 10px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+    .btn { border: 0; cursor: pointer; border-radius: 12px; padding: 12px 18px; font: inherit; font-weight: 700; font-size: 15px; }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .btn-primary { background: #8b5cf6; color: #fff; }
+    .btn-ghost { background: rgba(255,255,255,.06); color: #fff; border: 1px solid rgba(255,255,255,.12); }
+    .chk { display: flex; gap: 10px; padding: 8px 0; font-size: 14.5px; line-height: 1.4; align-items: flex-start; border-bottom: 1px solid rgba(255,255,255,.06); }
+    .chk:last-child { border-bottom: 0; }
+    .chk .m { flex: 0 0 auto; width: 22px; text-align: center; font-weight: 800; }
+    .chk.ok .m { color: #4ade80; }
+    .chk.bad .m { color: #f87171; }
+    .chk small { color: #9b9bb4; display: block; word-break: break-all; margin-top: 2px; font-size: 12px; }
+    .verdict { font-weight: 800; font-size: 18px; padding: 14px 16px; border-radius: 14px; margin-bottom: 12px; }
+    .verdict.ok { background: rgba(74,222,128,.12); color: #86efac; border: 1px solid rgba(74,222,128,.35); }
+    .verdict.bad { background: rgba(248,113,113,.12); color: #fca5a5; border: 1px solid rgba(248,113,113,.35); }
+    .mt { color: #9b9bb4; font-size: 12.5px; line-height: 1.55; margin-top: 6px; }
+    .foot { color: #6f6b8a; font-size: 12.5px; margin-top: 28px; text-align: center; }
+    .hidden { display: none; }
+    code { color: #cfc9ff; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a class="brand" href="./">Voxly <b>Проверка архива</b></a>
+      <a class="home-link" href="./">На главную</a>
+    </div>
+
+    <h1>Проверка архива переписки .VMA</h1>
+    <p class="lead">Введите номер архива и загрузите файл <b>.VMA</b>, который вы получили от сервиса Voxly. Проверка выполняется прямо в браузере: файл никуда не загружается, его невозможно подменить по пути. Если подпись и хеши совпадут — архив подлинный и не изменялся после выдачи.</p>
+
+    <div class="card">
+      <label class="fld" for="archId">Номер архива (№ из манифеста / нижней строки файла)</label>
+      <input id="archId" type="text" autocomplete="off" spellcheck="false" placeholder="VMA-2026-000001" />
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Выбрать файл .VMA">
+        <strong>Перетащите файл .VMA сюда</strong> или нажмите, чтобы выбрать
+        <small id="fileInfo">Файл не выбран · формат .vma до 50 МБ</small>
+        <input id="file" type="file" accept=".vma,.zip,application/zip,application/octet-stream" class="hidden" />
+      </div>
+      <div class="row">
+        <button class="btn btn-primary" id="checkBtn" type="button" disabled>Проверить</button>
+        <button class="btn btn-ghost" id="reportBtn" type="button" disabled>Скачать справку о проверке</button>
+      </div>
+      <div class="mt">Номер архива должен точно совпадать с № внутри файла. Если файл собран по вашему обращению — номер вам сообщил Voxly вместе с архивом.</div>
+    </div>
+
+    <div class="card hidden" id="resultCard">
+      <div class="verdict" id="verdict"></div>
+      <div id="checks"></div>
+      <div class="mt" id="summary"></div>
+    </div>
+
+    <div class="foot">© 2026 Voxly Team · Voxly Messenger Archive (VMA) · Ed25519</div>
+  </div>
+
+  <script type="module">
+    const $ = (s) => document.querySelector(s);
+    const enc = new TextEncoder();
+    const hex = (buf) => Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    const b64ToBuf = (s) => { const bin = atob(String(s || '')); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out.buffer; };
+    const canon = (o) => { if (o === null || typeof o !== 'object') return JSON.stringify(o); if (Array.isArray(o)) return '[' + o.map(canon).join(',') + ']'; return '{' + Object.keys(o).sort().map((k) => JSON.stringify(k) + ':' + canon(o[k])).join(',') + '}'; };
+
+    // ---- минимальный ZIP (store/deflate) через центральный каталог ----
+    async function zipRead(buf) {
+      const u8 = new Uint8Array(buf); const dv = new DataView(buf);
+      let eocd = -1;
+      for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) { if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; } }
+      if (eocd < 0) throw new Error('это не ZIP/.VMA файл (не найден конец архива)');
+      const n = dv.getUint16(eocd + 10, true); let off = dv.getUint32(eocd + 16, true); const out = {};
+      const dec = new TextDecoder('utf-8');
+      for (let k = 0; k < n; k++) {
+        if (dv.getUint32(off, true) !== 0x02014b50) throw new Error('повреждён каталог архива');
+        const method = dv.getUint16(off + 10, true);
+        const csize = dv.getUint32(off + 20, true);
+        const nlen = dv.getUint16(off + 28, true), elen = dv.getUint16(off + 30, true), clen = dv.getUint16(off + 32, true);
+        const lho = dv.getUint32(off + 42, true);
+        const name = dec.decode(u8.slice(off + 46, off + 46 + nlen));
+        const lnlen = dv.getUint16(lho + 26, true), lelen = dv.getUint16(lho + 28, true);
+        const start = lho + 30 + lnlen + lelen; let data = u8.slice(start, start + csize);
+        if (method === 8) {
+          if (typeof DecompressionStream === 'undefined') throw new Error('браузер не умеет распаковывать deflate');
+          const ds = new DecompressionStream('deflate-raw');
+          const ab = await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer();
+          out[name] = new Uint8Array(ab);
+        } else if (method === 0) out[name] = data;
+        else throw new Error('неподдерживаемый метод сжатия: ' + method);
+        off += 46 + nlen + elen + clen;
+      }
+      return out;
+    }
+
+    let trustedKeys = [];
+    async function loadKeys() {
+      try { const r = await fetch('keys.json', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); trustedKeys = Array.isArray(j.keys) ? j.keys : []; } } catch (e) {}
+    }
+
+    const state = { file: null, report: null };
+    const drop = $('#drop'), fi = $('#file'), fileInfo = $('#fileInfo'), archId = $('#archId'), checkBtn = $('#checkBtn'), reportBtn = $('#reportBtn');
+
+    function pick(f) {
+      state.file = f || null; state.report = null;
+      reportBtn.disabled = true; checkBtn.disabled = !(state.file && archId.value.trim());
+      fileInfo.textContent = state.file ? 'Выбран: ' + state.file.name + ' · ' + Math.round(state.file.size / 1024) + ' КБ' : 'Файл не выбран · формат .vma до 50 МБ';
+    }
+    drop.addEventListener('click', () => fi.click());
+    drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); } });
+    fi.addEventListener('change', () => pick(fi.files && fi.files[0]));
+    ;['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+    ;['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+    drop.addEventListener('drop', (e) => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) pick(f); });
+    archId.addEventListener('input', () => { checkBtn.disabled = !(state.file && archId.value.trim()); });
+
+    function addCheck(ok, name, extra) {
+      const d = document.createElement('div'); d.className = 'chk ' + (ok ? 'ok' : 'bad');
+      const m = document.createElement('span'); m.className = 'm'; m.textContent = ok ? '✓' : '✗';
+      const t = document.createElement('div'); t.textContent = name;
+      if (extra) { const s = document.createElement('small'); s.textContent = extra; t.appendChild(s); }
+      d.appendChild(m); d.appendChild(t); $('#checks').appendChild(d);
+    }
+
+    async function runCheck() {
+      $('#resultCard').classList.remove('hidden');
+      $('#checks').innerHTML = ''; $('#summary').textContent = ''; $('#verdict').textContent = ''; $('#verdict').className = 'verdict';
+      reportBtn.disabled = true; state.report = null;
+      const checks = []; const add = (ok, name, extra) => { checks.push({ ok, name, extra: extra || '' }); addCheck(ok, name, extra); };
+      try {
+        const buf = await state.file.arrayBuffer();
+        const zip = await zipRead(buf);
+        if (!zip['manifest.json'] || !zip['history.txt']) throw new Error('в архиве нет manifest.json или history.txt — это не .VMA');
+        const manifest = JSON.parse(new TextDecoder('utf-8').decode(zip['manifest.json']));
+        add(manifest.format === 'VMA' && manifest.formatVersion === 1, 'Формат VMA', 'format=' + manifest.format + ', version=' + manifest.formatVersion);
+        // sha256 history
+        const hbuf = zip['history.txt'];
+        const digest = hex(await crypto.subtle.digest('SHA-256', hbuf));
+        add(digest === manifest.history.sha256, 'Хеш переписки совпадает с манифестом', digest);
+        const htxt = new TextDecoder('utf-8').decode(hbuf);
+        const lines = htxt.trimEnd().split('\n'); const footerLine = lines[lines.length - 1];
+        add(footerLine === manifest.history.footer, 'Нижняя строка history.txt совпадает с манифестом', footerLine);
+        add(footerLine.indexOf(manifest.archiveId) >= 0, '№ архива в нижней строке совпадает', manifest.archiveId);
+        const entered = archId.value.trim().toUpperCase().replace(/\s+/g, '');
+        const inFile = String(manifest.archiveId || '').toUpperCase();
+        add(entered === inFile, 'Введённый № архива совпадает с № внутри файла', 'введено: ' + entered + ' · в файле: ' + inFile);
+        // подпись Ed25519
+        const sig = manifest.signature || {};
+        const m2 = JSON.parse(JSON.stringify(manifest));
+        const sigBytes = b64ToBuf(String(sig.valueBase64 || '').trim() || btoa(String.fromCharCode(...(zip['signature.bin'] || []))));
+        delete m2.signature.valueBase64;
+        let keyOk = false, keyNote = '';
+        try {
+          if (!trustedKeys.length) await loadKeys();
+          const tk = trustedKeys.find((k) => k.keyId === sig.keyId) || trustedKeys[0];
+          if (tk && tk.publicKeyBase64) {
+            const kb = b64ToBuf(tk.publicKeyBase64);
+            const sameAsManifest = String(tk.publicKeyBase64) === String(sig.publicKeyBase64 || '');
+            add(sameAsManifest, 'Ключ из манифеста совпадает с доверенным ключом Voxly', 'keyId: ' + sig.keyId + (tk.validFrom ? ' · действует с ' + tk.validFrom : ''));
+            const key = await crypto.subtle.importKey('spki', kb, { name: 'Ed25519' }, false, ['verify']);
+            keyOk = await crypto.subtle.verify('Ed25519', key, sigBytes, enc.encode(canon(m2)));
+            keyNote = 'проверено по публичному ключу Voxly (' + sig.keyId + ')';
+          } else {
+            const kb = b64ToBuf(sig.publicKeyBase64 || '');
+            const key = await crypto.subtle.importKey('spki', kb, { name: 'Ed25519' }, false, ['verify']);
+            keyOk = await crypto.subtle.verify('Ed25519', key, sigBytes, enc.encode(canon(m2)));
+            keyNote = 'ключ взят из манифеста; список keys.json не загрузился — проверьте в Chrome/Edge 113+';
+          }
+        } catch (e) { keyNote = 'ошибка проверки подписи: ' + (e && e.message || e); }
+        add(keyOk, 'Подпись Ed25519 действительна', keyNote);
+        // сводка
+        const msgs = manifest.messages || {}; const parts = (manifest.participants || []).map((p) => (p.username ? '@' + p.username : p.name || 'участник') + (p.name && p.username ? ' (' + p.name + ')' : '')).join(' ↔ ');
+        $('#summary').innerHTML = 'Архив: <b>' + (manifest.archiveId || '?') + '</b> · создан: ' + (manifest.issuedAtMsk || '?') + ' МСК · чат: «' + ((manifest.chat && manifest.chat.title) || '?') + '» · сообщений: ' + (msgs.total ?? '?') + ' (удалённых: ' + (msgs.deleted ?? 0) + ')' + (parts ? '<br>Участники: ' + parts.replace(/</g, '&lt;') : '');
+        const all = checks.every((c) => c.ok);
+        const v = $('#verdict'); v.className = 'verdict ' + (all ? 'ok' : 'bad');
+        v.textContent = all ? 'ПОДЛИННЫЙ АРХИВ VOXLY — подпись и хеши верны' : 'ПРОВЕРКА НЕ ПРОЙДЕНА — архив изменён, повреждён или не принадлежит Voxly';
+        // справка
+        state.report = ['VOXLY — СПРАВКА О ПРОВЕРКЕ АРХИВА', 'Архив: № ' + (manifest.archiveId || '?'), 'Файл: ' + state.file.name, 'Дата проверки: ' + new Date().toLocaleString('ru-RU') + ' (МСК: ' + new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') + ')', 'Результат: ' + (all ? 'ПОДЛИННЫЙ' : 'НЕ ПРОЙДЕНА'), ...checks.map((c) => (c.ok ? ' + ' : ' - ') + c.name + (c.extra ? ' — ' + c.extra : '')), 'Проверено на: ' + location.origin + location.pathname, 'Строка 1: ' + (htxt.split('\n')[0] || '')].join('\n') + '\n';
+        reportBtn.disabled = false;
+      } catch (e) {
+        const v = $('#verdict'); v.className = 'verdict bad'; v.textContent = 'Файл не распознан: ' + (e && e.message || e);
+      }
+    }
+    checkBtn.addEventListener('click', () => void runCheck());
+    reportBtn.addEventListener('click', () => { if (!state.report) return; const blob = new Blob([state.report], { type: 'text/plain;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'voxly-verify-' + (archId.value.trim() || 'report') + '.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); });
+    void loadKeys();
+  </script>
+</body>
+</html>

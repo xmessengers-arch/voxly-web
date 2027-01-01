@@ -766,7 +766,7 @@ voxly.on('onClick', async (voxly) => {
     <section class="set-card vx-card">
       <div class="set-card-title">Подпись разработчика</div>
       <div class="vx-cert">
-        <div class="vx-cert-title">✓ VAS — сертификат активен</div>
+        <div class="vx-cert-title">${V().ic('shield', 14)} VAS — сертификат активен</div>
         <div class="vx-cert-row"><span>Dev ID</span><span>${esc(st.devKey.dev_id)}</span></div>
         <div class="vx-cert-row"><span>Отпечаток ключа</span><span>${esc(st.devFp)}</span></div>
         <div class="vx-cert-row"><span>Алгоритм</span><span>${esc(st.devKey.alg)}</span></div>
@@ -989,7 +989,7 @@ voxly.on('onClick', async (voxly) => {
             <input class="vx-input" data-btn-i="${i}" data-btn-k="icon" maxlength="4" value="${esc(b.icon || '')}" placeholder="✨" title="Иконка" />
             <input class="vx-input" data-btn-i="${i}" data-btn-k="label" maxlength="24" value="${esc(b.label || '')}" placeholder="Надпись кнопки" />
             <input class="vx-input" data-btn-i="${i}" data-btn-k="action" maxlength="30" value="${esc(b.action || '')}" placeholder="onClick" title="Имя действия в main.js" />
-            <button class="vx-tab" data-btn-del="${i}" type="button" title="Убрать кнопку">✕</button>
+            <button class="vx-tab" data-btn-del="${i}" type="button" title="Убрать кнопку">${V().ic('x', 14)}</button>
           </div>`,
         )
         .join('');
